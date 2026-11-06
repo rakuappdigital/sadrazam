@@ -27,7 +27,14 @@ koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kulla
    hiç oluşmazsa grid eski 2×2 görünümünde kalıyor — test edildi, hem öne çıkma hem geri dönüş
    (sıra 10/20/50/100 korunuyor) hem tıklama/satın alma çağrısı doğrulandı. `style.css?v=17`,
    `game.js?v=17`.
-6. ⏭ **Kozmetik sayfası düzeni** — 4 öneri hazırlanacak, SIRADAKİ.
+6. ✅ **Kozmetik sayfası düzeni** — "Büyük Vitrin" seçildi + uygulandı. `.kp-img` 132→178px +
+   güçlü altın hale, `.kp-sw`/`.ms-sw` rozetleri 30→38px, `.kp-name` büyüdü, `.cp-price` artık
+   altın kapsül rozet. Paylaşılan sınıflar olduğu için kaftan/kalem/mühür/tuğra önizlemelerinin
+   HEPSİNDE otomatik; 320px (SE) dahil taşma yok, doğrulandı. `style.css?v=18`.
+
+**TÜM 6 MADDE TAMAMLANDI (6 Kasım 2026).** Kullanıcı "topluca deploy ederiz" dedi — sıradaki
+oturumda önce bunu hatırlat, onay gelince `vercel --prod --yes` + native build gerekip
+gerekmediğini sor (bu turdaki hiçbir değişiklik native tarafa dokunmadı, yalnız web dosyaları).
 
 **How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
 kategoriden devam et — sırayı atlama, kullanıcı onayı almadan bir sonrakine geçme.

@@ -6576,7 +6576,7 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 .cf-tile.mini { padding: 3px; } .cf-tile.mini .cf-sw { max-width: 34px; }
 .cf-sw.muhur-sw { aspect-ratio: 1 / 1; background-color: transparent; background-size: contain; }
 .cf-sw.tugra-sw { aspect-ratio: 16 / 9; background-color: transparent; background-size: contain; }
-.cp-box { gap: 10px; }
+.cp-box { gap: 12px; padding-top: 6px; }
 .cf-card { position: relative; width: min(56vw, 200px); border-radius: 12px; overflow: hidden; background: #0E0B1A; border: 1px solid rgba(201,162,39,.55); box-shadow: 0 12px 30px rgba(0,0,0,.55); }
 .cf-card .cf-img { aspect-ratio: 3 / 3.3; background: #1a1430 center 15% / cover no-repeat; }
 .cf-card .cf-bt { display: flex; flex-direction: column; gap: 4px; padding: 8px 16px 16px; text-align: center; }
@@ -6594,7 +6594,8 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 .cf-back.frame-tekfur  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-tekfur-tile.png") center / 32px 33px repeat; }
 .cf-back.frame-rustem  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-rustem-tile.png") center / 34px 35px repeat; }
 @keyframes cfFlip { 0%, 7% { opacity: 1; transform: perspective(900px) rotateY(0); } 35% { opacity: 1; transform: perspective(900px) rotateY(64deg); } 50%, 100% { opacity: 0; transform: perspective(900px) rotateY(90deg); } }
-.cp-price { display: inline-flex; align-items: center; gap: 6px; font-family: 'Alegreya SC', serif; font-size: 13px; letter-spacing: 1px; color: var(--gold-light); margin-top: 2px; }
+.cp-price { display: inline-flex; align-items: center; gap: 6px; font-family: 'Alegreya SC', serif; font-size: 15px; letter-spacing: 1px; color: var(--gold-light); margin-top: 2px;
+  background: rgba(201,162,39,.1); padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(201,162,39,.3); }
 .cp-price .akce-coin-svg { width: 15px; height: 15px; }
 .cp-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; width: 100%; }
 .ip-box .cp-actions button { margin-top: 0; min-height: 46px; }
@@ -6603,13 +6604,13 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 .ip-box .cp-actions .cp-main:disabled { background: rgba(201,162,39,.1); color: rgba(232,200,74,.75); border-color: rgba(201,162,39,.35); cursor: default; }
 .ip-box > button.cp-off { background: none; border: 0; min-height: 36px; margin-top: 0; color: rgba(240,230,208,.55); font-size: 11px; }
 .cp-msg { min-height: 16px; font-family: 'Alegreya', serif; font-size: 13px; color: var(--gold-light); text-align: center; }
-.kp-img { width: 132px; height: 132px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(232,200,74,.3)); }
-.kp-sw, .ms-sw { display: flex; gap: 10px; justify-content: center; }
-.kp-sw .sw, .ms-sw .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(232,200,74,.35); cursor: pointer; padding: 0; }
+.kp-img { width: 178px; height: 178px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(232,200,74,.55)); }
+.kp-sw, .ms-sw { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.kp-sw .sw, .ms-sw .sw { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(232,200,74,.35); cursor: pointer; padding: 0; }
 .kp-sw .sw.on, .ms-sw .sw.on { border-color: var(--gold-light); box-shadow: 0 0 0 2px rgba(232,200,74,.35); }
 .sw.img-sw { overflow: hidden; background: #1a1330; }
 .sw.img-sw img { width: 100%; height: 100%; object-fit: cover; }
-.kp-name { font-family: 'Alegreya SC', serif; font-size: 13px; letter-spacing: 1.5px; color: var(--gold-light); }
+.kp-name { font-family: 'Alegreya SC', serif; font-size: 16px; letter-spacing: 2px; color: var(--gold-light); margin-top: 2px; }
 .ip-box p.kp-d { font-size: 13px; color: rgba(240,230,208,.72); }
 #market-cosmetic-list .mc-row.mc-cosm[data-id="kaftan"] .mc-ico { cursor: pointer; }
 .mc-seal.open { align-items: flex-start; }
