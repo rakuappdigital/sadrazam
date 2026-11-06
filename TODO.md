@@ -13,8 +13,11 @@ koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kulla
 2. ✅ **Tüm menülerin buton/çerçeve tasarımı** — "Çift Çerçeve Hat" seçildi + uygulandı
    (ortak `.intro-btn` sınıfları + `#btn-play.play-main`, tek delegeli `game.js` dinleyicisiyle
    tüm menülerde otomatik; `style.css?v=14`, `game.js?v=16`).
-3. ⏭ **Ana menü SADRAZAM yazısı/logo oranı** — 4 öneri hazırlanacak, SIRADAKİ.
-4. ⏳ **Menü arka planı doku/desen** — 3 öneri (göze batmayacak kadar hafif).
+3. ✅ **Ana menü SADRAZAM yazısı/logo oranı** — "Büyük Tuğra" seçildi (amblem 118→160px,
+   başlık küçültüldü, kısa ekran breakpoint'leri de orantılı güncellendi) + iki çizgi
+   arasındaki ✦ yıldızı kaldırılıp yerine 6 yapraklı gül rozeti (`.tdot-rosette` SVG) kondu.
+   `style.css?v=15`.
+4. ⏭ **Menü arka planı doku/desen** — 3 öneri hazırlanacak, SIRADAKİ.
 5. ⏳ **Market sayfası sadeleştirme** — 3 öneri (hızlı satın alma odaklı).
 6. ⏳ **Kozmetik sayfası düzeni** — 4 öneri (büyük önizleme üstte, seçenekler altta, açıklama altta).
 

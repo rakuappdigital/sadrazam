@@ -291,7 +291,7 @@ html, body {
   opacity: 0;
   animation: introFadeIn 1s ease 0.2s forwards;
 }
-#intro-tugra img { display: block; height: 118px; width: auto; margin: 0 auto; filter: drop-shadow(0 0 10px rgba(232,200,74,0.25)); }
+#intro-tugra img { display: block; height: 160px; width: auto; margin: 0 auto; filter: drop-shadow(0 0 10px rgba(232,200,74,0.25)); }
 
 /* Dönem yazısı */
 #intro-era {
@@ -308,9 +308,9 @@ html, body {
 #intro-title {
   position: relative;
   font-family: 'Cinzel Decorative', serif;
-  font-size: clamp(42px, 13vw, 64px);
+  font-size: clamp(32px, 9.5vw, 46px);
   color: var(--gold);
-  letter-spacing: clamp(8px, 3vw, 16px);
+  letter-spacing: clamp(6px, 2.4vw, 12px);
   font-weight: 400;
   line-height: 1;
   margin-bottom: 10px;
@@ -360,9 +360,11 @@ html, body {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
 }
-.tdot {
-  font-size: 10px;
+.tdot-rosette {
+  width: 15px; height: 15px; flex: none;
   color: var(--gold);
+  opacity: .85;
+  filter: drop-shadow(0 0 3px rgba(201,162,39,.35));
 }
 
 /* Alt başlık */
@@ -6128,17 +6130,17 @@ body:has(#game.hidden) #critical-offer { display: none; }
 /* S3 (6 Ekim 2026): ana menü kısa ekranlara kaydırmadan sığsın. Renk, font, düğme boyutu aynı;
    yalnız tuğra, boşluklar ve süs niteliğindeki güç önizlemesi küçülür/gizlenir. */
 @media (max-height: 880px) {
-  #intro-tugra img { height: 96px; }
+  #intro-tugra img { height: 130px; }
   #intro-subtitle { margin-bottom: 14px; line-height: 1.6; }
   #intro-stats-preview { margin-bottom: 16px; }
   #intro-buttons { gap: 8px; }
 }
 @media (max-height: 740px) {
   #intro-content { padding-top: max(14px, env(safe-area-inset-top, 14px)); }
-  #intro-tugra img { height: 56px; }
+  #intro-tugra img { height: 76px; }
   .intro-btn.primary { padding-top: 13px; padding-bottom: 13px; }
   #intro-era { margin-bottom: 4px; }
-  #intro-title { font-size: clamp(38px, 11vw, 50px); margin-bottom: 6px; }
+  #intro-title { font-size: clamp(28px, 8.5vw, 36px); margin-bottom: 6px; }
   #intro-title-line { margin-bottom: 8px; }
   #intro-subtitle { font-size: 13px; line-height: 1.45; margin-bottom: 12px; }
   #intro-stats-preview { display: none; }
