@@ -3195,6 +3195,8 @@ function _muhurAll() { return MUHUR_KEYS.every(_muhurOwnedK); }
 function _muhurBuy(k) { const o = _cosmGet(); const own = Array.isArray(o.muhurOwn) ? o.muhurOwn : []; if (!own.includes(k)) own.push(k); o.muhurOwn = own; o.muhurSel = k; _cosmSet(o); }
 function _muhurKey() {
   const sel = _cosmGet().muhurSel;
+  // "sade" bilinçli seçimse sahip olunan başka bir mühür varsa bile ona geri düşme.
+  if (sel === "sade") return "sade";
   if (sel && MUHUR_KEYS.includes(sel) && _muhurOwnedK(sel)) return sel;
   return MUHUR_KEYS.find(_muhurOwnedK) || "sade";
 }
@@ -9397,6 +9399,9 @@ function _kaftanAll() { return KAFTAN_KEYS.every(_kaftanOwnedK); }
 function _kaftanBuy(k) { const o = _cosmGet(); const own = Array.isArray(o.kaftanOwn) ? o.kaftanOwn : []; if (!own.includes(k)) own.push(k); o.kaftanOwn = own; o.kaftanSel = k; _cosmSet(o); }
 function _kaftanKey() {
   const sel = _cosmGet().kaftanSel;
+  // "basit" kullanıcının bilinçli seçimiyse (Market önizlemesinde sade swatch'ine dönülmüşse)
+  // sahip olunan başka bir kaftan varsa bile ona geri düşme — 6 Kasım 2026 gerçek bug'dı.
+  if (sel === "basit") return "basit";
   if (sel && KAFTAN_KEYS.includes(sel) && _kaftanOwnedK(sel)) return sel;
   return KAFTAN_KEYS.find(_kaftanOwnedK) || "basit";
 }
@@ -9415,6 +9420,8 @@ function _kalemBuy(k) { const o = _cosmGet(); const own = Array.isArray(o.kalemO
 // null = sade (ücretsiz, varsayılan); aksi hâlde sahip olunan + seçili mürekkep
 function _vakKey() {
   const sel = _cosmGet().kalemSel;
+  // "sade" bilinçli seçimse sahip olunan başka bir mürekkep varsa bile ona geri düşme.
+  if (sel === "sade") return null;
   if (sel && VAKAYINAME_INKS.includes(sel) && _kalemOwnedK(sel)) return sel;
   return VAKAYINAME_INKS.find(_kalemOwnedK) || null;
 }
@@ -9542,21 +9549,31 @@ function showCosmVariantPreview(id, k0) {
   const imgMap = _cosmVariantImgFor(id);
   const imgFor = (k) => imgMap ? imgMap[k] : _tugraFor(k);
   const freeKey = id === "kaftan" ? "basit" : id === "kalem" ? "sade" : id === "muhur" ? "sade" : null; // tuğra'da "sade" yok, ferman tuğrası zaten ayrı/ücretsiz
+  // 6 Kasım 2026 (kullanıcı bulgusu): ücretsiz varsayılan artık ayrı bir "varsayılana dön" linki
+  // DEĞİL, diğerleriyle AYNI şeritte seçilebilir bir küçük görsel (kaftan/kalem 3→4, muhur 4→5).
+  // Açılışta da hep ilk ücretli seçenek değil, O AN GİYİLİ/TAKILI olan gösterilir.
+  const allKeys = freeKey ? [[freeKey, "Sade", "Plain"], ...c.opts] : c.opts;
   const ov = document.createElement("div"); ov.id = "cv-preview"; ov.className = "info-panel-overlay cosm-pop";
-  let k = c.opts.some(o => o[0] === k0) ? k0 : c.opts[0][0], busy = false;
+  // selFn() bazılarında (kalem/tuğra) hiçbir şey sahiplenilmemişken null döner — bu durumda
+  // ücretsiz varsayılana (varsa) ya da ilk ücretli seçeneğe (tuğra'da olduğu gibi) düş.
+  let k = allKeys.some(o => o[0] === k0) ? k0 : (selFn() || freeKey || c.opts[0][0]), busy = false;
   const close = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 250); };
   const render = () => {
-    const opt = c.opts.find(o => o[0] === k), price = opt[3];
-    const own = ownedFn(k), on = own && selFn() === k;
+    const isFree = freeKey && k === freeKey;
+    const opt = allKeys.find(o => o[0] === k);
+    const price = isFree ? 0 : opt[3];
+    const own = isFree ? true : ownedFn(k);
+    // selFn() null dönünce (kalem/tuğra, hiçbir şey seçilmemiş) fiilen ücretsiz varsayılan
+    // kullanılıyor demektir (bkz. _kalemImg) — "on" durumunu buna göre normalize et.
+    const on = (selFn() || freeKey) === k;
     ov.innerHTML = `<div class="ip-box cp-box">
       <div class="ip-title">${(en ? c.en : c.tr).toLocaleUpperCase(en ? "en" : "tr")}</div>
       <img class="kp-img" src="${imgFor(k)}" alt="">
-      <div class="kp-sw">${c.opts.map(([key, tr, enN]) => `<button type="button" class="sw img-sw${key === k ? " on" : ""}" data-k="${key}" aria-label="${en ? enN : tr}"><img src="${imgFor(key)}" alt=""></button>`).join("")}</div>
-      <div class="kp-name">${(opt)[en ? 2 : 1]}</div>
-      <div class="cp-price">${own ? (en ? "Yours" : "Senin") : `${AKCE_COIN_SVG} ${price} ${en ? "AKCE" : "AKÇE"}`}</div>
+      <div class="kp-sw">${allKeys.map(([key, tr, enN]) => `<button type="button" class="sw img-sw${key === k ? " on" : ""}" data-k="${key}" aria-label="${en ? enN : tr}"><img src="${imgFor(key)}" alt=""></button>`).join("")}</div>
+      <div class="kp-name">${opt[en ? 2 : 1]}</div>
+      <div class="cp-price">${isFree ? (en ? "Free" : "Ücretsiz") : (own ? (en ? "Yours" : "Senin") : `${AKCE_COIN_SVG} ${price} ${en ? "AKCE" : "AKÇE"}`)}</div>
       <div class="cp-actions"><button type="button" class="cp-close">${en ? "CLOSE" : "KAPAT"}</button>
         ${own ? `<button type="button" class="cp-main cp-wear"${on ? " disabled" : ""}>${on ? (en ? "WORN ✓" : "GİYİLİ ✓") : (en ? "WEAR" : "GİY")}</button>` : `<button type="button" class="cp-main cp-buy">${en ? "BUY" : "SATIN AL"}</button>`}</div>
-      ${freeKey && on ? `<button type="button" class="cp-off">${en ? "Use the free default" : "Varsayılana dön"}</button>` : ""}
       <div class="cp-msg" aria-live="polite"></div></div>`;
     ov.querySelector(".cp-close").onclick = close;
     ov.querySelectorAll(".kp-sw .sw").forEach(b => b.onclick = () => { if (busy) return; k = b.dataset.k; render(); });
@@ -9573,8 +9590,6 @@ function showCosmVariantPreview(id, k0) {
     };
     const wear = ov.querySelector(".cp-wear");
     if (wear) wear.onclick = () => { const o = _cosmGet(); o[id + "Sel"] = k; _cosmSet(o); if (window.playSelectConfirm) playSelectConfirm(); _applyCosmetics(); renderCosmeticRows(); if (id === "muhur") renderMarketCosmetics(); render(); };
-    const off = ov.querySelector(".cp-off");
-    if (off) off.onclick = () => { const o = _cosmGet(); o[id + "Sel"] = freeKey; _cosmSet(o); if (window.playSelectConfirm) playSelectConfirm(); _applyCosmetics(); renderCosmeticRows(); if (id === "muhur") renderMarketCosmetics(); render(); };
   };
   render();
   ov.addEventListener("click", e => { if (e.target === ov) close(); });
