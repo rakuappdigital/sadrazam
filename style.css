@@ -484,6 +484,49 @@ html, body {
 }
 .intro-btn.ghost:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,162,39,0.07); }
 
+/* "Çift Çerçeve Hat" (6 Kasım 2026) — tüm menü butonlarının ortak görünümü:
+   dış kenarın 4px içinde ince bir ikinci çizgi + basılınca metnin üzerinden
+   geçen altın bir ışık huzmesi. #btn-play.play-main zaten dolu/altın olduğu
+   için iç çizgiyi koyu tonda tutuyoruz (gold-on-gold görünmesin diye). */
+.intro-btn.primary, .intro-btn.secondary, .intro-btn.ghost, #btn-play.play-main {
+  position: relative;
+  overflow: hidden;
+}
+.intro-btn.primary::after, .intro-btn.secondary::after, .intro-btn.ghost::after,
+#btn-play.play-main::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(201,162,39,.32);
+  border-radius: 4px;
+  pointer-events: none;
+  transition: border-color .3s ease;
+}
+#btn-play.play-main::after { border-color: rgba(26,18,6,.28); }
+.intro-btn.primary::before, .intro-btn.secondary::before, .intro-btn.ghost::before,
+#btn-play.play-main::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,247,214,.5) 48%, transparent 66%);
+  transform: translateX(-120%);
+  opacity: 0;
+  pointer-events: none;
+}
+#btn-play.play-main::before {
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 48%, transparent 66%);
+}
+.btn-sheen::before { animation: btnSheenSweep .7s cubic-bezier(.3,0,.2,1) 1; }
+.btn-sheen::after   { border-color: rgba(232,200,74,.85); }
+#btn-play.play-main.btn-sheen::after { border-color: rgba(26,18,6,.5); }
+@keyframes btnSheenSweep {
+  0%   { transform: translateX(-120%); opacity: 1; }
+  100% { transform: translateX(120%);  opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-sheen::before { animation-duration: .01ms; }
+}
+
 .btn-icon { font-size: 14px; }
 
 /* Paylaş Menüsü */

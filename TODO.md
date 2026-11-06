@@ -1,5 +1,26 @@
 # Sadrazam — TODO
 
+## 🔄 DEVAM EDİYOR — Divan'da 6 maddelik tasarım/yerleşim turu (6 Kasım 2026, akşam)
+
+Kullanıcı 6 kategoride tasarım düzeltmesi istedi, sırayla (kategori kategori onay alarak)
+ilerleniyor. Her kategori: gerçek oyun render'ı (Playwright webm → Artifact), kullanıcı seçer,
+koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kullanıcı kararı,
+6 Kasım) — her commit sonrası deploy sorma.
+
+1. ✅ **Splash ekranı TR/EN geçişi** — "Kayan Çeviri" seçildi + uygulandı, commit `d7b18d9`.
+   Ayrıca gerçek bir hata bulundu/düzeltildi: `lang="tr"` + `text-transform:uppercase`
+   İngilizce "i"yi Türkçe kuralla "İ" yapıyordu, artık dile göre `lang` değişiyor.
+2. ✅ **Tüm menülerin buton/çerçeve tasarımı** — "Çift Çerçeve Hat" seçildi + uygulandı
+   (ortak `.intro-btn` sınıfları + `#btn-play.play-main`, tek delegeli `game.js` dinleyicisiyle
+   tüm menülerde otomatik; `style.css?v=14`, `game.js?v=16`).
+3. ⏭ **Ana menü SADRAZAM yazısı/logo oranı** — 4 öneri hazırlanacak, SIRADAKİ.
+4. ⏳ **Menü arka planı doku/desen** — 3 öneri (göze batmayacak kadar hafif).
+5. ⏳ **Market sayfası sadeleştirme** — 3 öneri (hızlı satın alma odaklı).
+6. ⏳ **Kozmetik sayfası düzeni** — 4 öneri (büyük önizleme üstte, seçenekler altta, açıklama altta).
+
+**How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
+kategoriden devam et — sırayı atlama, kullanıcı onayı almadan bir sonrakine geçme.
+
 ## ✅ TAMAMLANDI — Mühür/kaftan/kalem/tuğra görsel düzeltmeleri + SADRAZAM başlığı Tuğra Akışı (6 Kasım 2026)
 
 **Durum: hepsi push + Vercel deploy edildi, canlıda doğrulandı** (son: `style.css?v=12`,

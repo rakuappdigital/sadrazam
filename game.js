@@ -7100,6 +7100,18 @@ document.addEventListener("click", (e) => {
   if (st && st.classList.contains("boostable") || (st && _boostYear === year)) showStatBoost(_BOOST_KEY[st.dataset.stat]);
 });
 
+// "Çift Çerçeve Hat" (6 Kasım 2026): her menü butonuna (ana menü + Ayarlar/Market/
+// Kozmetik gibi paylaşılan .intro-btn sınıfını kullanan her ekran) basılınca ışık
+// huzmesi geçsin diye TEK delegeli dinleyici — tek tek her ekrana eklemeye gerek yok.
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".intro-btn.primary, .intro-btn.secondary, .intro-btn.ghost, #btn-play.play-main");
+  if (!btn) return;
+  btn.classList.remove("btn-sheen");
+  void btn.offsetWidth;
+  btn.classList.add("btn-sheen");
+  setTimeout(() => btn.classList.remove("btn-sheen"), 750);
+});
+
 // ── Pargalı'nın Sırrı — oyunlar arası nihai gizem (27 Eylül 2026) ────────
 // Pargalı İbrahim Paşa'nın halefine bıraktığı mektubun 7 sayfası farklı oyunlara
 // dağılmış. Her sayfa belirli bir davranışla bulunur (bir kez, kalıcı). Metin
