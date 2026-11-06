@@ -3049,6 +3049,39 @@ function updateAkcePriceUI() {
       btn.classList.toggle("best", amount === 100 && pct >= 10);
     }
   });
+  _marketFeaturePack();
+}
+
+// "Tek Öne Çıkan Paket" (6 Kasım 2026): en avantajlı paket (.best — yalnız gerçek fiyattan
+// hesaplanan 100'lük paket ≥%10 avantajlıyken) ayrı, büyük bir kart olarak en üste alınır;
+// diğer üçü altta küçük bir sırada. Yalnız DOM taşıma (appendChild/insertBefore) — düğmelerin
+// kendisi hiç yeniden oluşturulmuyor, click dinleyicileri (satır ~3417) aynı elemente bağlı
+// kaldığı için satın alma davranışı değişmiyor. .best hiç oluşmazsa (ör. gerçek fiyat henüz
+// gelmediyse) grid eski 2×2 görünümünde kalır — bkz. mkt-featured sınıfı.
+function _marketFeaturePack() {
+  const grid = document.getElementById('akce-pack-grid');
+  if (!grid) return;
+  const bestBtn = grid.querySelector('.akce-pack-btn.best');
+  let restWrap = document.getElementById('akce-pack-grid-rest');
+  if (bestBtn) {
+    grid.classList.add('mkt-featured');
+    if (grid.firstElementChild !== bestBtn) grid.insertBefore(bestBtn, grid.firstElementChild);
+    if (!restWrap) {
+      restWrap = document.createElement('div');
+      restWrap.id = 'akce-pack-grid-rest';
+      grid.appendChild(restWrap);
+    }
+    grid.querySelectorAll('.akce-pack-btn:not(.best)').forEach(btn => {
+      if (btn.parentElement !== restWrap) restWrap.appendChild(btn);
+    });
+  } else if (restWrap) {
+    grid.classList.remove('mkt-featured');
+    // Daha önce öne çıkmış paket de dahil TÜM paketleri gerçek sırasına (10/20/50/100) göre geri koy.
+    const items = Array.prototype.slice.call(grid.querySelectorAll('.akce-pack-btn'))
+      .sort((a, b) => parseInt(a.dataset.amount, 10) - parseInt(b.dataset.amount, 10));
+    items.forEach(btn => grid.appendChild(btn));
+    restWrap.remove();
+  }
 }
 
 function updateNoAdsUI() {

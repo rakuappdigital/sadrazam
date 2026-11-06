@@ -1916,6 +1916,31 @@ html, body {
   color: #1a1206;
 }
 .akce-pack-btn:has(.pack-ribbon) { border-color: rgba(201,162,39,0.45); }
+
+/* "Tek Öne Çıkan Paket" (6 Kasım 2026): yalnız #akce-pack-grid'e JS'in eklediği
+   .mkt-featured sınıfı varken devreye girer (.best paketi varsa) — yoksa grid eski
+   2×2 görünümünde kalır, hiçbir şey değişmez. */
+#akce-pack-grid.mkt-featured { display: flex; flex-direction: column; gap: 8px; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: linear-gradient(90deg, rgba(201,162,39,.14), rgba(201,162,39,.03));
+  border-width: 1.5px;
+}
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .ferman { width: 64px; height: 64px; flex: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .ferman .famt { font-size: 18px; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .price-in { width: auto; flex: none; padding: 10px 18px; margin-left: auto; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .pack-value { position: static; transform: none; white-space: normal; }
+#akce-pack-grid-rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+#akce-pack-grid-rest .akce-pack-btn { padding: 9px 4px 8px; gap: 4px; }
+#akce-pack-grid-rest .akce-pack-btn .ferman { width: 46px; height: 46px; }
+#akce-pack-grid-rest .akce-pack-btn .ferman .famt { font-size: 13px; }
+#akce-pack-grid-rest .akce-pack-btn .ferman .funit { font-size: 6.5px; }
+#akce-pack-grid-rest .akce-pack-btn .price-in { font-size: 11px; padding: 5px 0; }
+
 #akce-panel .intro-btn { width: 100%; }
 #akce-status {
   font-family: 'Alegreya', serif;

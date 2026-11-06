@@ -20,8 +20,14 @@ koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kulla
 4. ✅ **Menü arka planı doku/desen** — "İnce Çini Ağı" seçildi + uygulandı. Tek değişken
    (`--menu-bg`) üzerinden, ana menüdeki çapraz çizgi deseni tüm Gece Divanı panellerine
    (Ayarlar, Market, Hediye, Oyun Menüsü, Hakkında, Oyun Sonu vb.) taşındı. `style.css?v=16`.
-5. ⏭ **Market sayfası sadeleştirme** — 3 öneri hazırlanacak, SIRADAKİ.
-6. ⏳ **Kozmetik sayfası düzeni** — 4 öneri (büyük önizleme üstte, seçenekler altta, açıklama altta).
+5. ✅ **Market sayfası sadeleştirme** — "Tek Öne Çıkan Paket" seçildi + uygulandı. `.best`
+   paketi (gerçek fiyattan hesaplanan, bugün yalnız 100'lük ≥%10 avantajlıyken) DOM taşıma
+   (insertBefore/appendChild, aynı elementler → click dinleyicileri bozulmuyor) ile üstte büyük
+   kart, diğer 3'ü altta küçük sırada (`_marketFeaturePack()`, `.mkt-featured` sınıfı). `.best`
+   hiç oluşmazsa grid eski 2×2 görünümünde kalıyor — test edildi, hem öne çıkma hem geri dönüş
+   (sıra 10/20/50/100 korunuyor) hem tıklama/satın alma çağrısı doğrulandı. `style.css?v=17`,
+   `game.js?v=17`.
+6. ⏭ **Kozmetik sayfası düzeni** — 4 öneri hazırlanacak, SIRADAKİ.
 
 **How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
 kategoriden devam et — sırayı atlama, kullanıcı onayı almadan bir sonrakine geçme.
