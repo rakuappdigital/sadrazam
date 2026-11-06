@@ -17,8 +17,10 @@ koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kulla
    başlık küçültüldü, kısa ekran breakpoint'leri de orantılı güncellendi) + iki çizgi
    arasındaki ✦ yıldızı kaldırılıp yerine 6 yapraklı gül rozeti (`.tdot-rosette` SVG) kondu.
    `style.css?v=15`.
-4. ⏭ **Menü arka planı doku/desen** — 3 öneri hazırlanacak, SIRADAKİ.
-5. ⏳ **Market sayfası sadeleştirme** — 3 öneri (hızlı satın alma odaklı).
+4. ✅ **Menü arka planı doku/desen** — "İnce Çini Ağı" seçildi + uygulandı. Tek değişken
+   (`--menu-bg`) üzerinden, ana menüdeki çapraz çizgi deseni tüm Gece Divanı panellerine
+   (Ayarlar, Market, Hediye, Oyun Menüsü, Hakkında, Oyun Sonu vb.) taşındı. `style.css?v=16`.
+5. ⏭ **Market sayfası sadeleştirme** — 3 öneri hazırlanacak, SIRADAKİ.
 6. ⏳ **Kozmetik sayfası düzeni** — 4 öneri (büyük önizleme üstte, seçenekler altta, açıklama altta).
 
 **How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
