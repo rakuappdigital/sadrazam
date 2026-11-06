@@ -32,9 +32,11 @@ koda işlenir, commit edilir. **Deploy hepsi bitince TOPLUCA yapılacak** (kulla
    altın kapsül rozet. Paylaşılan sınıflar olduğu için kaftan/kalem/mühür/tuğra önizlemelerinin
    HEPSİNDE otomatik; 320px (SE) dahil taşma yok, doğrulandı. `style.css?v=18`.
 
-**TÜM 6 MADDE TAMAMLANDI (6 Kasım 2026).** Kullanıcı "topluca deploy ederiz" dedi — sıradaki
-oturumda önce bunu hatırlat, onay gelince `vercel --prod --yes` + native build gerekip
-gerekmediğini sor (bu turdaki hiçbir değişiklik native tarafa dokunmadı, yalnız web dosyaları).
+**TÜM 6 MADDE TAMAMLANDI + DEPLOY EDİLDİ (6 Kasım 2026).** `vercel --prod --yes` ile
+sadrazam-web.vercel.app'e çıktı, canlıda `style.css?v=18` doğrulandı. Bu turdaki hiçbir
+değişiklik native tarafa dokunmadı (yalnız web dosyaları) — bir sonraki iOS build'inde
+otomatik gelir, native build istenirse `cap sync ios` zaten yapıldı, yalnız build no
+artırıp archive almak yeterli (CLAUDE.md §2).
 
 **How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
 kategoriden devam et — sırayı atlama, kullanıcı onayı almadan bir sonrakine geçme.
