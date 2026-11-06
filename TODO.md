@@ -1,5 +1,23 @@
 # Sadrazam — TODO
 
+## 📦 1.7.4 / build 55 ASC'YE YÜKLENDİ (6 Kasım 2026)
+
+Delivery UUID `6432fb4e-9558-45ac-9eb6-1816d80366b8`. İçerik: aşağıdaki "6+1 madde"
+tasarım turu + "SONRAKİ OTURUM BURADAN BAŞLA" bölümündeki tüm paket (Game Center haftalık
+liderlik tablosu + davet ödülü + promosyon kodu düğmesi, 4 gerçek kaftan illüstrasyonu,
+Vakayiname 4 mürekkep kademesi, İLERLEMEN çekmecesi, son saltanat izi, Padişah Fermanı
+parıltısı, 320×568 taşma düzeltmesi, trivia.json 55→120 soru).
+
+- **1.7.4 sürümü ASC'de açıldı, build 55 bağlandı.** 17 dilin **whatsNew** metni yazıldı/
+  çevrildi (TR yazıldı, 16 dile çevrildi: en-US, de-DE, fr-FR, it, es-ES, es-MX, pt-BR,
+  nl-NL, pl, ro, ru, uk, ar-SA, ja, ko, id). **description/keywords/promotionalText
+  DOKUNULMADI** (kullanıcı isteği — aynı kaldı).
+- **Kullanıcı kendisi review'a gönderecek** — build zaten VALID + sürüme bağlı, ASC'den
+  "Submit for Review" ile gönderilebilir.
+- Önce: `tools/denge.py` 0 hata (684 karar kartı, 628 gerçek ikilem), `node --check game.js`
+  + `analytics.js` OK, kök/www/ios public senkron doğrulandı. Commit `325334c` (versiyon/
+  build no).
+
 ## ✅ TAMAMLANDI — Divan'da 6+1 maddelik tasarım/yerleşim turu (6 Kasım 2026, akşam)
 
 Kullanıcı 6 kategoride tasarım düzeltmesi istedi, sırayla (kategori kategori onay alarak)
