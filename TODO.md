@@ -1,6 +1,6 @@
 # Sadrazam — TODO
 
-## 🔄 DEVAM EDİYOR — Divan'da 6 maddelik tasarım/yerleşim turu (6 Kasım 2026, akşam)
+## ✅ TAMAMLANDI — Divan'da 6+1 maddelik tasarım/yerleşim turu (6 Kasım 2026, akşam)
 
 Kullanıcı 6 kategoride tasarım düzeltmesi istedi, sırayla (kategori kategori onay alarak)
 ilerleniyor. Her kategori: gerçek oyun render'ı (Playwright webm → Artifact), kullanıcı seçer,
@@ -38,8 +38,16 @@ değişiklik native tarafa dokunmadı (yalnız web dosyaları) — bir sonraki i
 otomatik gelir, native build istenirse `cap sync ios` zaten yapıldı, yalnız build no
 artırıp archive almak yeterli (CLAUDE.md §2).
 
-**How to apply:** "sadrazam" ya da "devam" dendiğinde, bu bölüm bitmediyse buradan kaldığı
-kategoriden devam et — sırayı atlama, kullanıcı onayı almadan bir sonrakine geçme.
+7. ✅ **EK DÜZELTME (aynı gece, kullanıcı bulgusu):** kaftan/kalem Market önizlemesinde yalnız
+   3 ücretli seçenek görünüyordu, "sade" hali ayrı gizli bir linkteydi. Artık sade/basit de aynı
+   şeritte 4. (mühürde 5.) seçilebilir görsel + popup açılışta hep O AN GİYİLİ olan gösteriliyor
+   (ilk ücretli seçenek değil). Yan ürün: gerçek bug da düzeldi — `_kaftanKey/_vakKey/_muhurKey`
+   "sade"ye bilinçli dönüşü tanımıyordu, sahip olunan ücretli varyanta geri düşüyordu. Tuğra
+   (freeKey yok) değişmedi. Commit `256245c`, deploy edildi, canlıda `game.js?v=18` doğrulandı.
+
+**How to apply:** "sadrazam" ya da "devam" dendiğinde önce bu bölümü oku — 6+1 madde bitti ve
+canlıda. Yeni bir talep gelirse buraya yeni madde olarak ekle, eski maddeleri silme (geçmiş
+referans için dursun), bölüm başlığını güncel tarihle TAMAMLANDI'ya çevir.
 
 ## ✅ TAMAMLANDI — Mühür/kaftan/kalem/tuğra görsel düzeltmeleri + SADRAZAM başlığı Tuğra Akışı (6 Kasım 2026)
 
