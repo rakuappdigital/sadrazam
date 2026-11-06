@@ -126,6 +126,20 @@
   .ls-card { transition-duration: .01ms !important; }
 }
 
+/* "Kayan Çeviri" — TR metin sağa kayıp silinirken EN metin soldan kayarak
+   yerini alıyor (ls-loading-label'ın üstüne bindirilmiş iki katman). */
+.ls-label-stage { position: relative; width: 100%; height: 1.3em; overflow: hidden; }
+.ls-label-slide {
+  position: absolute; left: 0; right: 0; top: 0;
+  transition: transform .5s cubic-bezier(.65,0,.35,1), opacity .5s ease;
+}
+.ls-label-slide.is-out { transform: translateX(55%); opacity: 0; }
+.ls-label-slide.is-in  { transform: translateX(-55%); opacity: 0; }
+.ls-label-slide.is-cur { transform: translateX(0%); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ls-label-slide { transition-duration: .01ms !important; }
+}
+
 /* Oyun içi görsellere uzun basınca kaydet/kopyala menüsü çıkmasın */
 img {
   -webkit-touch-callout: none;
