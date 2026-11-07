@@ -818,19 +818,45 @@ dışarıda bir görsel üretici gerekmiyor.
   toggle butonları da aynı tarihte `disabled` yapıldı (kullanıcı isteğiyle,
   fonksiyonel bir sorun yok — sadece geçici olarak kapatıldı).
 
-## 6. Web sitesi (sadrazam-web.vercel.app)
+## 6. Web sitesi — İKİ ayrı Vercel projesi (7 Kasım 2026'dan beri)
 
-- Aynı Vercel projesi hem **gerçek oyunun web/test versiyonunu** (`www/`
-  içeriği = kök `index.html`) hem **support.html/privacy.html/app-ads.txt**'i
-  aynı domainde barındırıyor.
-- Kök adres (`/`) artık genel ziyaretçilere KAPALI — `index.html`'de
-  `#gate-screen`/`#real-app` mekanizması var: `?access=SadrazamGizli37`
-  parametresiyle bir kez girilince `localStorage.sadrazam_web_access='1'`
-  kalıcı olarak set edilir, o tarayıcıda bir daha parametre gerekmez.
-  Kullanıcının kendi erişimi için bu link. **Support/privacy/app-ads.txt bu
-  kapıdan etkilenmez, her zaman herkese açık.**
-- Deploy: `vercel --prod --yes` (proje köründen). **Bu canlıya çıkan bir
-  işlem — kullanıcıdan onay almadan deploy etme.**
+**Aynı repo (`rakuappdigital/sadrazam`, GitHub'da PUBLIC), iki farklı Vercel
+projesine deploy ediliyor, `middleware.js` (repo kökü) `host` header'ına göre
+davranışı ayırıyor:**
+
+- **`sadrazam-web.vercel.app`** (eski/resmi adres, ASC Support URL burada) —
+  kök (`/`, `/index.html`) artık HER ZAMAN `support.html`'e 302 yönleniyor,
+  eski gizli link (`?access=SadrazamGizli37`, `index.html`'deki
+  `#gate-screen` kodu) bir daha asla çalışmaz. `support.html` / `privacy.html`
+  / `app-ads.txt` değişmedi, herkese açık. **Oyun burada bir daha hiç
+  oynanamaz.**
+- **`sdgame-k7q2.vercel.app`** (yeni/aktif oyun adresi, 7 Kasım 2026'da
+  açıldı) — gerçek şifre kapısı: `/?pw=<şifre>` doğruysa `sd_ok=1` cookie
+  (HttpOnly/Secure, 30 gün) set edilip oyuna yönlenir, yanlış/eksikse 401 +
+  şifre formu. **Şifre repoda YOK** — Vercel proje ayarlarındaki
+  `SD_GATE_PASSWORD` ortam değişkeninde (`vercel env ls` ile görülür, değeri
+  görünmez). Repo public olduğu için şifreyi asla koda yazma — sadece bu env
+  var'dan oku. Şifreyi değiştirmek için: `printf 'YENİ' | vercel env rm
+  SD_GATE_PASSWORD production -y && printf 'YENİ' | vercel env add
+  SD_GATE_PASSWORD production` (sdgame projesine linkliyken), sonra
+  `vercel --prod --yes`.
+- **Native (App Store) build'i middleware'den HİÇ etkilenmez** — Capacitor
+  WebView yerel dosyaları (`ios/App/App/public/`) kullanır, Vercel'e hiç
+  istek atmaz. `index.html`'deki eski `#gate-screen`/`isNative` kodu artık
+  işlevsiz (middleware ondan önce devreye giriyor) ama zararsız, silinmedi.
+- **İki proje arasında geçiş:** `.vercel/project.json` hangi projeye deploy
+  edileceğini belirler. Hangi adrese deploy ettiğini HER ZAMAN
+  `cat .vercel/project.json` ile doğrula (`projectName`). Yedek linkler:
+  eski proje `prj_jSZx1BWPaN9lfuysweImn9OSXBvz`, yeni proje
+  `prj_QWeTCecfxfizzzheU1XKVgtBliQ4` (ikisi de `orgId
+  team_fkI9P3Q39ovbDqAprXH1HVQu` / Vercel takımı "Kafi's projects" —
+  `feedback_vercel_deploy_takilma` hafıza notu bu hesapta deploy'ların bazen
+  takıldığını söylüyor, deploy sonrası her zaman `curl` ile doğrula).
+- Deploy: `.vercel/project.json` doğru projeye linkliyken `vercel --prod
+  --yes`. **Bu canlıya çıkan bir işlem — kullanıcıdan onay almadan deploy
+  etme** (middleware.js / erişim kuralları gibi güvenlik mantığı değişmediği
+  sürece normal içerik güncellemeleri için zaten her değişiklikte deploy
+  yapılıyor, bkz. §0).
 
 ## 7. Test metodolojisi
 
