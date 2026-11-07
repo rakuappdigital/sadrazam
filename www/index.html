@@ -7,59 +7,15 @@
   <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="style.css?v=18" />
   <link rel="preload" as="image" href="assets/raku-logo.png">
-  <!-- Bu site kamuya açık bir web sitesi (destek/gizlilik sayfaları burada) —
-       oyunun kendisi App Store'da satılıyor, bu yüzden genel ziyaretçilere
-       ücretsiz/sınırsız oynanabilir bir kopya gibi görünmemesi için varsayılan
-       olarak gizleniyor. Sadece ?access=... ile bir kez açılan gizli linkle
-       (localStorage'a kaydedilir) görünür olur. Bkz. #gate-screen script'i. -->
-  <style>#real-app{display:none}</style>
+  <!-- Web erişim kontrolü artık Vercel Edge Middleware'de (repo kökü
+       middleware.js), bu dosyaya hiç ulaşmadan önce yapılıyor — eski
+       ?access= gizli link + #gate-screen kapısı (public repoda şifre
+       açıkta duruyordu) 7 Kasım 2026'da kaldırıldı. Bu dosya artık hem
+       native'de hem web'de her zaman doğrudan açılır. -->
 </head>
 <body>
 
-  <div id="gate-screen">
-    <div id="gate-box">
-      <div id="gate-title">Divan: Sadrazam</div>
-      <p>This game is available on the App Store.</p>
-      <p><a href="privacy.html">Privacy Policy</a> &nbsp;·&nbsp; <a href="support.html">Support</a></p>
-    </div>
-  </div>
-
   <div id="real-app">
-  <script>
-    (function () {
-      // Bu kapı SADECE genel web ziyaretçileri için — native uygulama (App
-      // Store'dan indirilen gerçek oyun) kendi izole WebView'ında çalışır,
-      // Safari'deki localStorage'ı hiç görmez ve ?access= parametresiyle de
-      // hiç açılmaz. Native platform kontrolü olmadan bu kapı native
-      // uygulamayı da kilitliyordu — App Store'dan güncelleyen HİÇ KİMSE
-      // oyunu açamıyordu. Native ise kapı hiç değerlendirilmeden atlanır.
-      // BİLİNÇLİ OLARAK EN ÜSTTE (div açılır açılmaz): bu script game.js
-      // gibi ağır dosyalar yüklenmeden ÖNCE çalışmalı, yoksa gate-screen
-      // kısa süre (hatta saniyeler) yanıp söner — gerçek kullanıcı bunu
-      // görmemeli. document.getElementById('real-app') burada zaten
-      // bulunabilir — tarayıcı açılış etiketini görür görmez elemanı
-      // oluşturur, içeriğinin parse edilmesini beklemez.
-      var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-      if (isNative) {
-        document.getElementById('real-app').style.display = 'block';
-        document.getElementById('gate-screen').style.display = 'none';
-      } else {
-        var SECRET = 'SadrazamGizli37';
-        var qs;
-        try { qs = new URLSearchParams(location.search); } catch (e) { qs = null; }
-        var access = qs ? qs.get('access') : null;
-        var ok = access === SECRET;
-        try {
-          if (ok) localStorage.setItem('sadrazam_web_access', '1');
-          if (!ok) ok = localStorage.getItem('sadrazam_web_access') === '1';
-        } catch (e) {}
-        if (ok) {
-          document.getElementById('real-app').style.display = 'block';
-          document.getElementById('gate-screen').style.display = 'none';
-        }
-      }
-    })();
-  </script>
 
   <!-- ── AÇILIŞ LOGOSU (RAKU) ── -->
   <div id="brand-splash">
