@@ -1,5 +1,28 @@
 # Sadrazam — TODO
 
+## ✅ TAMAMLANDI — Web erişimi iki ayrı adrese ayrıldı (7 Kasım 2026)
+
+Web'de bedava/sınırsız oynanabiliyordu (GitHub'da PUBLIC repoda eski gizli
+link `?access=SadrazamGizli37` açıkta duruyordu). Çözüm: ASC/native build'e
+HİÇ dokunmadan, tamamen Vercel katmanında.
+
+- **`sadrazam-web.vercel.app`** (eski/resmi, ASC Support URL burada) — kök
+  (`/`) artık her zaman `support.html`'e 302 yönleniyor, oyun orada bir daha
+  hiç oynanamaz. `support.html`/`privacy.html`/`app-ads.txt` değişmedi,
+  200 dönüyor (test edildi).
+- **`sdgame-k7q2.vercel.app`** (yeni/aktif oyun adresi) — gerçek şifre kapısı:
+  `/?pw=dodo83` doğruysa `sd_ok` cookie (HttpOnly/Secure, 30 gün) set edilip
+  oyun açılır, yanlışsa/yoksa 401 + şifre formu. **Şifre repoda YOK**,
+  Vercel'in `SD_GATE_PASSWORD` ortam değişkeninde (yalnız sdgame projesinde).
+- Mekanizma: repo kökü `middleware.js` (Vercel Edge Middleware, `host`
+  header'ına göre davranış ayırıyor) + `index.html`'den eski `#gate-screen`/
+  `?access=`/localStorage kapısı tamamen kaldırıldı (ilk denemede middleware
+  doğru çalışsa da bu eski kapı üstüne binip oyunu gizli tutuyordu — ikinci
+  turda bulunup düzeltildi, uçtan uca curl ile doğrulandı).
+- Detaylar ve şifre değiştirme komutu: `CLAUDE.md` §6.
+- Commit'ler: `1a26f39` (middleware), `bd2dc34` (CLAUDE.md), `6ad03a9`
+  (eski kapının kaldırılması). **Henüz origin'e push edilmedi.**
+
 ## 📦 1.7.4 / build 55 ASC'YE YÜKLENDİ (6 Kasım 2026)
 
 Delivery UUID `6432fb4e-9558-45ac-9eb6-1816d80366b8`. İçerik: aşağıdaki "6+1 madde"
