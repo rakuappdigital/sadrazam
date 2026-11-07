@@ -10,13 +10,29 @@ parıltısı, 320×568 taşma düzeltmesi, trivia.json 55→120 soru).
 
 - **1.7.4 sürümü ASC'de açıldı, build 55 bağlandı.** 17 dilin **whatsNew** metni yazıldı/
   çevrildi (TR yazıldı, 16 dile çevrildi: en-US, de-DE, fr-FR, it, es-ES, es-MX, pt-BR,
-  nl-NL, pl, ro, ru, uk, ar-SA, ja, ko, id). **description/keywords/promotionalText
-  DOKUNULMADI** (kullanıcı isteği — aynı kaldı).
+  nl-NL, pl, ro, ru, uk, ar-SA, ja, ko, id). **description/keywords DOKUNULMADI** (kullanıcı
+  isteği — aynı kaldı).
+- **promotionalText düzeltmesi (6 Kasım, aynı gece):** yeni appStoreVersion açılırken Apple
+  description/keywords'ü önceki sürümden otomatik kopyalıyor ama **promotionalText'i
+  KOPYALAMIYOR** (boş başlıyor) — kullanıcı fark etti, 17 dilin 1.7.3'teki promotionalText'i
+  1.7.4'e birebir kopyalandı (description/keywords gibi aynı kaldı).
+- **Regresyon testi (6 Kasım, aynı gece):** 1.7.3 sonrası eklenen her şey Playwright ile
+  test edildi — Chromium+WebKit, TR/EN, 390x844 + 320x568 (SE), 61 kontrol, **0 gerçek hata**
+  (ana menü/tuğra rozeti, İLERLEMEN çekmecesi, Market AKÇE/Kozmetik/Eşyalar sekmeleri, kaftan/
+  kalem/tuğra/mühür satırları, Game Center liderlik+davet butonları, trivia.json 120 soru,
+  320x568 taşma yok, sayfa genelinde pageerror/console.error sıfır). İlk koşuda çıkan 2 "FAIL"
+  ikisi de test betiğinin hatasıydı (çekmece backdrop'ına yanlış koordinat tıklaması + var
+  olmayan `#cosmetic-rows` id'si), oyunda değil — düzeltilip doğrulandı. Betik:
+  scratchpad'te kalıcı değil, gerekirse yeniden yazılmalı (aynı senaryolar: ana menü, Market
+  3 sekme, Game Center, trivia sayısı, 320px taşma).
 - **Kullanıcı kendisi review'a gönderecek** — build zaten VALID + sürüme bağlı, ASC'den
-  "Submit for Review" ile gönderilebilir.
+  "Submit for Review" ile gönderilebilir. Oyun tarafında ek risk görülmedi.
 - Önce: `tools/denge.py` 0 hata (684 karar kartı, 628 gerçek ikilem), `node --check game.js`
   + `analytics.js` OK, kök/www/ios public senkron doğrulandı. Commit `325334c` (versiyon/
   build no).
+
+**How to apply:** "sadrazam" ya da "devam" dendiğinde önce bu bölümü oku — 1.7.4/55 ASC'de
+hazır, kullanıcı onayı/gönderimi bekliyor; başka açık madde yoksa yeni talep buraya eklenir.
 
 ## ✅ TAMAMLANDI — Divan'da 6+1 maddelik tasarım/yerleşim turu (6 Kasım 2026, akşam)
 
