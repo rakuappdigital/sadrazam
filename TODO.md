@@ -1,5 +1,25 @@
 # Sadrazam — TODO
 
+## ⏭ SEÇİM BEKLENİYOR — "Divan'da Kalmak" sürükleyicilik önerileri (12 Kasım 2026)
+
+Sayfa: https://claude.ai/artifact/RU3yJwQ4wg82GrvTQArABu (gerçek oyun ekranları 390x844 + 3 video; hiçbiri koda
+işlenmedi, prototipler scratchpad'te Playwright ile enjekte edildi). Kullanıcı kodla seçecek (ör. "S-A · G-A · D-A").
+- **Veri (TelemetryDeck, son 30 gün, 219 oyuncu, 1.7.0–1.7.3):** 156 yeni oyuncu → 105 1. yılı bitirdi → 89 2. yılı
+  bitirdi → 79 "Görev Süreniz Doldu" gördü → 10 Tam Sürüm, 31 Saltanatı Bitir, ~42 pencerede çıktı. Oyun sonu ekranı
+  gören 45/203; 2. oyun 36 kişi; başka gün dönen ~%16; günlük hediye 7 kişi/9 alım (reklam şartı; Günün Sorusu 36 kişi);
+  bildirim izni 6/44; kozmetik 9 alım/5 kişi (kaftan/kalem/mühür 0); Divan Bölündü 823 kez/132 kişi; ferman %56 tutuyor;
+  Öteki Oda 9 kişi.
+- **Öneriler:** S (2. yıl sonu penceresi: A Hüküm Fermanı/özet + Yeni Saltanat önde, B mühürlü kapalı kartlar, C bir yıl
+  daha lütfu) · G (A hediye bedava + reklam ikiye katlar, B Günün Fermanı, C menüde 7 mühür) · D (kayırma göstergesi:
+  A bar altı baklava, B terazi rozeti, C sekmede kırık mühür) · K1 (güç barı takımı: çini/sedef/lal) · K2 (karar mührü:
+  mum mühür/buyruldu damgası/altın toz) · K3 (kaftan oyun ekranında: başlık/alt/kart arkası) · görselsiz: E Padişah'ın
+  emaneti (ödünç kozmetik), Ö Öteki Oda'dan erken gece, kazanılan ilk kozmetik. Önerim: önce S-A + G-A, sonra D-A,
+  kozmetikler ondan sonra.
+- **HATA (bir sonraki build'de düzelt):** index.html `#intro-footer` hâlâ "v1.7.3" — analytics.js sürümü buradan okuyor,
+  1.7.4 oyuncuları panoda 1.7.3 görünüyor. Sürüm artırırken footer'ı da güncelle (CLAUDE.md §2'ye eklenmeli).
+- ASC: 1.7.4 (55) READY_FOR_DISTRIBUTION (12 Kasım'da doğrulandı). Origin'e push edilmemiş 16 commit duruyor;
+  `www/TODO.md` yanlış yere düşmüş eski kopya (silinmeli); AB "Gizlilik seçenekleri" düğmesi hâlâ yok.
+
 ## ✅ TAMAMLANDI — Web erişimi iki ayrı adrese ayrıldı (7 Kasım 2026)
 
 Web'de bedava/sınırsız oynanabiliyordu (GitHub'da PUBLIC repoda eski gizli
