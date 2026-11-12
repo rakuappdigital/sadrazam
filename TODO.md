@@ -2,7 +2,7 @@
 
 ## ✅ UYGULANDI, TEST EDİLDİ — "Divan'da Kalmak" seçimi (12 Kasım 2026): S-A · G-A · D-A · K1-B · K2-C · K3-A + E + Ö + kazanılan kozmetik + sürüm
 
-Ayrıntı: CLAUDE.md §3n. Commit edildi; **web'e deploy EDİLMEDİ, build ALINMADI** (kullanıcı onayı bekliyor).
+Ayrıntı: CLAUDE.md §3n. Commit `05d1461`. **12 Kasım: deneme adresine (sdgame-k7q2.vercel.app) deploy edildi, canlı dosyalar yerelle özet özet aynı doğrulandı.** Kullanıcı deniyor; onay verirse 1.7.5 build (56) + ASC. Deploy notu: `.vercel/project.json` eski projeye (sadrazam-web) bağlı kaldı — sdgame'e dosyaya dokunmadan `VERCEL_ORG_ID=… VERCEL_PROJECT_ID=prj_QWeTCecfxfizzzheU1XKVgtBliQ4 vercel --prod --yes` ile deploy edildi.
 - [x] S-A Hüküm Fermanı (özet + Yeni Saltanat önde; ödeme ekranı reddinde de bu açılır)
 - [x] G-A Günlük hediye bedava, reklam ikiye katlar
 - [x] D-A Her barın altında üç baklava (2. kayırmada kırmızı)
@@ -15,7 +15,7 @@ Ayrıntı: CLAUDE.md §3n. Commit edildi; **web'e deploy EDİLMEDİ, build ALINM
 - [x] Sürüm: footer v1.7.5 + pbxproj 1.7.5; `tools/surum.sh` denetimi (build no. hâlâ 55 — build alınırken artır)
 - [x] Test: Chromium + WebKit, TR/EN, ses açık/kapalı, 390x844 + 320x568; yerleşim eski sürümle aynı; denge 0 hata
 - Testte yakalanıp düzeltilen: kayıttan dönünce emanet çerçevesi takılmıyordu (`_applyCosmetics` sırası).
-- **Sıradaki (onay gerekli):** sdgame-k7q2 web deploy'u (deneme) · 1.7.5 build (56) + ASC · ASC "Yenilikler" metni (17 dil).
+- **Sıradaki (onay gerekli):** 1.7.5 build (56) + ASC · ASC "Yenilikler" metni (17 dil) · origin'e push.
 - Açık kalanlar (bu turda dokunulmadı): origin'e push edilmemiş commit'ler · `www/TODO.md` eski kopya · AB "Gizlilik seçenekleri" düğmesi.
 - Ölçüm için yeni olaylar: `reign_summary`, `reign_summary_tap {b: new|full}`, `daily_gift_double`, `emanet_given`,
   `cosmetic_earned`, `cosmetic_buy {where: emanet_ferman|emanet_olum}`, `oteki_night/oteki_done {tier: 0}` (erken gece).
