@@ -7056,3 +7056,86 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 @media (prefers-reduced-motion: reduce) {
   #share-btn.record-pulse { animation: none; }
 }
+
+/* ══════════ "Divan'da Kalmak" (12 Kasım 2026 · S-A G-A D-A K1-B K2-C K3-A + emanet) ══════════ */
+/* K3-A · kaftan köşesi: başlığın solunda kare çerçeve; sol kenarı güç barlarının sol kenarıyla (16px) hizalı.
+   Halkalar İÇE doğru (inset) — görünen kenar tam hizada kalsın. Dokunmayı engellemez. */
+#header-wrap { display: flex; align-items: flex-start; width: 100%; position: relative; z-index: 1; }
+/* Başlık grubu eskisi gibi ORTADA durur; yalnız sola en az 46px bırakır (kaftan köşesine binmesin). Kısa ay
+   adlarında yerleşim birebir aynı; uzun adlarda grup gerektiği kadar sağa kayar, yazı _fitYearLabel ile sığar. */
+#header-wrap::before { content: ""; flex: 1 1 0; min-width: 46px; }
+#header-wrap::after { content: ""; flex: 1 1 0; min-width: 0; }
+#header-wrap > #header-row { flex: 0 1 auto; min-width: 0; }
+#kf-badge { position: absolute; left: 16px; top: 3px; width: 38px; height: 38px; box-sizing: border-box; border-radius: 8px;
+  border: 1px solid rgba(232,200,74,.85); background: radial-gradient(circle at 50% 28%, #2f2550, #0E0B1A 78%);
+  box-shadow: inset 0 0 0 2px #0E0B1A, inset 0 0 0 3px rgba(201,162,39,.38), 0 3px 10px rgba(0,0,0,.55);
+  overflow: hidden; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+#kf-badge img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 3px; box-sizing: border-box; }
+
+/* D-A · kayırma baklavaları: barın altındaki boşlukta, mutlak konumlu (yerleşimi değiştirmez) */
+.fv-pips { position: absolute; left: 0; right: 0; top: calc(100% + 3px); height: 5px; display: flex; gap: 5px; justify-content: center; pointer-events: none; }
+.fv-pips i { width: 5px; height: 5px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid rgba(201,162,39,.5); background: transparent;
+  transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.fv-pips i.on { background: #E8C84A; border-color: #E8C84A; box-shadow: 0 0 5px rgba(232,200,74,.7); }
+.fv-pips.hot i.on { background: #e0483c; border-color: #ff8a7a; box-shadow: 0 0 7px rgba(224,72,60,.9); }
+.fv-pips.hot i:not(.on) { border-color: #e0483c; animation: fvPip 1s ease-in-out infinite; }
+@keyframes fvPip { 50% { box-shadow: 0 0 7px rgba(224,72,60,.9); } }
+@media (prefers-reduced-motion: reduce) { .fv-pips.hot i:not(.on) { animation: none; } }
+
+/* K1-B · Sedef Kakma barlar: ölçüler aynı (yerleşim değişmez); tehlike/güçlü/uyarı renkleri aynen kalır */
+#game.bar-sedef .stat-track { background: linear-gradient(#24160d, #3a2415); border-color: #7a5530; box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.5); }
+#game.bar-sedef .stat.fav-warn .stat-track { box-shadow: 0 0 0 1px rgba(238,133,119,0.9), 0 0 8px rgba(238,133,119,0.55); }
+#game.bar-sedef .stat-fill:not(.danger):not(.success):not(.warn) {
+  background: linear-gradient(100deg, #b9c7dd 0%, #f7f1e3 22%, #e9cfe3 44%, #cdeae2 66%, #fbf6ea 85%, #d6d9ee 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 2px rgba(120,110,150,.45), 0 0 8px rgba(220,225,255,.35); }
+#game.bar-sedef .stat-fill:not(.danger):not(.success):not(.warn)::after { background: rgba(255,255,255,.85); }
+
+/* K2-C · Altın Toz */
+.km-dust { position: fixed; z-index: 60; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff6c8, #E8C84A 55%, rgba(201,162,39,0) 72%); animation: kmDust .9s ease-out forwards; will-change: transform, opacity; }
+@keyframes kmDust { from { opacity: 1; transform: translate(0,0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
+
+/* G-A · reklamla ikiye katla */
+.dg-dbl { margin-top: 2px; width: 100%; padding: 11px 9px; border-radius: 10px; border: 1px solid rgba(201,162,39,.55); background: rgba(201,162,39,.06);
+  color: #E8C84A; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 11.5px; letter-spacing: 1.5px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dg-dbl:disabled { opacity: .5; cursor: default; }
+
+/* S-A · Hüküm Fermanı */
+#free-limit-overlay.sx #paywall-declined-box { gap: 8px; padding: 18px 20px 16px; max-width: 340px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
+#free-limit-overlay.sx #paywall-declined-box > * { flex: none; }
+#free-limit-overlay.sx #paywall-declined-title { font-size: 21px; line-height: 1.15; letter-spacing: 1.5px; color: var(--gold-light); text-shadow: 0 0 18px rgba(232,200,74,.3); }
+#free-limit-overlay.sx #paywall-declined-text { font-size: 12px; line-height: 1.45; margin: 2px 0 0; opacity: .7; }
+.sx-kaftan { width: 52px; height: 52px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(232,200,74,.85); background: radial-gradient(circle at 50% 28%, #2f2550, #0E0B1A 78%);
+  box-shadow: inset 0 0 0 2px #0E0B1A, inset 0 0 0 3px rgba(201,162,39,.38), 0 0 18px rgba(232,200,74,.18); overflow: hidden; }
+.sx-kaftan img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 4px; box-sizing: border-box; }
+.sx-kick { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 9.5px; letter-spacing: 2.2px; color: rgba(201,162,39,.85); }
+.sx-quote { font-family: 'Alegreya', serif; font-style: italic; font-size: 12.5px; line-height: 1.4; color: rgba(240,230,208,.78); }
+.sx-stats { display: flex; width: 100%; border-top: 1px solid rgba(201,162,39,.25); border-bottom: 1px solid rgba(201,162,39,.25); padding: 7px 0; margin: 2px 0; }
+.sx-stats div { flex: 1; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 8px; letter-spacing: 1px; color: rgba(240,230,208,.6); text-align: center; }
+.sx-stats b { display: block; font-family: 'Alegreya', serif; font-size: 19px; color: #F0E6D0; line-height: 1.1; }
+.sx-vk { width: 100%; box-sizing: border-box; background: linear-gradient(#efe2c0, #e2d0a2); border-radius: 4px; padding: 9px 13px; color: #3a2410;
+  font-family: 'Alegreya', serif; font-style: italic; font-size: 12.5px; line-height: 1.4; text-align: left; box-shadow: inset 0 0 18px rgba(120,80,20,.35), 0 3px 10px rgba(0,0,0,.5); }
+.sx-vk h5 { margin: 0 0 4px; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 9px; letter-spacing: 2px; color: #6B1A1A; text-align: center; font-style: normal; }
+.sx-vk p { margin: 0 0 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sx-vk p b { font-style: normal; font-weight: 700; color: #6B1A1A; }
+.sx-rew { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 10px; letter-spacing: 1px; color: #E8C84A; }
+.sx-rew span { padding: 3px 9px; border: 1px solid rgba(201,162,39,.5); border-radius: 12px; background: rgba(201,162,39,.08); white-space: nowrap; }
+#free-limit-overlay.sx .free-limit-primary { margin-top: 2px; padding: 11px 10px 10px; font-size: 14px; }
+.free-limit-primary small { display: block; margin-top: 2px; font-family: 'Alegreya', serif; font-style: italic; font-weight: 400; font-size: 10.5px; letter-spacing: 0; opacity: .8; }
+#sx-emanet { width: 100%; } #sx-emanet:empty { display: none; }
+
+/* E · emanet teklifi (Hüküm Fermanı + ölüm ekranı) */
+.em-offer { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(201,162,39,.45); background: rgba(201,162,39,.07); text-align: left; }
+.em-th { flex: none; width: 40px; height: 40px; box-sizing: border-box; border-radius: 7px; border: 1px solid rgba(232,200,74,.6); background: #0E0B1A center / cover no-repeat;
+  overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.em-th img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 3px; box-sizing: border-box; }
+.em-tx { flex: 1; min-width: 0; }
+.em-k { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 8.5px; letter-spacing: 1.4px; color: rgba(232,200,74,.9); }
+.em-n { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 13px; line-height: 1.2; color: #F0E6D0; }
+.em-msg { font-family: 'Alegreya', serif; font-style: italic; font-size: 12px; line-height: 1.3; color: rgba(240,230,208,.72); }
+.em-msg.no { color: #e07070; } .em-offer.own .em-msg { color: #7fd18b; }
+.em-offer .mi-buy { flex: none; min-height: 40px; }
+#gameover-cosm.go-emanet { padding: 0; border: 0; background: none; box-shadow: none; }
+@media (max-height: 600px) { #kf-badge { top: 1px; } }

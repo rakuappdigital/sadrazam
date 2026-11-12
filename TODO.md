@@ -1,6 +1,26 @@
 # Sadrazam — TODO
 
-## ⏭ SEÇİM BEKLENİYOR — "Divan'da Kalmak" sürükleyicilik önerileri (12 Kasım 2026)
+## ✅ UYGULANDI, TEST EDİLDİ — "Divan'da Kalmak" seçimi (12 Kasım 2026): S-A · G-A · D-A · K1-B · K2-C · K3-A + E + Ö + kazanılan kozmetik + sürüm
+
+Ayrıntı: CLAUDE.md §3n. Commit edildi; **web'e deploy EDİLMEDİ, build ALINMADI** (kullanıcı onayı bekliyor).
+- [x] S-A Hüküm Fermanı (özet + Yeni Saltanat önde; ödeme ekranı reddinde de bu açılır)
+- [x] G-A Günlük hediye bedava, reklam ikiye katlar
+- [x] D-A Her barın altında üç baklava (2. kayırmada kırmızı)
+- [x] K1-B Sedef Kakma Barlar (Market › Kozmetik, 5 akçe)
+- [x] K2-C Altın Toz (Market › Kozmetik, 4 akçe)
+- [x] K3-A Kaftan köşesi: kare çerçeve, ekranın sol boşluğunda, Saray barının sol kenarıyla hizalı
+- [x] E Padişah'ın emaneti (saltanat boyunca ödünç; sonunda 3 akçeye teklif — özet + ölüm ekranı)
+- [x] Ö Erken gece (1. yıl 20. karttan sonra, 2 kart; tuzak 2. yılda; 4. yıl gecesi aynen)
+- [x] Kazanılan kozmetik (2. yılı ilk kez bitirene Zümrüt kaftan)
+- [x] Sürüm: footer v1.7.5 + pbxproj 1.7.5; `tools/surum.sh` denetimi (build no. hâlâ 55 — build alınırken artır)
+- [x] Test: Chromium + WebKit, TR/EN, ses açık/kapalı, 390x844 + 320x568; yerleşim eski sürümle aynı; denge 0 hata
+- Testte yakalanıp düzeltilen: kayıttan dönünce emanet çerçevesi takılmıyordu (`_applyCosmetics` sırası).
+- **Sıradaki (onay gerekli):** sdgame-k7q2 web deploy'u (deneme) · 1.7.5 build (56) + ASC · ASC "Yenilikler" metni (17 dil).
+- Açık kalanlar (bu turda dokunulmadı): origin'e push edilmemiş commit'ler · `www/TODO.md` eski kopya · AB "Gizlilik seçenekleri" düğmesi.
+- Ölçüm için yeni olaylar: `reign_summary`, `reign_summary_tap {b: new|full}`, `daily_gift_double`, `emanet_given`,
+  `cosmetic_earned`, `cosmetic_buy {where: emanet_ferman|emanet_olum}`, `oteki_night/oteki_done {tier: 0}` (erken gece).
+
+## (eski) SEÇİM BEKLENİYORDU — "Divan'da Kalmak" sürükleyicilik önerileri (12 Kasım 2026)
 
 Sayfa: https://claude.ai/artifact/RU3yJwQ4wg82GrvTQArABu (gerçek oyun ekranları 390x844 + 3 video; hiçbiri koda
 işlenmedi, prototipler scratchpad'te Playwright ile enjekte edildi). Kullanıcı kodla seçecek (ör. "S-A · G-A · D-A").

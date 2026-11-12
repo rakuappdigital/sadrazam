@@ -1,0 +1,115 @@
+/* ===== K1 güç barı temaları ===== */
+#game.bar-cini .stat-track{height:12px;border-radius:2px;background:#f3efe2;border:1px solid #17357a;box-shadow:0 0 0 1px rgba(232,200,74,.75),0 2px 6px rgba(0,0,0,.6)}
+#game.bar-cini .stat-fill{height:10px;border-radius:1px;background:url(assets/frames/cini-iznik-tile.png) 0 50%/17px 17px repeat;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.3),1px 0 0 #E8C84A}
+#game.bar-sedef .stat-track{height:12px;border-radius:6px;background:linear-gradient(#24160d,#3a2415);border:1px solid #7a5530;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.5)}
+#game.bar-sedef .stat-fill{height:10px;border-radius:5px;background:linear-gradient(100deg,#b9c7dd 0%,#f7f1e3 22%,#e9cfe3 44%,#cdeae2 66%,#fbf6ea 85%,#d6d9ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 2px rgba(120,110,150,.45),0 0 8px rgba(220,225,255,.35)}
+#game.bar-lal .stat-track{height:12px;border-radius:6px;background:#12060a;border:1px solid #C9A227;box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 0 0 2px #0E0B1A,0 0 0 3px rgba(201,162,39,.45)}
+#game.bar-lal .stat-fill{height:10px;border-radius:5px;background:linear-gradient(#ff7b86 0%,#d21f3a 38%,#8a0f24 70%,#5a0815 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 9px rgba(210,31,58,.6);position:relative}
+#game.bar-lal .stat-fill::after{content:"";position:absolute;right:-3px;top:-2px;width:7px;height:14px;border-radius:2px;background:linear-gradient(#F4DA7A,#9a7410);box-shadow:0 0 4px rgba(0,0,0,.6)}
+#game[class*="bar-"] .stat-label{margin-bottom:1px}
+
+/* ===== K3 kaftan görünürlüğü ===== */
+.kf-medal{position:absolute;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2a2146,#0E0B1A 72%);border:1.5px solid #E8C84A;box-shadow:0 0 0 3px #0E0B1A,0 0 0 4px rgba(201,162,39,.5),0 4px 14px rgba(0,0,0,.7),0 0 16px rgba(232,200,74,.25);overflow:hidden;z-index:6;pointer-events:none}
+.kf-medal img{width:118%;height:118%;object-fit:contain;margin:-4% 0 0 -9%;display:block}
+#game.kf-a #header-row{position:relative}
+#game.kf-a #header-left{padding-left:50px}
+#game.kf-a #year-label{font-size:15px;letter-spacing:1.5px}
+#game.kf-a #dynamic-subtitle{padding-left:50px}
+#game.kf-a .kf-medal{left:14px;top:2px;width:48px;height:48px}
+#game.kf-b .kf-medal{left:16px;bottom:8px;width:50px;height:50px}
+.kf-tag{position:absolute;font:700 7.5px 'Alegreya SC',serif;letter-spacing:1px;color:#E8C84A;z-index:6;pointer-events:none;text-shadow:0 1px 3px #000}
+#game.kf-b .kf-tag{left:76px;bottom:22px;font-size:9px;line-height:1.35}
+#game.kf-b .kf-tag i{display:block;font:italic 10px 'Alegreya',serif;letter-spacing:0;color:rgba(240,230,208,.6)}
+#game.kf-c #card-back{opacity:1!important;visibility:visible!important;animation:none!important;transform:none!important}
+#game.kf-c #card-back .cb-medal{width:62%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2a2146,#0E0B1A 72%)}
+#game.kf-c #card-back .cb-medal>*{display:none}
+#game.kf-c #card-back .cb-medal img.kfc{display:block!important;width:112%;height:112%;object-fit:contain;margin:-2% 0 0 -6%}
+
+/* ===== D kayırma göstergesi ===== */
+.fv-pips{display:flex;gap:4px;justify-content:center;margin-top:5px;height:6px}
+.fv-pips i{width:6px;height:6px;transform:rotate(45deg);border:1px solid rgba(201,162,39,.55);background:transparent;box-sizing:border-box}
+.fv-pips i.on{background:#E8C84A;border-color:#E8C84A;box-shadow:0 0 5px rgba(232,200,74,.7)}
+.fv-pips.hot i.on{background:#e0483c;border-color:#ff8a7a;box-shadow:0 0 7px rgba(224,72,60,.9)}
+.fv-pips.hot i:not(.on){border-color:#e0483c;animation:fvB 1s ease-in-out infinite}
+@keyframes fvB{50%{box-shadow:0 0 7px rgba(224,72,60,.9)}}
+.fv-chip{margin:6px auto 0;display:flex;align-items:center;gap:8px;width:max-content;padding:4px 12px 4px 8px;border-radius:14px;border:1px solid rgba(224,72,60,.75);background:rgba(60,12,12,.72);font:700 9.5px 'Alegreya SC',serif;letter-spacing:1.2px;color:#F0E6D0;box-shadow:0 0 12px rgba(224,72,60,.3)}
+.fv-chip b{color:#ff9a8a}
+.fv-chip .sc{width:34px;height:14px;position:relative}
+.fv-chip .sc::before{content:"";position:absolute;left:1px;right:1px;top:6px;height:1.5px;background:#E8C84A;transform:rotate(-14deg);transform-origin:50% 50%}
+.fv-chip .sc::after{content:"";position:absolute;left:15px;top:1px;width:3px;height:12px;background:#E8C84A;border-radius:1px}
+.fv-chip .sc i{position:absolute;width:9px;height:5px;border:1.5px solid #E8C84A;border-top:none;border-radius:0 0 6px 6px}
+.fv-chip .sc i:first-child{left:-2px;top:9px;background:#e0483c}.fv-chip .sc i:last-child{right:-2px;top:2px}
+.fv-tabwarn{position:fixed;width:26px;margin-left:-13px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:5}
+.fv-tabwarn .cr{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c4342b,#7a1712 75%);border:1px solid #F6DCA0;position:relative;box-shadow:0 0 10px rgba(224,72,60,.8);animation:fvB 1s infinite}
+.fv-tabwarn .cr::after{content:"";position:absolute;left:11px;top:-2px;width:2px;height:28px;background:#0E0B1A;transform:rotate(18deg);box-shadow:1px 0 0 rgba(246,220,160,.5)}
+.fv-tabwarn span{writing-mode:vertical-rl;font:700 8.5px 'Alegreya SC',serif;letter-spacing:1.4px;color:#ffb3a6;text-shadow:0 1px 3px #000;white-space:nowrap}
+
+/* ===== S saltanat sonu ===== */
+#free-limit-overlay.sx #paywall-declined-box{gap:8px;padding-top:20px;padding-bottom:18px;max-width:330px}
+.sx-kick{font:700 9.5px 'Alegreya SC',serif;letter-spacing:2.2px;color:rgba(201,162,39,.8)}
+.sx-unvan{font:700 21px 'Cinzel Decorative','Alegreya SC',serif;color:#E8C84A;letter-spacing:1px;text-shadow:0 0 18px rgba(232,200,74,.35);margin:2px 0}
+.sx-stats{display:flex;gap:0;width:100%;border-top:1px solid rgba(201,162,39,.25);border-bottom:1px solid rgba(201,162,39,.25);padding:8px 0;margin:4px 0}
+.sx-stats div{flex:1;font:700 8px 'Alegreya SC',serif;letter-spacing:1px;color:rgba(240,230,208,.6);text-align:center}
+.sx-stats b{display:block;font:700 19px 'Alegreya',serif;color:#F0E6D0;line-height:1.1}
+.sx-vk{width:100%;box-sizing:border-box;background:linear-gradient(#efe2c0,#e2d0a2);border-radius:4px;padding:10px 14px;color:#3a2410;font:italic 12.5px/1.45 'Alegreya',serif;text-align:left;box-shadow:inset 0 0 18px rgba(120,80,20,.35),0 3px 10px rgba(0,0,0,.5)}
+.sx-vk h5{margin:0 0 4px;font:700 9px 'Alegreya SC',serif;letter-spacing:2px;color:#6B1A1A;text-align:center;font-style:normal}
+.sx-vk p{margin:0 0 3px}.sx-vk p::before{content:"❖ ";color:#6B1A1A;font-style:normal;font-size:9px}
+.sx-rew{display:flex;gap:10px;justify-content:center;align-items:center;font:700 11px 'Alegreya SC',serif;letter-spacing:1px;color:#E8C84A}
+.sx-rew span{padding:4px 10px;border:1px solid rgba(201,162,39,.5);border-radius:12px;background:rgba(201,162,39,.08)}
+.sx-sub{font:italic 12px/1.4 'Alegreya',serif;color:rgba(240,230,208,.75);margin:0 4px}
+.sx-cards{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
+.sx-c{width:78px}
+.sx-c .bk{height:104px;border-radius:7px;position:relative;background:radial-gradient(circle at 50% 50%,rgba(8,6,18,0) 0 26%,rgba(8,6,18,.35) 27% 29%,transparent 30%),repeating-conic-gradient(from 45deg,#1b3f8f 0 25%,#f3efe2 0 50%) 0 0/13px 13px;box-shadow:inset 0 0 0 3px #0E0B1A,inset 0 0 0 4px rgba(232,200,74,.9),0 6px 14px rgba(0,0,0,.65)}
+.sx-c:nth-child(1) .bk{transform:rotate(-5deg)}.sx-c:nth-child(3) .bk{transform:rotate(5deg)}
+.sx-c .bk::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c4342b,#7a1712 75%);border:1px solid #F6DCA0;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.sx-c .bk b{position:absolute;left:0;right:0;top:50%;margin-top:-7px;z-index:2;font:700 11px 'Alegreya SC',serif;color:#F6DCA0;text-align:center}
+.sx-c em{display:block;margin-top:8px;font:700 8.5px/1.25 'Alegreya SC',serif;letter-spacing:.6px;color:#F0E6D0;font-style:normal}
+.sx-c small{display:block;font:italic 9.5px 'Alegreya',serif;color:rgba(201,162,39,.8)}
+.sx-tugra{width:120px;height:62px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(232,200,74,.35))}
+.sx-ghost{background:none;border:none;color:rgba(240,230,208,.55);font:12px 'Alegreya',serif;text-decoration:underline;padding:4px}
+
+/* ===== G günlük döngü ===== */
+.dg-dbl{margin-top:8px;width:100%;padding:9px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:rgba(201,162,39,.06);color:#E8C84A;font:700 11px 'Alegreya SC',serif;letter-spacing:1.5px}
+.gx-band{width:100%;box-sizing:border-box;margin:10px 0 2px;border-radius:10px;border:1px solid rgba(201,162,39,.6);background:linear-gradient(90deg,rgba(107,26,26,.5),rgba(14,11,26,.6) 60%);padding:9px 12px;display:flex;align-items:center;gap:11px;text-align:left;box-shadow:0 0 14px rgba(201,162,39,.12)}
+.gx-band .sl{flex:none;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c4342b,#7a1712 75%);border:1.5px solid #F6DCA0;display:flex;align-items:center;justify-content:center;font:700 13px 'Alegreya SC',serif;color:#F6DCA0;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.gx-band .tx{flex:1;min-width:0}
+.gx-band .k{font:700 8.5px 'Alegreya SC',serif;letter-spacing:2px;color:rgba(232,200,74,.9)}
+.gx-band .t{font:700 13px 'Alegreya',serif;color:#F0E6D0;line-height:1.2}
+.gx-band .s{font:italic 10.5px 'Alegreya',serif;color:rgba(240,230,208,.6)}
+.gx-band .go{flex:none;font:700 10px 'Alegreya SC',serif;letter-spacing:1px;color:#0E0B1A;background:linear-gradient(#F0D060,#B8901C);border-radius:8px;padding:8px 10px}
+.gx-week{width:100%;box-sizing:border-box;margin:10px 0 2px;border-radius:10px;border:1px solid rgba(201,162,39,.45);background:rgba(14,11,26,.6);padding:8px 10px 9px}
+.gx-week .hd{display:flex;justify-content:space-between;font:700 8.5px 'Alegreya SC',serif;letter-spacing:1.6px;color:rgba(232,200,74,.9);margin-bottom:6px}
+.gx-week .hd i{font-style:italic;font-family:'Alegreya',serif;font-weight:400;letter-spacing:0;font-size:10.5px;color:rgba(240,230,208,.65)}
+.gx-week .dg-seals{display:flex;gap:5px;margin:0}
+.gx-week .dg-seal{flex:1;min-width:0;height:40px}
+
+/* ===== K2 karar mührü ===== */
+.km-stamp{position:absolute;z-index:40;pointer-events:none;opacity:0;will-change:transform,opacity}
+.km-wax{width:104px;height:104px;top:26px}
+.km-wax img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.65))}
+.km-wax b{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font:700 13px 'Alegreya SC',serif;letter-spacing:3px;text-shadow:0 2px 6px #000}
+.km-wax.r{right:14px}.km-wax.l{left:14px}
+.km-wax.r b{color:#8fe0a0}.km-wax.l b{color:#ff9a8a}
+.km-ink{top:38px;padding:8px 12px 6px;border:3px double currentColor;border-radius:5px;background:rgba(240,230,208,.9);font:700 17px 'Alegreya SC',serif;letter-spacing:3px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 16px rgba(0,0,0,.55);mix-blend-mode:normal}
+.km-ink img{width:74px;height:38px;object-fit:contain}
+.km-ink.r{right:12px;color:#1d5a2c}.km-ink.l{left:12px;color:#8a1717}
+.km-ink.l img{filter:hue-rotate(0deg) saturate(0) brightness(.45) sepia(1) hue-rotate(-40deg) saturate(6)}
+.km-ink.r img{filter:saturate(0) brightness(.45) sepia(1) hue-rotate(70deg) saturate(4)}
+.km-press{animation:kmPress .34s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes kmPress{0%{transform:scale(1.9) rotate(var(--r))}55%{transform:scale(.92) rotate(var(--r))}100%{transform:scale(1) rotate(var(--r))}}
+.km-ring{position:absolute;z-index:39;width:110px;height:110px;border-radius:50%;border:3px solid rgba(232,200,74,.9);pointer-events:none;animation:kmRing .5s ease-out forwards}
+@keyframes kmRing{from{transform:scale(.6);opacity:1}to{transform:scale(2.1);opacity:0}}
+.km-dust{position:fixed;z-index:60;width:5px;height:5px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff6c8,#E8C84A 55%,rgba(201,162,39,0) 72%);animation:kmDust .9s ease-out forwards}
+@keyframes kmDust{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+#gx{width:100%}
+.gx-week .dg-seals{width:100%}
+.gx-week .dg-seal{width:auto!important}
+.km-wax.l,.km-wax.r{left:50%;right:auto;margin-left:-52px;top:60px}
+.km-ink.l,.km-ink.r{left:50%;right:auto;width:150px;margin-left:-75px;top:70px;box-sizing:border-box}
+.km-stamp.km-wax,.km-stamp.km-ink{position:fixed;top:285px;margin-left:0;z-index:70}
+.km-stamp.ok{left:70px;right:auto}
+.km-stamp.no{left:auto;right:70px}
+.km-ring{position:fixed;top:282px;z-index:69;margin-left:0}
+.km-ring.ok{left:67px}.km-ring.no{right:67px}
+.km-ink.ok,.km-ink.no{width:150px}
+.km-ring.inkr{width:150px;height:84px;border-radius:8px}

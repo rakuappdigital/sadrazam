@@ -6,8 +6,12 @@
 // kuyruğunun bir penceresidir (başka pencereyle çakışmaz). Tuzaklar data/cards.json'daki oteki_* karar
 // kartlarıdır (denge denetçisinden geçer), en geç gecenin 90 kart sonrasında gelir. game.js'teki her
 // çağrı try/catch içinde: bu modülde bir hata oyun akışını asla durdurmaz.
+// ERKEN GECE (12 Kasım 2026, "Ö"): her saltanatın 1. yılının sonunda (yılın 20. kartından itibaren) gecenin
+// KISA hâli — iki kart (hedef + yöntem), tek tuzak, 1. kademe, damgalı; tuzak 2. yılın 3.–16. kartında gelir
+// (ücretsiz sürümün 48. kart sınırından önce). Gece sayacını (S.n) ve 4 yıllık takvimi DEĞİŞTİRMEZ: tam gece
+// yine 4. yılda, 1. kademeden başlar; yalnız 2-B hafızası erken gecenin sonucunu da hatırlar (hist n:0).
 const OtekiOda = (() => {
-  const EVERY = 4, AT_CARD = 5, DEADLINE = 90, SPACING = 6;
+  const EVERY = 4, AT_CARD = 5, DEADLINE = 90, SPACING = 6, EARLY_AT = 19;
   const MULT = { 1: 1, 2: 1.4, 3: 1.8 }, CAP = { 1: 8, 2: 12, 3: 15 };
   const FAC = ["saray", "yeniçeri", "ulema", "hazine"];
   const FAC_ID = { saray: "saray", "yeniçeri": "ordu", ulema: "ulema", hazine: "hazine" };
@@ -28,7 +32,7 @@ const OtekiOda = (() => {
   // hist: { n, beat, fell } her gece için   ·   exiled: Rakip Vezir sürgün   ·   letter: sürgün mektubu verildi
   let S = fresh();
   let _queued = false; // bu gece kuyrukta bekliyor (kaydedilmez: yüklenince yeniden kurulur)
-  function fresh() { return { n: 0, lastYear: 0, traps: [], hist: [], exiled: false, letter: false, lastDeliver: -99 }; }
+  function fresh() { return { n: 0, lastYear: 0, traps: [], hist: [], exiled: false, letter: false, lastDeliver: -99, early: false }; }
   const en = () => window.LANG === 'en';
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const cardById = (id) => (typeof allCards !== "undefined" ? allCards : []).find(c => c.id === id);
@@ -38,10 +42,10 @@ const OtekiOda = (() => {
   function load(o) {
     reset();
     if (!o || typeof o !== "object") return;
-    S.n = +o.n || 0; S.lastYear = +o.lastYear || 0; S.exiled = !!o.exiled; S.letter = !!o.letter; S.lastDeliver = +o.lastDeliver || -99;
+    S.n = +o.n || 0; S.lastYear = +o.lastYear || 0; S.exiled = !!o.exiled; S.letter = !!o.letter; S.lastDeliver = +o.lastDeliver || -99; S.early = !!o.early;
     S.hist = Array.isArray(o.hist) ? o.hist.filter(h => h && typeof h === "object").map(h => ({ n: +h.n || 0, beat: +h.beat || 0, fell: +h.fell || 0 })) : [];
     S.traps = Array.isArray(o.traps) ? o.traps.filter(t => t && cardById(t.id)).map(t => ({
-      id: String(t.id), at: +t.at || 0, made: +t.made || 0, night: +t.night || 1, s: Math.max(1, Math.min(3, +t.s || 1)),
+      id: String(t.id), at: +t.at || 0, made: +t.made || 0, night: t.night === 0 ? 0 : (+t.night || 1), s: Math.max(1, Math.min(3, +t.s || 1)),
       m: t.m === "i" ? "i" : "f", st: t.st !== false, nr: !!t.nr, k: t.k && typeof t.k === "object" ? { tr: String(t.k.tr || ""), en: String(t.k.en || "") } : null })) : [];
     // Kayıtta kuyrukta duran ama artık bekleyen tuzağı olmayan oteki kartı gelmesin
     if (typeof forcedQueue !== "undefined" && Array.isArray(forcedQueue))
@@ -55,7 +59,14 @@ const OtekiOda = (() => {
     try { if (typeof _nisan === "function" && _nisan("rakip") === 1) return false; } catch (e) {} // Boş Koltuk: rakip yok
     return year >= EVERY && year % EVERY === 0 && S.lastYear !== year && (cardsPlayed % CARDS_PER_YEAR) >= AT_CARD;
   }
-  function due() { return _eligibleNow() && !_queued && S.traps.length === 0; }
+  // Erken gece: 1. yılın sonu, saltanatta bir kez, henüz hiç tam gece yaşanmamışken
+  function _earlyNow() {
+    if (typeof isGameOver !== "undefined" && isGameOver) return false;
+    if (!selectedSultan || isPasaMode || isChallengeMode) return false;
+    try { if (typeof _nisan === "function" && _nisan("rakip") === 1) return false; } catch (e) {}
+    return year === 1 && !S.early && S.n === 0 && cardsPlayed < CARDS_PER_YEAR && cardsPlayed >= EARLY_AT;
+  }
+  function due() { return (_eligibleNow() || _earlyNow()) && !_queued && S.traps.length === 0; }
 
   // decide() enjeksiyon bloğundan her kararda: vadesi gelen tuzak → kuyruğa; vakti gelen gece → pencere kuyruğuna
   function tick() {
@@ -209,6 +220,7 @@ const OtekiOda = (() => {
           R: [E ? "No way back" : "Geri dönüş yok", E ? "Foil the reckoning and he is exiled (+3 seals)" : "Hesap'ı bozarsan Rakip Vezir sürgün (+3 mühür)", "nr"] },
       ];
     }
+    if (x.early) return [hedef, yontem];
     const list = [hedef, yontem, zaman];
     if (x.tier === 2) {
       list.unshift({ key: "ally", img: "assets/characters/" + x.foe + ".jpg", who: `${K} · ${E ? fo.en.replace(/^the /, "").toUpperCase() : fo.tr.toLocaleUpperCase("tr")}`,
@@ -223,6 +235,14 @@ const OtekiOda = (() => {
   function _build(x, ch, skipped) {
     const night = S.n + 1, made = cardsPlayed, traps = [];
     const add = (id, at, m, extra) => { if (cardById(id)) traps.push({ id, at, made, night, s: x.s, m, st: x.st, nr: false, k: null, ...(extra || {}) }); };
+    if (x.early) {
+      const m = (!skipped && ch.method === "i") ? "i" : "f";
+      const at = CARDS_PER_YEAR + rnd(2, 15); // 2. yılın 3.–16. kartı
+      const ex = { night: 0, s: 1, st: true };
+      if (!skipped && ch.target === "cast" && PEOPLE[x.friend]) add(`oteki_kisi_${PEOPLE[x.friend].id}_${m}`, at, m, ex);
+      if (!traps.length) add(`oteki_${FAC_ID[x.fav]}_${m}`, at, m, ex);
+      return traps;
+    }
     if (skipped) {
       add(`oteki_${FAC_ID[x.fav]}_f`, made + (Math.random() < .5 ? rnd(6, 20) : rnd(30, 80)), "f", { s: Math.max(1, x.tier - 1), st: true });
     } else if (x.tier === 3) {
@@ -254,10 +274,12 @@ const OtekiOda = (() => {
     _queued = false;
     let finished = false;
     const finish = () => { if (finished) return; finished = true; try { _ov && _ov.remove(); } catch (e) {} _ov = null; try { _renderFermanChip(); } catch (e) {} done(); };
-    if (!_eligibleNow() || S.traps.length) { finish(); return; }
+    const early = !_eligibleNow() && _earlyNow();
+    if (!(early || _eligibleNow()) || S.traps.length) { finish(); return; }
     const E = en();
-    if (S.exiled) { _letter(finish); return; }
+    if (S.exiled && !early) { _letter(finish); return; }
     const x = _ctx();
+    if (early) { x.early = true; x.tier = 1; x.s = 1; x.st = true; x.last = null; }
     const ov = document.createElement("div"); _ov = ov;
     ov.id = "oteki-ov"; ov.className = "ot-t" + x.tier + (reduced() ? " ot-rm" : "");
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
@@ -269,7 +291,7 @@ const OtekiOda = (() => {
       <div class="ot-stage"></div>`;
     document.body.appendChild(ov);
     try { Haptics.letterArrival(); } catch (e) {}
-    try { _an("oteki_night", { tier: x.tier, s: x.s, last: x.last || "" }); } catch (e) {}
+    try { _an("oteki_night", { tier: x.early ? 0 : x.tier, s: x.s, last: x.last || "" }); } catch (e) {}
     // K-A (kullanıcı seçimi): tek parça kafes belirir → yazı kutusu 2,4 sn → kafes tam ortadan ikiye ayrılıp iki yana çıkar
     const T = reduced() ? { close: 0, cap: 2000, open: 0 } : { close: 650, cap: 2400, open: 1000 };
     ov.classList.add("closing");
@@ -286,10 +308,15 @@ const OtekiOda = (() => {
       E ? "Tonight your powers do not change, and these cards do not count." : "Bu gece güçlerin değişmez, bu kartlar sayılmaz.",
       E ? "The trap you set will reach you in the coming cards. The moon on the decree ribbon shows traps still waiting." : "Kurduğun tuzak önümüzdeki kartlarda karşına çıkar. Ferman şeridindeki ay, bekleyen tuzakları gösterir.",
       E ? "Foil it and you earn Ledger seals: a whisper 1, slander 2." : "Bozarsan Vezirler Defteri'ne mühür kazanırsın: fısıltı 1, iftira 2.",
-    ] : [E ? "Tonight your powers do not change. Your traps will reach you before the next night." : "Bu gece güçlerin değişmez. Tuzakların bir sonraki geceden önce karşına çıkar."];
-    if (mood) bullets.push(mood);
+    ] : x.early ? [] : [E ? "Tonight your powers do not change. Your traps will reach you before the next night." : "Bu gece güçlerin değişmez. Tuzakların bir sonraki geceden önce karşına çıkar."];
+    if (x.early) { // kısa gece: ferman şeridi 1. yılda kapalı olabilir → ay işaretinden söz edilmez
+      bullets.length = 0;
+      bullets.push(E ? "Tonight your powers do not change, and these cards do not count." : "Bu gece güçlerin değişmez, bu kartlar sayılmaz.",
+        E ? "A short night: two choices. The trap you set will reach you next year." : "Kısa bir gece: iki karar. Kurduğun tuzak gelecek yıl karşına çıkar.",
+        E ? "Foil it and you earn Ledger seals: a whisper 1, slander 2." : "Bozarsan Vezirler Defteri'ne mühür kazanırsın: fısıltı 1, iftira 2.");
+    } else if (mood) bullets.push(mood);
     stage.innerHTML = `<div class="ot-box ot-pop" role="document">
-      <div class="ot-k">${E ? "THE OTHER ROOM" : "ÖTEKİ ODA"} · ${TIER_NAME[x.tier][E ? 1 : 0]}</div>
+      <div class="ot-k">${E ? "THE OTHER ROOM" : "ÖTEKİ ODA"} · ${x.early ? (E ? "FIRST WHISPER" : "İLK FISILTI") : TIER_NAME[x.tier][E ? 1 : 0]}</div>
       <p class="ot-lead">${E ? "Tonight you are the <b>Rival Vizier</b>. With your steward, Kara Kethüda, you will set a trap for the Grand Vizier — yourself." : "Bu gece <b>Rakip Vezir</b>'sin. Kâhyan Kara Kethüda ile Sadrazam'a, yani kendine bir tuzak kuracaksın."}</p>
       <ul class="ot-ul">${bullets.map(b => `<li>${b}</li>`).join("")}</ul>
       <button type="button" class="ot-go">${E ? "OK" : "TAMAM"}</button>
@@ -334,14 +361,16 @@ const OtekiOda = (() => {
   function _complete(ov, x, ch, finish) {
     // Önce durum yazılır (animasyon yarıda kesilse de gece tamamlanmış sayılır)
     const traps = _build(x, ch || {}, !ch);
-    S.n++; S.lastYear = year; S.hist.push({ n: S.n, beat: 0, fell: 0 }); S.traps = S.traps.concat(traps);
+    if (x.early) { S.early = true; S.hist.push({ n: 0, beat: 0, fell: 0 }); }
+    else { S.n++; S.lastYear = year; S.hist.push({ n: S.n, beat: 0, fell: 0 }); }
+    S.traps = S.traps.concat(traps);
     try { saveGameState(); } catch (e) {}
-    try { _an("oteki_done", { tier: x.tier, skipped: ch ? 0 : 1, traps: traps.length }); } catch (e) {}
-    _dawn(ov, traps.length, finish);
+    try { _an("oteki_done", { tier: x.early ? 0 : x.tier, skipped: ch ? 0 : 1, traps: traps.length }); } catch (e) {}
+    _dawn(ov, traps.length, finish, !!x.early);
   }
 
   // 3-A: şafak + mühürlü zarf ferman şeridine uçar
-  function _dawn(ov, n, finish) {
+  function _dawn(ov, n, finish, early) {
     const E = en(), stage = ov.querySelector(".ot-stage");
     stage.innerHTML = `<div class="ot-env" aria-hidden="true" style="background-image:url('${IMG.env}')"></div>`;
     if (!ov.querySelector(".ot-dawn")) { const d = document.createElement("div"); d.className = "ot-dawn"; d.style.backgroundImage = `url('${IMG.dawn}')`; ov.insertBefore(d, ov.querySelector(".ot-stage")); }
@@ -349,7 +378,7 @@ const OtekiOda = (() => {
     try { _renderFermanChip(); } catch (e) {}
     const env = stage.querySelector(".ot-env");
     const chip = document.getElementById("ferman-chip");
-    if (chip && env && !reduced()) {
+    if (chip && chip.getClientRects().length && env && !reduced()) {
       const a = chip.getBoundingClientRect(), b = env.getBoundingClientRect();
       env.style.setProperty("--dx", Math.round(a.left + a.width / 2 - (b.left + b.width / 2)) + "px");
       env.style.setProperty("--dy", Math.round(a.top + a.height / 2 - (b.top + b.height / 2)) + "px");
@@ -359,7 +388,7 @@ const OtekiOda = (() => {
     setTimeout(() => { ov.classList.add("out"); }, ms);
     setTimeout(() => {
       finish();
-      const msg = `<b>${E ? "DAWN" : "ŞAFAK"}</b><span>${E ? `${n} trap${n === 1 ? "" : "s"} set. ${n === 1 ? "It" : "They"} will reach you in the coming cards.` : `${n} tuzak kuruldu. Önümüzdeki kartlarda karşına çıkacak.`}</span>`;
+      const msg = `<b>${E ? "DAWN" : "ŞAFAK"}</b><span>${E ? `${n} trap${n === 1 ? "" : "s"} set. ${n === 1 ? "It" : "They"} will reach you ${early ? "next year" : "in the coming cards"}.` : `${n} tuzak kuruldu. ${early ? "Gelecek yıl" : "Önümüzdeki kartlarda"} karşına çıkacak.`}</span>`;
       try { _cagToast(msg, 3200); } catch (e) {}
     }, ms + 450);
   }
@@ -380,6 +409,6 @@ const OtekiOda = (() => {
   }
 
   return { reset, save, load, tick, prepare, onDecide, chipHTML, show, due,
-           get _state() { return S; }, get _queued() { return _queued; }, _cards, _ctx, _build };
+           get _state() { return S; }, get _queued() { return _queued; }, _cards, _ctx, _build, _earlyNow };
 })();
 window.OtekiOda = OtekiOda;

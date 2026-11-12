@@ -191,35 +191,47 @@ function _dateKeyOffset(days) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function _readDailyGift() {
-  try { const o = JSON.parse(localStorage.getItem(DAILY_GIFT_KEY) || "{}"); return { last: o.last || "", streak: +o.streak || 0 }; }
-  catch (e) { return { last: "", streak: 0 }; }
+  try { const o = JSON.parse(localStorage.getItem(DAILY_GIFT_KEY) || "{}"); return { last: o.last || "", streak: +o.streak || 0, amt: +o.amt || 0, dbl: o.dbl || "" }; }
+  catch (e) { return { last: "", streak: 0, amt: 0, dbl: "" }; }
 }
-// { claimed: bugün alındı mı, day: bugünün seri günü (1-7), reward: bugünkü ödül }
+// { claimed: bugün alındı mı, day: bugünün seri günü (1-7), reward: bugünkü ödül,
+//   dbl: bugün reklamla ikiye katlanabilecek miktar (0 = katlanamaz / zaten katlandı) }
+// G-A (12 Kasım 2026): hediye REKLAMSIZ, tek dokunuşla alınır; reklam yalnız isteyene ikiye katlar.
 function getDailyGiftStatus() {
   const st = _readDailyGift(), today = _todayKey();
-  if (st.last === today) return { claimed: true, day: Math.max(1, st.streak), reward: 0 };
+  if (st.last === today) return { claimed: true, day: Math.max(1, st.streak), reward: 0, dbl: (st.dbl !== today && st.amt > 0) ? st.amt : 0 };
   const day = (st.last === _dateKeyOffset(-1)) ? (st.streak % DAILY_GIFT_DAYS) + 1 : 1;
-  return { claimed: false, day, reward: _dailyGiftReward(day) };
+  return { claimed: false, day, reward: _dailyGiftReward(day), dbl: 0 };
 }
 function _claimDailyGift() {
   const stt = getDailyGiftStatus();
-  try { localStorage.removeItem(DAILY_GIFT_PENDING); } catch (e) {}
   if (stt.claimed) return 0;
-  localStorage.setItem(DAILY_GIFT_KEY, JSON.stringify({ last: _todayKey(), streak: stt.day }));
+  localStorage.setItem(DAILY_GIFT_KEY, JSON.stringify({ last: _todayKey(), streak: stt.day, amt: stt.reward, dbl: "" }));
   addAkce(stt.reward);
   _an("daily_gift", { day: stt.day, akce: stt.reward });
   try { if (window.Notif) Notif.reschedule(); } catch (e) {} // bugünün hediye hatırlatması düşsün
   return stt.reward;
 }
+// İkiye katlama: TEK yazım noktası. Önce "katlandı" yazılır, sonra akçe eklenir (çift ödül olmaz).
+function _doubleDailyGift() {
+  try { localStorage.removeItem(DAILY_GIFT_PENDING); } catch (e) {}
+  const st = _readDailyGift(), today = _todayKey();
+  if (st.last !== today || st.dbl === today || !(st.amt > 0)) return 0;
+  localStorage.setItem(DAILY_GIFT_KEY, JSON.stringify({ last: st.last, streak: st.streak, amt: st.amt, dbl: today }));
+  addAkce(st.amt);
+  _an("daily_gift_double", { day: st.streak, akce: st.amt });
+  return st.amt;
+}
 // Açılışta: reklam izlenirken uygulama yeniden yüklendiyse (bekleyen kayıt bugüne ait ve
-// 15 dakikadan yeni) hediye verilir. Günde bir kez alınabildiği için kötüye kullanılamaz.
+// 15 dakikadan yeni) ödül verilir. Günde bir kez alınabildiği için kötüye kullanılamaz.
+// k:"dbl" = ikiye katlama reklamı; k yoksa eski sürümden kalan kayıt (hediyenin kendisi).
 function _recoverPendingDailyGift() {
   let p = null;
   try { p = JSON.parse(localStorage.getItem(DAILY_GIFT_PENDING) || "null"); } catch (e) {}
   if (!p) return 0;
   try { localStorage.removeItem(DAILY_GIFT_PENDING); } catch (e) {}
   if (p.day !== _todayKey() || !(Date.now() - (+p.at || 0) < 15 * 60 * 1000)) return 0;
-  const got = _claimDailyGift();
+  const got = p.k === "dbl" ? _doubleDailyGift() : _claimDailyGift();
   if (got) {
     _an("daily_gift_recovered", { akce: got });
     const en = window.LANG === 'en';
@@ -242,7 +254,7 @@ function showDailyGift() {
   const isEN = window.LANG === 'en';
   const overlay = document.createElement("div");
   overlay.id = "daily-gift-overlay";
-  let lastGot = 0;
+  let lastGot = 0, note = "", noteOk = false;
   const render = () => {
     const stt = getDailyGiftStatus();
     const seals = Array.from({ length: DAILY_GIFT_DAYS }, (_, k) => k + 1).map(i => {
@@ -251,48 +263,58 @@ function showDailyGift() {
       return `<div class="dg-seal${done ? " done" : ""}${today ? " today" : ""}${i === DAILY_GIFT_DAYS ? " last" : ""}">
         <span class="dg-amt">+${_dailyGiftReward(i)}</span><span class="dg-day">${isEN ? "Day" : "Gün"} ${i}</span></div>`;
     }).join("");
+    const tomorrow = _dailyGiftReward((stt.day % DAILY_GIFT_DAYS) + 1);
     overlay.innerHTML = `
       <div id="daily-gift-box">
         <div class="dg-title">${isEN ? "DIVAN GIFT" : "DİVAN HEDİYESİ"}</div>
-        <div class="dg-sub">${isEN ? "Attend the Divan every day and the gift grows, up to 5 akce on day 7. Miss a day and the count starts again from day 1." : "Divan'a her gün uğradıkça hediye büyür; 7. gün 5 akçe. Bir gün kaçırırsan sayım 1. günden yeniden başlar."}</div>
+        <div class="dg-sub">${isEN ? "Attend the Divan every day and the gift grows, up to 5 akce on day 7. The gift is yours for free; watch an ad and it doubles. Miss a day and the count starts again from day 1." : "Divan'a her gün uğradıkça hediye büyür; 7. gün 5 akçe. Hediye senindir; reklam izlersen ikiye katlanır. Bir gün kaçırırsan sayım 1. günden yeniden başlar."}</div>
         <div class="dg-seals">${seals}</div>
         ${stt.claimed
-          ? `<div class="dg-done">${isEN ? `Today's gift has been received. Tomorrow: +${_dailyGiftReward((stt.day % DAILY_GIFT_DAYS) + 1)} akce.` : `Bugünün hediyesi alındı. Yarın: +${_dailyGiftReward((stt.day % DAILY_GIFT_DAYS) + 1)} akçe.`}</div>`
-          : `<button id="dg-claim" class="dg-claim">${isEN ? "Watch Ad" : "Reklam İzle"} · +${stt.reward} ${isEN ? "AKCE" : "AKÇE"}</button>`}
-        <div class="dg-msg" id="dg-msg"></div>
+          ? `<div class="dg-done">${isEN ? `Today's gift has been received. Tomorrow: +${tomorrow} akce.` : `Bugünün hediyesi alındı. Yarın: +${tomorrow} akçe.`}</div>
+             ${stt.dbl ? `<button id="dg-dbl" class="dg-dbl">${isEN ? `WATCH AD · DOUBLE IT (+${stt.dbl})` : `REKLAM İZLE · İKİYE KATLA (+${stt.dbl})`}</button>` : ""}`
+          : `<button id="dg-claim" class="dg-claim">${isEN ? "TAKE YOUR GIFT" : "HEDİYENİ AL"} · +${stt.reward} ${isEN ? "AKCE" : "AKÇE"}</button>`}
+        <div class="dg-msg${noteOk ? " ok" : ""}" id="dg-msg"></div>
         <div class="dg-q">${_triviaAnsweredToday()
           ? `<span class="dg-q-done">${isEN ? "Question of the day answered ✓ · new one tomorrow" : "Günün sorusu cevaplandı ✓ · yenisi yarın"}</span>`
           : `<button id="dg-trivia" class="dg-trivia"><span class="dg-q-k">${isEN ? "QUESTION OF THE DAY" : "GÜNÜN SORUSU"}</span><span class="dg-q-r">${isEN ? "TEST YOURSELF" : "KENDİNİ SINA"}</span></button>`}</div>
         <button id="dg-close" class="dg-close">${isEN ? "Close" : "Kapat"}</button>
       </div>`;
+    overlay.querySelector("#dg-msg").textContent = note;
     overlay.querySelector("#dg-close").onclick = () => { overlay.classList.remove("visible"); setTimeout(() => overlay.remove(), 250); };
     const tqb = overlay.querySelector("#dg-trivia");
     if (tqb) tqb.onclick = () => { if (window.playButtonTap) playButtonTap(); showTrivia(() => { if (document.body.contains(overlay)) render(); }); };
     const claim = overlay.querySelector("#dg-claim");
-    if (claim) claim.onclick = () => {
+    if (claim) claim.onclick = () => { // hediye: reklamsız, anında
       claim.disabled = true;
-      overlay.querySelector("#dg-msg").textContent = "";
-      try { localStorage.setItem(DAILY_GIFT_PENDING, JSON.stringify({ day: _todayKey(), at: Date.now() })); } catch (e) {}
+      const got = _claimDailyGift();
+      updateAkceUI(); updateDailyGiftBadge();
+      if (got && window.playSelectConfirm) playSelectConfirm();
+      note = got ? (isEN ? `+${got} akce added to your treasury.` : `+${got} akçe hazinene eklendi.`) : ""; noteOk = true;
+      render();
+      if (got) setTimeout(() => { try { if (window.Notif) Notif.ask("gift"); } catch (e) {} }, 1400); // yarınki hediye için haber verelim mi?
+    };
+    const dbl = overlay.querySelector("#dg-dbl");
+    if (dbl) dbl.onclick = () => { // isteyene: reklamla ikiye katla
+      dbl.disabled = true; lastGot = 0;
+      overlay.querySelector("#dg-msg").textContent = ""; note = "";
+      try { localStorage.setItem(DAILY_GIFT_PENDING, JSON.stringify({ day: _todayKey(), at: Date.now(), k: "dbl" })); } catch (e) {}
       RewardedAds.show(
-        () => { // reklam kapandı (izlendi)
-          const got = _claimDailyGift() || lastGot; // ödül olayında zaten yazıldıysa o miktarı göster
+        () => { // reklam kapandı (sonuna kadar izlendi)
+          const got = _doubleDailyGift() || lastGot; // ödül olayında zaten yazıldıysa o miktarı göster
           updateAkceUI(); updateDailyGiftBadge();
           if (window.playSelectConfirm) playSelectConfirm();
           if (!document.body.contains(overlay)) return;
+          note = got ? (isEN ? `Doubled: +${got} more akce added to your treasury.` : `İkiye katlandı: +${got} akçe daha hazinene eklendi.`) : ""; noteOk = true;
           render();
-          const m = overlay.querySelector("#dg-msg");
-          m.textContent = isEN ? `+${got} akce added to your treasury.` : `+${got} akçe hazinene eklendi.`;
-          m.classList.add("ok");
-          setTimeout(() => { try { if (window.Notif) Notif.ask("gift"); } catch (e) {} }, 1400); // yarınki hediye için haber verelim mi?
         },
-        (why) => { // gösterilemedi ya da yarıda kapatıldı → ödül yok
+        (why) => { // gösterilemedi ya da yarıda kapatıldı → katlama yok (hediyenin kendisi duruyor)
           try { localStorage.removeItem(DAILY_GIFT_PENDING); } catch (e) {}
           if (!document.body.contains(overlay)) return;
-          const c2 = overlay.querySelector("#dg-claim"); if (c2) c2.disabled = false;
-          overlay.querySelector("#dg-msg").textContent = _adFailText(why, isEN);
+          note = _adFailText(why, isEN); noteOk = false;
+          render();
         },
         null,
-        () => { lastGot = _claimDailyGift() || lastGot; updateAkceUI(); } // ödül olayı: hemen kalıcı yaz
+        () => { lastGot = _doubleDailyGift() || lastGot; updateAkceUI(); } // ödül olayı: hemen kalıcı yaz
       );
     };
   };
@@ -1267,10 +1289,11 @@ let _fermanWatch = false;    // F2-A: bir sonraki ferman iki maddeli ("Sultan'ı
 let _fermanNoReroll = false; // F2-A: üst üste 3. başarısızlıktan sonraki fermanda değiştirme hakkı yok
 let _fermanAfUsed = false;   // F2-D: Af arzuhali saltanat başına bir kez
 let _sootheYear = 0, _sootheN = 0, _sootheCardId = null; // A2: kriz kartında yatıştırma (yılda 2)
-function _v8Reset() { _boostYear = 0; _kaderYear = 0; _lutufYear = 0; _fermanWatch = false; _fermanNoReroll = false; _fermanAfUsed = false; _sootheYear = 0; _sootheN = 0; _sootheCardId = null; }
-function _v8Save() { return { k: _kaderYear, l: _lutufYear, fw: _fermanWatch, fn: _fermanNoReroll, fa: _fermanAfUsed, sy: _sootheYear, sn: _sootheN, sc: _sootheCardId, nx: _nuxGame ? 1 : 0, bt: _boostYear }; }
+function _v8Reset() { _boostYear = 0; _kaderYear = 0; _lutufYear = 0; _fermanWatch = false; _fermanNoReroll = false; _fermanAfUsed = false; _sootheYear = 0; _sootheN = 0; _sootheCardId = null; _emanet = null; _earnedNow = null; }
+function _v8Save() { return { em: _emanet, k: _kaderYear, l: _lutufYear, fw: _fermanWatch, fn: _fermanNoReroll, fa: _fermanAfUsed, sy: _sootheYear, sn: _sootheN, sc: _sootheCardId, nx: _nuxGame ? 1 : 0, bt: _boostYear }; }
 function _v8Load(o) {
   _v8Reset(); if (!o || typeof o !== "object") return;
+  _emanet = _emanetClean(o.em);
   _kaderYear = +o.k || 0; _lutufYear = +o.l || 0; _fermanWatch = !!o.fw; _fermanNoReroll = !!o.fn; _fermanAfUsed = !!o.fa;
   _sootheYear = +o.sy || 0; _sootheN = +o.sn || 0; _sootheCardId = o.sc || null; _boostYear = +o.bt || 0;
   _nuxGame = !!o.nx; _nuxPromised = _nuxGame; _nuxFirstCardSent = true; // kayıttan dönüşte vaat/ölçüm tekrarlanmaz
@@ -3744,9 +3767,9 @@ document.getElementById('paywall-quit-btn')?.addEventListener('click', () => {
     if (firstDecline) showPaywallDeclinedNotice(go); else go();
     return;
   }
-  // 2. yıl sınırında reddedildi — saltanat burada biter (ölüm ekranı + Vakayiname)
-  const end = () => { isPaywalled = false; _endFreeReign(); };
-  if (firstDecline) showPaywallDeclinedNotice(end); else end();
+  // 2. yıl sınırında reddedildi — S-A (12 Kasım 2026): saltanat özeti (Hüküm Fermanı) açılır; oyuncu oradan
+  // "Yeni Saltanat" ile bitirir (ölüm ekranı + Vakayiname) ya da Tam Sürüm'e geri döner. isPaywalled açık kalır.
+  showFreeLimitPopup();
 });
 
 function _freeYearLimitReached() {
@@ -3768,30 +3791,57 @@ function _endFreeReign() {
     : "Ücretsiz sürümdeki iki yıllık görev süreniz doldu. Mühür, Tam Sürüm'e kadar Sultan'a geri döndü.", "free_limit");
 }
 
-// Reddetmiş oyuncu 2. yılın sonuna gelince: kısa uyarı + Tam Sürüm / Saltanatı Bitir
+// S-A · Hüküm Fermanı (12 Kasım 2026): ücretsiz saltanatın 2. yıl sonu. Eskiden tek paragraflık satış
+// penceresiydi ("Görev Süreniz Doldu") ve görenlerin yarısı uygulamayı kapatıyordu. Artık saltanatın özeti:
+// unvan, sayılar, Vakayiname'den üç satır, kazanılanlar, emanet teklifi. ANA düğme "Yeni Saltanat"
+// (= eski "Saltanatı Bitir": ölüm sahnesi + Vakayiname + Defter aynen), Tam Sürüm ikinci sırada.
+// Kural/sınır DEĞİŞMEDİ. Kimlikler (#free-limit-overlay, -full-btn, -end-btn) aynı.
 function showFreeLimitPopup() {
   const isEN = window.LANG === 'en';
   document.getElementById('free-limit-overlay')?.remove();
+  _notifyFlush(); // şerit (z 400) özetin başlığını örtmesin
   const overlay = document.createElement('div');
   overlay.id = 'free-limit-overlay';
-  overlay.className = 'paywall-declined-overlay';
+  overlay.className = 'paywall-declined-overlay sx';
+  const esc = _nEsc;
+  let tid = "kisa"; try { tid = _reignTitleId(); } catch (e) {}
+  const t = REIGN_TITLES[tid] || REIGN_TITLES.kisa;
+  const sid = selectedSultan && selectedSultan.id;
+  const sName = sid ? ((isEN && window.EN_SULTANS && window.EN_SULTANS[sid]) ? window.EN_SULTANS[sid].name : selectedSultan.name) : "";
+  const yrs = `${year} ${isEN ? (year === 1 ? "YEAR" : "YEARS") : "YIL"}`;
+  let lines = [];
+  try { lines = chronicle.map((e, i) => ({ e, i })).sort((x, y) => (y.e.sc - x.e.sc) || (x.i - y.i)).slice(0, 3).sort((x, y) => x.i - y.i).map(x => x.e); } catch (e) {}
+  const vk = lines.length ? `<div class="sx-vk"><h5>${isEN ? "FROM YOUR CHRONICLE" : "VAKAYİNAME'DEN"}</h5>${lines.map(e => `<p><b>${esc(isEN ? e.ne : e.n)}</b> — ${esc(isEN ? e.te : e.t)}</p>`).join("")}</div>` : "";
+  const fTot = _fermanTotalThisGame || 0, fDone = _fermanDoneThisGame || 0;
+  const rew = [];
+  if (fDone > 0) rew.push(isEN ? `+${fDone} SEAL${fDone > 1 ? "S" : ""}` : `+${fDone} MÜHÜR`);
+  if (_earnedNow) rew.push(esc((isEN ? _earnedNow.en : _earnedNow.tr).toLocaleUpperCase(isEN ? "en" : "tr")));
+  rew.push(isEN ? "CHRONICLE WRITTEN" : "VAKAYİNAME YAZILDI");
   overlay.innerHTML = `
     <div id="paywall-declined-box">
-      <div id="paywall-declined-ornament"><div class="ferman ferman-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 17.5h16M5 17.5 4 9l5 3.5L12 6l3 6.5L20 9l-1 8.5"/></svg></div></div>
-      <div id="paywall-declined-title">${isEN ? 'YOUR TERM HAS ENDED' : 'GÖREV SÜRENİZ DOLDU'}</div>
-      <div id="paywall-declined-divider"></div>
+      <div class="sx-kaftan" aria-hidden="true">${_kaftanImg()}</div>
+      <div class="sx-kick">${sName ? esc(sName.toLocaleUpperCase(isEN ? "en" : "tr")) + " · " : ""}${yrs}</div>
+      <div id="paywall-declined-title">${esc((isEN ? t.en : t.tr).toLocaleUpperCase(isEN ? "en" : "tr"))}</div>
+      <div class="sx-quote">“${esc(isEN ? t.qen : t.qtr)}”</div>
+      <div class="sx-stats"><div><b>${cardsPlayed}</b>${isEN ? "DECISIONS" : "KARAR"}</div><div><b>${fTot ? fDone + " / " + fTot : "—"}</b>${isEN ? "DECREES" : "FERMAN"}</div><div><b>${_reignSplit}</b>${isEN ? "DIVAN SPLITS" : "BÖLÜNME"}</div></div>
+      ${vk}
+      <div class="sx-rew">${rew.map(r => `<span>${r}</span>`).join("")}</div>
+      <div id="sx-emanet"></div>
+      <button id="free-limit-end-btn" class="free-limit-primary">${isEN ? 'NEW REIGN' : 'YENİ SALTANAT'}<small>${isEN ? "your chronicle is sealed, the seal passes on" : "vakayinamen mühürlenir, mühür yeni saltanata geçer"}</small></button>
       <div id="paywall-declined-text">${isEN
-        ? "In the free version a reign lasts at most 2 years. Unlock the Full Version to stay in the Divan, see where your decisions lead and rule for as long as you can survive."
-        : "Ücretsiz sürümde bir saltanat en fazla 2 yıl sürer. Divan'da kalmak, kararlarınızın nereye varacağını görmek ve ayakta kalabildiğiniz sürece hüküm sürmek için Tam Sürüm'ü açın."}</div>
+        ? "In the free version a reign lasts 2 years; you can begin as many reigns as you like. The Full Version lets this one go on."
+        : "Ücretsiz sürümde bir saltanat 2 yıl sürer; dilediğin kadar yeni saltanat başlatabilirsin. Tam Sürüm bu saltanatı sürdürür."}</div>
       ${_pendingConsequencesHTML(2)}
-      <button id="free-limit-full-btn" class="free-limit-primary">${isEN ? 'UNLOCK FULL VERSION' : 'TAM SÜRÜMÜ AÇ'}</button>
-      <button id="free-limit-end-btn" class="free-limit-secondary">${isEN ? 'End This Reign' : 'Saltanatı Bitir'}</button>
+      <button id="free-limit-full-btn" class="free-limit-secondary">${isEN ? 'Full Version · continue from year 3' : 'Tam Sürüm · 3. yıldan devam et'}</button>
     </div>`;
   document.body.appendChild(overlay);
+  try { const eo = _emanetOfferEl("ferman"); if (eo) overlay.querySelector("#sx-emanet").appendChild(eo); } catch (e) {}
   requestAnimationFrame(() => overlay.classList.add('visible'));
-  const close = (cb) => { overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = '0'; setTimeout(() => { overlay.remove(); cb(); }, 300); };
-  document.getElementById('free-limit-full-btn').onclick = () => close(() => showPaywallScreen(false));
-  document.getElementById('free-limit-end-btn').onclick = () => close(() => { isPaywalled = false; _endFreeReign(); });
+  _an("reign_summary", { t: tid, cards: cardsPlayed, ferman: fDone });
+  let closing = false;
+  const close = (cb) => { if (closing) return; closing = true; overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = '0'; setTimeout(() => { overlay.remove(); cb(); }, 300); };
+  document.getElementById('free-limit-full-btn').onclick = () => { _an("reign_summary_tap", { b: "full" }); close(() => showPaywallScreen(false)); };
+  document.getElementById('free-limit-end-btn').onclick = () => { _an("reign_summary_tap", { b: "new" }); close(() => { isPaywalled = false; _endFreeReign(); }); };
 }
 
 let _fullVersionBtnFired = false;
@@ -4219,6 +4269,7 @@ function startGame() {
   _cagReset(null);
   try { const pp = JSON.parse(localStorage.getItem(PAID_PENDING) || "null"); _paidDone(); if (pp && +pp.cost > 0) { addAkce(+pp.cost); _an("paid_refund", { kind: pp.kind, cost: +pp.cost, at: "new_game" }); } } catch (e) {} // bitmeden bırakılan saltanatın kullanılmamış ödemesi
   _v8Reset();
+  try { _emanetStart(); _applyCosmetics(); } catch (e) { console.warn('[emanet]', e); }
   try { if (window.OtekiOda) OtekiOda.reset(); } catch (e) {}
   try { localStorage.removeItem(LUTUF_PENDING); } catch (e) {}
   factionFavors = { saray: 0, ordu: 0, din: 0, halk: 0 };
@@ -4840,6 +4891,7 @@ function loadGameState(s) {
   _cagReset(s.cag);
   chronicle = Array.isArray(s.chronicle) ? s.chronicle : [];
   _v8Load(s.v8);
+  try { _applyCosmetics(); } catch (e) {} // emanet (v8.em) yüklendikten SONRA: ödünç çerçeve/bar kayıttan dönünce de takılı olsun
   try { if (window.OtekiOda) OtekiOda.load(s.oteki); } catch (e) {}
   try { _lutufRecover(s); } catch (e) {}
   try { _paidRecover(s); } catch (e) {}
@@ -4879,6 +4931,18 @@ function updateYearLabel() {
   const monthName = months[hicriMonth % 12];
   const seasonLabel = getSeasonLabel();
   yearLabel.textContent = `${monthName} ${hicriYear} · ${seasonLabel}`;
+  try { _fitYearLabel(); } catch (e) {}
+}
+// K3-A (12 Kasım 2026): kaftan köşesi solda yer aldığı için uzun ay adları ("Cemaziyelevvel … · Sonbahar")
+// kesilmesin diye tarih yazısı sığana kadar kademeli küçülür (en az 12px). Kısa adlarda hiçbir şey değişmez.
+function _fitYearLabel() {
+  if (!yearLabel) return;
+  yearLabel.style.fontSize = ""; yearLabel.style.letterSpacing = "";
+  if (!yearLabel.clientWidth) return; // oyun ekranı gizli
+  for (const [fs, ls] of [[15, 1.5], [14, 1.2], [13, 1], [12, 0.8]]) {
+    if (yearLabel.scrollWidth <= yearLabel.clientWidth + 1) break;
+    yearLabel.style.fontSize = fs + "px"; yearLabel.style.letterSpacing = ls + "px";
+  }
 }
 
 function advanceHicriMonth() {
@@ -5510,6 +5574,7 @@ function dealNext() {
   _hideTahkikBtn(); _hideArzChip();
   _hideEasterChoices();
   try { _seasonTint(); } catch (e) {}
+  try { _favPips(); _emanetAnnounce(); } catch (e) {}
   _setCardChips(null);
   document.getElementById("soothe-chip")?.remove(); // A2: yalnız kriz kartında yeniden eklenir
   _collapseCriticalOffer(); // K-A: güç eşiğin üstüne çıktıysa burada kalkar
@@ -5904,8 +5969,8 @@ function _playCardBack() {
   // 31 Ekim 2026: çini desenine sahip oyuncuda kart arkası da aynı deseni taşısın —
   // önceden yalnız #card (ön yüz) alıyordu, arka hep sabit lacivert/beyaz baklavaydı.
   back.classList.remove("has-frame", ...CINI_FRAMES.map(f => "frame-" + f.k));
-  const cf = _cosmSel("cini");
-  if (cf && cf !== "off" && _ciniOwned(cf)) back.classList.add("has-frame", "frame-" + cf);
+  const cf = _frameK(); // sahip olunan seçim ya da Padişah'ın emaneti
+  if (cf) back.classList.add("has-frame", "frame-" + cf);
   back.classList.remove("flip");
   void back.offsetWidth;
   back.classList.add("flip");
@@ -8862,6 +8927,7 @@ function _ysFinish() {
   _ysSnap1 = { ...stats };
   if (five) _ysSnap5 = { ...stats };
   try { _nuxYearReward(item); } catch (e) {} // Y5-A
+  try { _earnY2(item); } catch (e) {} // kazanılan kozmetik (2. yıl, bir kez)
   _fermanKick(350);
 }
 const YS_NAMES = { // [artı, eksi] × [tr, en]
@@ -9362,6 +9428,14 @@ const COSMETICS = {
   kedi:   { price: 4, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
             dtr: "Topkapı'nın tekir kedisi ara sıra Divan'dan ve ana menüden geçer. Kartlarına dokunmaz.", den: "Topkapı's tabby cat strolls through the Divan and the main menu now and then. It never touches your cards.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
+  // K1-B (12 Kasım 2026): güç barı takımı — dört bar sedef kakma olur; yalnız görüntü (kriz/uyarı renkleri aynen)
+  bar:    { price: 5, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
+            dtr: "Dört güç barın ceviz yuvada sedef kakma olur. Her kartta ekranda; oynanışı değiştirmez.", den: "Your four power bars become mother-of-pearl inlaid in walnut. On screen with every card; no effect on play.",
+            opts: [["on", "Takılı", "On"], ["off", "Sade", "Plain"]] },
+  // K2-C (12 Kasım 2026): karar tozu — kart kaydırılırken ardında altın tozu bırakır
+  toz:    { price: 4, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
+            dtr: "Her kararında kartın ardında altın tozu savrulur. Yalnız görüntü; oynanışı değiştirmez.", den: "Every decision leaves a trail of gold dust behind the card. Purely visual; no effect on play.",
+            opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // 6 Kasım 2026: Market'te KENDİ satırında çizilir (renderMarketCosmetics) — burada yalnız
   // showCosmVariantPreview'ün opts/fiyat okuyabilmesi için tanımlı; renderCosmeticRows'ta atlanır.
   muhur:  { icon: "assets/icons/item-muhur-klasik.png", tr: "Kişisel Mühür", en: "Personal Seal",
@@ -9461,8 +9535,157 @@ function _ciniBuy(k) { // akçe düşmüşse çağrılır; kalıcı yaz + tak
 function _applyCosmetics() {
   const c = document.getElementById("card"); if (!c) return;
   c.classList.remove("has-frame", ...CINI_FRAMES.map(f => "frame-" + f.k));
-  const f = _cosmSel("cini"); if (f && f !== "off" && _ciniOwned(f)) c.classList.add("has-frame", "frame-" + f);
+  const f = _frameK(); if (f) c.classList.add("has-frame", "frame-" + f);
   _applyOda();
+  try { // K1-B barlar · K3-A kaftan köşesi
+    const g = document.getElementById("game"); if (g) g.classList.toggle("bar-sedef", _barOn());
+    const kb = document.querySelector("#kf-badge img"), want = KAFTAN_IMG[_kaftanKey()];
+    if (kb && kb.getAttribute("src") !== want) kb.setAttribute("src", want);
+  } catch (e) {}
+}
+// ── "Divan'da Kalmak" kozmetikleri (12 Kasım 2026 · K1-B K2-C K3-A + E emanet + kazanılan kozmetik) ──
+// Hepsi YALNIZ GÖRÜNTÜ: kurala, sayıya, kart boyutuna dokunmaz. Takılı olan = sahip olunan seçim ya da
+// o saltanatın emaneti (_emanet). Kaftan köşesi (#kf-badge) herkeste vardır; sade kaftan da orada durur.
+function _barOn() { const o = _cosmGet(); return (!!o.bar && o.barSel !== "off") || _emanetIs("bar"); }
+function _tozOn() { const o = _cosmGet(); return (!!o.toz && o.tozSel !== "off") || _emanetIs("toz"); }
+function _frameK() {
+  const f = _cosmSel("cini");
+  if (f === "off") return null;
+  if (f && _ciniOwned(f)) return f;
+  return (_emanetIs("cini") && CINI_FRAMES.some(x => x.k === _emanet.k)) ? _emanet.k : null;
+}
+// K2-C Altın Toz: kart sürüklenirken ve uçarken ardında (hareketin tersindeki kenarda) zerreler.
+// onMove/flyOff içinden try/catch ile çağrılır — buradaki bir hata kaydırmayı asla kesemez.
+var _dustLastX = null, _dustLive = 0, _dustRM = false;
+function _dustBegin() { _dustLastX = null; try { _dustRM = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { _dustRM = false; } }
+function _dustSpawn(r, dx, n) {
+  for (let i = 0; i < n && _dustLive < 70; i++) {
+    const d = document.createElement("div"); d.className = "km-dust"; d.setAttribute("aria-hidden", "true");
+    const edge = dx > 0 ? r.left + 10 : r.right - 10, sz = 3 + Math.random() * 5;
+    d.style.left = (edge + (Math.random() * 30 - 15)) + "px";
+    d.style.top = (r.top + Math.random() * r.height) + "px";
+    d.style.width = d.style.height = sz + "px";
+    d.style.setProperty("--dx", ((dx > 0 ? -1 : 1) * (20 + Math.random() * 50)) + "px");
+    d.style.setProperty("--dy", (Math.random() * 60 - 10) + "px");
+    document.body.appendChild(d); _dustLive++;
+    setTimeout(() => { d.remove(); _dustLive = Math.max(0, _dustLive - 1); }, 950);
+  }
+}
+function _dustDrag(dx) {
+  if (_dustRM || !_tozOn()) return;
+  if (_dustLastX !== null && Math.abs(dx - _dustLastX) > 2.5 && Math.abs(dx) > 14) {
+    _dustSpawn(card.getBoundingClientRect(), dx, 2);
+    _dustLastX = dx;
+  } else if (_dustLastX === null) _dustLastX = dx;
+}
+function _dustFly(dir) {
+  if (_dustRM || !_tozOn()) return;
+  const sign = dir === "right" ? 1 : -1; let k = 0;
+  const step = () => { if (k++ >= 5) return; try { const r = card.getBoundingClientRect(); if (r.right > -40 && r.left < innerWidth + 40) _dustSpawn(r, sign, 4); } catch (e) {} setTimeout(step, 45); };
+  step();
+}
+// ── E · Padişah'ın emaneti: her saltanatın başında oyuncunun SAHİP OLMADIĞI bir kozmetik o saltanat
+// boyunca ödünç verilir (çini çerçeve / sedef barlar / altın toz). Saltanat bitince geri alınır; özet
+// ekranında EMANET_PRICE akçeye kalıcı alınabilir. Yalnız o türden HİÇBİR şeyi olmayana verilir (seçimini
+// ezmesin). Kayıtta v8.em; art arda iki saltanatta aynı emanet gelmez (sadrazam_emanet_last).
+const EMANET_PRICE = 3, EMANET_LAST_KEY = "sadrazam_emanet_last";
+var _emanet = null;    // { t: "cini"|"bar"|"toz", k?: desen, said: 0|1 }
+var _earnedNow = null; // bu saltanatta kazanılan kozmetik (özet ekranı çipi)
+function _emanetIs(t, k) { return !!(_emanet && _emanet.t === t && (k == null || _emanet.k === k)); }
+function _emanetClean(o) {
+  if (!o || typeof o !== "object") return null;
+  if (o.t === "bar" || o.t === "toz") return { t: o.t, said: o.said ? 1 : 0 };
+  if (o.t === "cini" && CINI_FRAMES.some(f => f.k === o.k)) return { t: "cini", k: o.k, said: o.said ? 1 : 0 };
+  return null;
+}
+function _emanetOwned(e) { e = e || _emanet; if (!e) return false; const o = _cosmGet(); return e.t === "cini" ? _ciniOwned(e.k) : !!o[e.t]; }
+function _emanetName(en, e) {
+  e = e || _emanet; if (!e) return "";
+  if (e.t === "cini") { const f = CINI_FRAMES.find(x => x.k === e.k); return en ? `${f.en} Tile Frame` : `${f.tr} Çini Çerçevesi`; }
+  return en ? COSMETICS[e.t].en : COSMETICS[e.t].tr;
+}
+function _emanetStart() {
+  _emanet = null;
+  if (!AKCE_SYSTEM_ENABLED) return;
+  const o = _cosmGet(), pool = [];
+  if (!_ciniAny()) CINI_FRAMES.forEach(f => pool.push({ t: "cini", k: f.k }));
+  if (!o.bar) pool.push({ t: "bar" }, { t: "bar" }); // tek seçenekli türler desenler arasında kaybolmasın
+  if (!o.toz) pool.push({ t: "toz" }, { t: "toz" });
+  if (!pool.length) return;
+  let last = ""; try { last = localStorage.getItem(EMANET_LAST_KEY) || ""; } catch (e) {}
+  const id = (e) => e.t + (e.k ? ":" + e.k : "");
+  const fresh = pool.filter(e => id(e) !== last);
+  const pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length ? fresh.length : pool.length))];
+  _emanet = { t: pick.t, said: 0 }; if (pick.k) _emanet.k = pick.k;
+  try { localStorage.setItem(EMANET_LAST_KEY, id(pick)); } catch (e) {}
+  _an("emanet_given", { id: id(pick) });
+}
+// dealNext: ilk kart(lar)dan sonra tek bildirim (yeni oyuncuda öğretici kartlar bitince)
+function _emanetAnnounce() {
+  if (!_emanet || _emanet.said || isGameOver || _emanetOwned()) return;
+  if (cardsPlayed < (_nuxGame ? 4 : 1)) return;
+  _emanet.said = 1;
+  const en = window.LANG === 'en';
+  _notify(`<b>${en ? "THE SULTAN'S LOAN" : "PADİŞAH'IN EMANETİ"}</b><span>${_nEsc(en ? `${_emanetName(true)}: yours for this reign.` : `${_emanetName(false)}: bu saltanat boyunca sende.`)}</span>`, 4200, "cag");
+}
+function _emanetGrant() {
+  const e = _emanet; if (!e) return;
+  if (e.t === "cini") _ciniBuy(e.k);
+  else { const o = _cosmGet(); o[e.t] = true; o[e.t + "Sel"] = "on"; _cosmSet(o); }
+}
+function _emanetThumb(e) {
+  e = e || _emanet;
+  return e.t === "cini" ? `<span class="em-th em-cini" style="background-image:url('assets/frames/cini-${e.k}.png')"></span>`
+    : `<span class="em-th"><img src="${COSMETICS[e.t].icon}" alt=""></span>`;
+}
+// Saltanat sonu teklifi (Hüküm Fermanı ve ölüm ekranı ortak). where: "ferman" | "olum"
+function _emanetOfferEl(where) {
+  if (!_emanet || _emanetOwned() || !AKCE_SYSTEM_ENABLED) return null;
+  const en = window.LANG === 'en', el = document.createElement("div");
+  el.className = "em-offer";
+  el.innerHTML = `${_emanetThumb()}<div class="em-tx"><div class="em-k">${en ? "THE LOAN RETURNS TO THE SULTAN" : "EMANET PADİŞAH'A DÖNÜYOR"}</div>
+    <div class="em-n">${_nEsc(_emanetName(en))}</div>
+    <div class="em-msg" aria-live="polite">${en ? `Keep it for ${EMANET_PRICE} akce.` : `${EMANET_PRICE} akçeye senin olsun.`}</div></div>
+    <button type="button" class="mi-buy em-buy">${EMANET_PRICE} ${AKCE_COIN_SVG}</button>`;
+  const btn = el.querySelector(".em-buy"), msg = el.querySelector(".em-msg");
+  btn.onclick = () => {
+    if (_emanetOwned()) return;
+    if (!spendAkce(EMANET_PRICE)) {
+      msg.textContent = en ? `You need ${EMANET_PRICE} akce. You have ${getAkceBalance()}.` : `${EMANET_PRICE} akçe gerekiyor. Sende ${getAkceBalance()} var.`;
+      msg.classList.add("no");
+      if (where === "olum") { try { showAkceScreen(); setTimeout(_marketShowAkce, 250); } catch (e) {} }
+      return;
+    }
+    _emanetGrant();
+    if (window.playSelectConfirm) playSelectConfirm();
+    _an("cosmetic_buy", { id: _emanet.t, where: "emanet_" + where });
+    updateAkceUI(); _applyCosmetics();
+    msg.classList.remove("no"); msg.textContent = en ? "It is yours for good." : "Artık kalıcı olarak senin.";
+    btn.remove(); el.classList.add("own");
+  };
+  return el;
+}
+// Kazanılan kozmetik: 2. yılı İLK KEZ bitiren oyuncuya Zümrüt kaftan (varsa İznik çini). _ysFinish'ten.
+const EARN_Y2_KEY = "sadrazam_earned_y2";
+function _earnY2(item) {
+  if (!item || item.endedYear !== 2 || item.skip || isGameOver) return;
+  try { if (localStorage.getItem(EARN_Y2_KEY) === "1") return; localStorage.setItem(EARN_Y2_KEY, "1"); } catch (e) { return; }
+  const en = window.LANG === 'en'; let got = null;
+  if (!_kaftanOwnedK("zumrut")) {
+    const o = _cosmGet(), own = Array.isArray(o.kaftanOwn) ? o.kaftanOwn : [], had = _kaftanAny();
+    own.push("zumrut"); o.kaftanOwn = own;
+    if (!had) o.kaftanSel = "zumrut"; // ilk kaftanı: giydir (başka kaftanı varsa seçimine dokunma)
+    _cosmSet(o);
+    got = { id: "kaftan", tr: "Zümrüt Kaftan", en: "Emerald Kaftan", img: KAFTAN_IMG.zumrut };
+  } else if (!_ciniOwned("iznik")) {
+    const sel = _cosmGet().ciniSel; _ciniBuy("iznik");
+    if (sel) { const o = _cosmGet(); o.ciniSel = sel; _cosmSet(o); }
+    got = { id: "cini", tr: "İznik Çini Çerçevesi", en: "Iznik Tile Frame", img: "assets/icons/item-cini-cerceve.png" };
+  }
+  if (!got) return;
+  _earnedNow = got; _applyCosmetics();
+  item.stations.unshift(en ? `TWO YEARS IN THE DIVAN · the Sultan's gift: ${got.en.toUpperCase()}, yours for good` : `DİVAN'DA İKİ YIL · Sultan'ın ihsanı: ${got.tr.toLocaleUpperCase("tr")}, artık senin`);
+  _an("cosmetic_earned", { id: got.id });
 }
 function _kaftanImg(cls) {
   return `<img class="cosm-kaftan ${cls || ""}" src="${KAFTAN_IMG[_kaftanKey()]}" alt="">`;
@@ -10590,6 +10813,22 @@ function _favOf(fx) {
 function _favMark(k) {
   document.querySelectorAll(".stat.fav-warn").forEach(el => el.classList.remove("fav-warn"));
   if (k) document.querySelector(`.stat[data-stat="${FAV_BAR[k]}"]`)?.classList.add("fav-warn");
+  try { _favPips(); } catch (e) {}
+}
+// D-A (12 Kasım 2026): her gücün altında üç baklava — son FAV_WINDOW karardan kaçı o zümreyi kayırdı.
+// Yalnız görüntü (pointer-events yok, yerleşimi değiştirmez); kural ve sayılar aynen. İkinci kayırmada kızarır.
+var _reignSplit = 0; // bu saltanatta "Divan Bölündü" sayısı (Hüküm Fermanı özeti; kayıtta cag.sp)
+function _favPips() {
+  let off = false; try { off = _nuxLock("kayirma"); } catch (e) {}
+  document.querySelectorAll("#stats-bar .stat").forEach(st => {
+    const k = Object.keys(FAV_BAR).find(x => FAV_BAR[x] === st.dataset.stat);
+    let p = st.querySelector(".fv-pips");
+    if (!k || off) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("div"); p.className = "fv-pips"; p.setAttribute("aria-hidden", "true"); p.innerHTML = "<i></i><i></i><i></i>"; st.appendChild(p); }
+    const n = Math.min(FAV_NEED, _favHist.filter(x => x === k).length);
+    p.classList.toggle("hot", n >= FAV_NEED - 1);
+    for (let i = 0; i < p.children.length; i++) p.children[i].classList.toggle("on", i < n);
+  });
 }
 // decide() içinden, efektler uygulanmadan önce çağrılır (adı geriye dönük uyum için aynı)
 function checkCurse(dir) {
@@ -10823,7 +11062,7 @@ function _coachCheckCard(c) {
 // D-A (10 Ekim 2026): "Divan Bölündü" = kırık mühür. Karartma + ortada oyunun mum mührü ikiye çatlar,
 // altın Cinzel başlık, italik alt satır, üç gücün −6 çipleri. ~1,9 sn; dokununca kapanır.
 function triggerCurse(f) {
-  cursedEver = true;
+  cursedEver = true; _reignSplit++;
   Haptics.curseTriggered();
   const en = window.LANG === 'en';
   let overlay = document.getElementById("curse-overlay");
@@ -10912,6 +11151,10 @@ function _notifyNext() {
     s.classList.remove("on");
     _nTimer = setTimeout(() => { if (_nCur === cur) _nCur = null; _notifyNext(); }, 320);
   }, cur.ms);
+}
+// Bekleyen/açık bildirimleri hemen kaldırır (tam ekran özet penceresi açılırken başlığın üstüne binmesin)
+function _notifyFlush() {
+  try { _NQ.length = 0; clearTimeout(_nTimer); _nCur = null; _nShown = 0; document.getElementById("notice-strip")?.classList.remove("on"); } catch (e) {}
 }
 // Ortak küçük bildirim (satır kırabilir) — U-A'dan beri tek şeride yazar
 function _cagToast(html, ms) { _notify(html, ms || 3200, "cag"); }
@@ -11137,7 +11380,7 @@ function _arzResultCard(x) {
       updateStatUI();
     } };
 }
-function _cagSave() { return { fav: _favHist, tk: _tahkikLeft, tka: _tahkikAdYear, arz: _arzPending, asir: _asirSave(), rf: _reignFav }; }
+function _cagSave() { return { fav: _favHist, tk: _tahkikLeft, tka: _tahkikAdYear, arz: _arzPending, asir: _asirSave(), rf: _reignFav, sp: _reignSplit }; }
 function _cagReset(s) {
   _favHist = (s && Array.isArray(s.fav)) ? s.fav.slice(-FAV_WINDOW) : [];
   _reignFav = { saray: 0, "yeniçeri": 0, ulema: 0, hazine: 0 };
@@ -11146,6 +11389,7 @@ function _cagReset(s) {
   _tahkikAdYear = (s && typeof s.tka === "number") ? s.tka : 0;
   _arzPending = (s && Array.isArray(s.arz)) ? s.arz.filter(x => x && typeof x.at === "number") : [];
   _tahkikCard = null; _tahkikTexts = null;
+  _reignSplit = (s && typeof s.sp === "number") ? s.sp : 0;
   _favMark(null);
   _asirReset(s ? s.asir : null);
   if (!s) _asirStartBonus(); // yeni saltanat: önceki dönemlerin tarih düğümü mirası
@@ -11924,6 +12168,7 @@ function onStart(x, y) {
   if (currentCard && currentCard.character === "1-sultan") return; // sultan event overlay gösteriliyor
   startX = x; startY = y; curX = x; isDragging = true;
   _haptThresholdFired = false;
+  try { _dustBegin(); } catch (e) {} // K2-C
   card.classList.add("dragging");
   card.style.transition = "none";
   Haptics.cardPickup();
@@ -11947,6 +12192,7 @@ function onMove(x) {
   }
 
   _sideTabsDrag(dx);
+  try { _dustDrag(dx); } catch (e) {} // K2-C
   _effectShimmer(dx < -20 ? "left" : dx > 20 ? "right" : null);
   if (dx < -15) {
     overlayL.style.opacity = String(progress * 0.6);
@@ -12071,6 +12317,7 @@ function flyOff(dir) {
     if (dir === "right") { Haptics.swipeRight(); if (window.playSwipeRight) playSwipeRight(); }
     else                 { Haptics.swipeLeft();  if (window.playSwipeLeft)  playSwipeLeft();  }
   } catch (e) { console.warn('[flyOff] ses/haptik', e); }
+  try { _dustFly(dir); } catch (e) {} // K2-C
   const tx = dir === "left" ? -680 : 680;
   card.style.transition = "transform 0.28s ease-in, opacity 0.22s ease-in";
   card.style.transform = `translateX(${tx}px) rotate(${dir === "left" ? -22 : 22}deg)`;
@@ -12541,7 +12788,7 @@ function showGameOver(reason) {
   let _goAfter = _dl;
   try { _goAfter = _renderReignTitle(_goPanel, _goAfter) || _goAfter; } catch (e) { console.warn('[unvan]', e); }
   try { _goAfter = _renderDeathLesson(_goPanel, _goAfter) || _goAfter; } catch (e) { console.warn('[ders]', e); }
-  try { _renderCosmPreview(_goPanel, _goAfter); } catch (e) { console.warn('[kozmetik]', e); }
+  try { if (!_renderEmanetOffer(_goPanel, _goAfter)) _renderCosmPreview(_goPanel, _goAfter); } catch (e) { console.warn('[kozmetik]', e); }
   try { _saveLastReign(); } catch (e) { console.warn('[son-saltanat]', e); }
   gameoverScreen.classList.add("visible");
 
@@ -12658,6 +12905,16 @@ function _renderDeathLesson(panel, after) {
   return el;
 }
 
+// E: bu saltanatın emaneti hâlâ alınmadıysa ölüm ekranında A7 yerine emanet teklifi çıkar (true = çizildi)
+function _renderEmanetOffer(panel, after) {
+  const offer = _emanetOfferEl("olum");
+  let el = document.getElementById("gameover-cosm");
+  if (!offer) return false;
+  if (!el) { el = document.createElement("div"); el.id = "gameover-cosm"; }
+  after.insertAdjacentElement("afterend", el);
+  el.className = "go-emanet"; el.innerHTML = ""; el.appendChild(offer);
+  return true;
+}
 // A7: sahip olunmayan bir kozmetiği bu saltanatın kendi görüntüsüyle göster (ilk oyunda yok)
 function _renderCosmPreview(panel, after) {
   let el = document.getElementById("gameover-cosm");
@@ -12666,6 +12923,7 @@ function _renderCosmPreview(panel, after) {
     : id === "kaftan" ? !_kaftanAll() : id === "kalem" ? !_kalemAll() : id === "tugra" ? !_tugraAll() : !_cosmOwned(id));
   if (!AKCE_SYSTEM_ENABLED || games < 1 || !free.length) { el?.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "gameover-cosm"; }
+  el.className = "";
   after.insertAdjacentElement("afterend", el);
   const en = window.LANG === 'en', id = free[games % free.length], c = COSMETICS[id];
   const cf = id === "cini" ? CINI_FRAMES.find(f => !_ciniOwned(f.k)) : null; // tek tek satılan desenlerden sahip olunmayan ilki
@@ -12685,6 +12943,7 @@ function _renderCosmPreview(panel, after) {
       : id === "tugra" ? `<div class="cp-thumb cp-tg"><img src="${_tugraFor(kv.k) || c.icon}" alt=""></div>`
       : id === "kedi" ? `<div class="cp-thumb cp-cat"><img src="assets/cat/cat-full.png" alt=""></div>`
       : id === "kalem" ? `<div class="cp-thumb cp-pen"><img src="${KALEM_IMG[kv.k]}" alt=""></div>`
+      : (id === "bar" || id === "toz") ? `<div class="cp-thumb cp-pen"><img src="${c.icon}" alt=""></div>`
       : `<div class="cp-thumb cp-gild"><span class="cp-dc">${en ? "T" : "S"}</span><i></i><i></i><i></i><i></i></div>`;
   el.innerHTML = `${prev}<div class="cp-info"><div class="cp-kick">${en ? "IT COULD HAVE LOOKED LIKE THIS" : "BÖYLE DE GÖRÜNEBİLİRDİ"}</div>
     <div class="cp-name">${en ? c.en : c.tr}${cf ? ` · ${en ? cf.en : cf.tr}` : rm ? ` · ${en ? rm.en : rm.tr}` : kv ? ` · ${en ? kv.en : kv.tr}` : ""}</div><div class="cp-desc">${en ? c.den : c.dtr}</div>

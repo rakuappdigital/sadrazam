@@ -69,8 +69,12 @@ versiyon+build ASC'de zaten varsa upload reddedilir).
 python3 tools/denge.py          # kart dengesi (baskın/bedelsiz/etkisiz kart, biçim) — çıkış kodu 1 = hata
 node --check game.js && node --check analytics.js
 
-# 1) Versiyon/build güncelle (gerekirse)
-sed -i '' 's/CURRENT_PROJECT_VERSION = ESKİ;/CURRENT_PROJECT_VERSION = YENİ;/g; s/MARKETING_VERSION = ESKİ;/MARKETING_VERSION = YENİ;/g' ios/App/App.xcodeproj/project.pbxproj
+tools/surum.sh                  # menü altındaki sürüm yazısı == Xcode sürümü mü (çıkış kodu 1 = uyuşmuyor)
+
+# 1) Versiyon/build güncelle — HER ZAMAN bu betikle (elle sed YOK): ana menü altındaki
+#    `#intro-footer` yazısını ve pbxproj'u birlikte yazar. Ölçüm (analytics.js) sürümü o yazıdan
+#    okur; 1.7.4 footer'ı "v1.7.3" kalarak yayınlandı ve panoda iki sürüm ayrılamadı (12 Kasım 2026).
+tools/surum.sh 1.7.5 56         # <sürüm> <build>; sonra index.html'i www/ + ios public'e senkronla (§1)
 
 # 2) Sync
 ./node_modules/.bin/cap sync ios
@@ -619,6 +623,45 @@ Plan sayfası: https://claude.ai/artifact/RKvHHKqeuVWjdXccW6FR2E . Modül game.j
   yapıldı (tughra icon swap, çini border-image specificity, kedi top/left specificity, bildirim plan() zamanlama
   tablosu). Bir dahaki sefere bu alanlara dokunursan önce bu maddeyi oku, aynı tuzaklara (özgüllük, dize/omuz
   kesim çizgisi) tekrar düşme.
+
+## 3n. 12 Kasım 2026 — "Divan'da Kalmak" (S-A G-A D-A K1-B K2-C K3-A + E + Ö + kazanılan kozmetik; 1.7.5 adayı)
+
+Öneri sayfası: https://claude.ai/artifact/RU3yJwQ4wg82GrvTQArABu (veri: 79 kişi 2. yıl penceresini gördü, ~42'si çıktı).
+Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürümle kutu kutu karşılaştırıldı: aynı).
+- **S-A Hüküm Fermanı:** `showFreeLimitPopup` artık saltanat özeti (`#free-limit-overlay.sx`): kaftan, unvan (`_reignTitleId`),
+  KARAR / FERMAN / BÖLÜNME (`_reignSplit`, kayıtta `cag.sp`), Vakayiname'den 3 satır, kazanılanlar, emanet teklifi.
+  ANA düğme `#free-limit-end-btn` "YENİ SALTANAT" (= eski Saltanatı Bitir → `_endFreeReign`), ikinci `#free-limit-full-btn`.
+  Ödeme ekranı 2. yıl sınırında reddedilince artık doğrudan bitmez → bu özet açılır (`showPaywallDeclinedNotice` o yolda yok).
+  Açılırken `_notifyFlush()` (şerit z 400 başlığı örtmesin). Ana düğmede nabız animasyonu var: testte `page.click` "not stable"
+  der — koordinatla dokun.
+- **G-A Günlük hediye REKLAMSIZ:** `#dg-claim` tek dokunuş → `_claimDailyGift`; sonra `#dg-dbl` reklamla ikiye katlar →
+  `_doubleDailyGift` (TEK yazım noktası; kayıt `sadrazam_daily_gift` {last, streak, amt, dbl}). Bekleyen kayıt `k:"dbl"`;
+  `k` yoksa eski sürümün hediye kaydıdır (ikisi de `_recoverPendingDailyGift`'te). `getDailyGiftStatus().dbl` = katlanabilir miktar.
+- **D-A baklavalar:** `_favPips()` (`_favMark` ve dealNext'ten) her gücün altına `.fv-pips` (mutlak konum, yer kaplamaz);
+  dolu sayısı = `_favHist`'te o zümre; 2'de `.hot` (kırmızı). NUX 1. yılda (kayırma kilitli) çizilmez.
+- **K1-B Sedef Kakma Barlar** `COSMETICS.bar` (5 akçe; `barSel` on/off) → `#game.bar-sedef`. Tehlike/güçlü/uyarı renkleri
+  `:not(.danger):not(.success):not(.warn)` ile korunur; `.fav-warn` parıltısı için ayrı kural var (özgüllük).
+- **K2-C Altın Toz** `COSMETICS.toz` (4 akçe; `tozSel`) → `_dustBegin/_dustDrag/_dustFly` (onStart/onMove/flyOff içinde HER
+  ZAMAN try/catch — buradaki hata kaydırmayı dondurur). En çok 70 zerre, "hareketi azalt"ta yok. İkonlar assets/icons/cosm-*.svg.
+- **K3-A kaftan köşesi** `#kf-badge` (kare, 38px): `#header-wrap` içinde mutlak, sol 16px = Saray barının sol kenarı. Başlık grubu
+  eskisi gibi ortada; `#header-wrap::before` (min 46px) yalnız kaftana binmesini engeller. `_fitYearLabel()` uzun ay adlarında
+  yazıyı 12px'e kadar küçültür (eskiden uzun adlarda başlık ekrandan taşıyor, 320'de ☰ ekran dışına çıkıyordu). Görsel
+  `_applyCosmetics`'te `_kaftanKey()`'den. `#header-row`'a kardeş öğe EKLEME (wrap flex satır) — içine ekle.
+- **E Padişah'ın emaneti** `_emanet {t: cini|bar|toz, k?, said}` (kayıtta `v8.em`): `_emanetStart` (startGame, `_v8Reset`'ten
+  sonra) o türden HİÇBİR şeyi olmayana rastgele ödünç verir (art arda aynısı gelmez: `sadrazam_emanet_last`); `_frameK/_barOn/
+  _tozOn` emaneti de sayar; `_emanetAnnounce` (dealNext, 1. kart; NUX'ta 4.). Sonunda `_emanetOfferEl("ferman"|"olum")`:
+  `EMANET_PRICE` = 3 akçe → `_emanetGrant`. Ölüm ekranında `_renderEmanetOffer` A7 önizlemesinin yerine geçer.
+  **loadGameState'te `_applyCosmetics()` `_v8Load`'dan SONRA da çağrılır** (yoksa kayıttan dönünce emanet takılmaz — testte yakalandı).
+- **Kazanılan kozmetik** `_earnY2` (`_ysFinish`): 2. yılı İLK KEZ bitirene Zümrüt kaftan (varsa İznik çini), `sadrazam_earned_y2`;
+  ilk kaftanıysa giydirilir, başka kaftanı varsa seçimine dokunulmaz. Yıl Sonu'na satır + özet çipi (`_earnedNow`).
+- **Ö erken gece** (oteki.js): her saltanatın 1. yılında 20. karttan itibaren (`EARLY_AT` 19, `_earlyNow`) kısa gece: 2 kart
+  (hedef + yöntem), tek tuzak, 1. kademe, damgalı, 2. yılın 3.–16. kartında. `S.early`; tuzak/hist `night: 0`. `S.n` ve
+  `S.lastYear` DEĞİŞMEZ → 4. yıl gecesi aynen (2-B hafızası erken gecenin sonucunu hatırlar). Başlık "İLK FISILTI".
+- **Sürüm:** `tools/surum.sh` (§2). Footer v1.7.5, pbxproj 1.7.5 (build no. build alınırken artırılacak).
+- **Testler** `design-sources/oneriler-2026-11/testler/` (kalıcı; sunucu 8791, eski sürüm karşılaştırması için 8792):
+  `lib.js` (sessiz tarayıcı + otomatik oyuncu), `t_fuzz` (tam rastgele oyun), `t_sa` (özet uçtan uca), `t_feat` (hediye,
+  baklava, Market, toz, kayıt), `t_ot` (erken gece play|sleep), `t_go` (ölüm ekranı teklifi, Tam Sürüm, hareketi azalt),
+  `t_ys`, `t_geo` (yerleşim eski↔yeni). Rastgele oyun erken biterse betik "NOT: koşu geçersiz" der — yeniden koş.
 
 ## 3g. 4 Ekim 2026 (3. tur) sistemleri
 
