@@ -20,7 +20,7 @@ const FREE_GAMES_BEFORE_PAYWALL = 2;
 
 // ── Akçe & İkinci Şans ─────────────────────────────────────────────
 const SECOND_CHANCE_DAILY_AD_LIMIT = 5;
-const SECOND_CHANCE_AKCE_COST = 2;
+const SECOND_CHANCE_AKCE_COST = 3;
 // Hoşgeldin Kesesi (29 Eylül 2026): Tam Sürüm + 30 akçe, tek seferlik, ₺39,99.
 // NON-CONSUMABLE (geri yüklenebilir): Tam Sürüm'ü kalıcı açtığı için tüketilebilir
 // olamaz. Eski tüketilebilir akce30start (hiç yayına çıkmadı) artık kullanılmıyor.
@@ -191,24 +191,30 @@ function _dateKeyOffset(days) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function _readDailyGift() {
-  try { const o = JSON.parse(localStorage.getItem(DAILY_GIFT_KEY) || "{}"); return { last: o.last || "", streak: +o.streak || 0, amt: +o.amt || 0, dbl: o.dbl || "" }; }
-  catch (e) { return { last: "", streak: 0, amt: 0, dbl: "" }; }
+  try { const o = JSON.parse(localStorage.getItem(DAILY_GIFT_KEY) || "{}"); return { last: o.last || "", streak: +o.streak || 0, amt: +o.amt || 0, dbl: o.dbl || "", jokerAt: o.jokerAt || "" }; }
+  catch (e) { return { last: "", streak: 0, amt: 0, dbl: "", jokerAt: "" }; }
 }
+function _daysBetween(a, b) { try { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000); } catch (e) { return 999; } }
+// Divan Kedisi avantajı (13 Kasım 2026): tam olarak 1 gün kaçırıldıysa (son alım 2 gün önceyse) ve
+// ayda 1 kez kullanılmadıysa, seri "joker" günüyle bozulmadan devam eder.
+function _kediOn() { try { return _cosmOwned("kedi") && _cosmSel("kedi") === "on"; } catch (e) { return false; } }
 // { claimed: bugün alındı mı, day: bugünün seri günü (1-7), reward: bugünkü ödül,
 //   dbl: bugün reklamla ikiye katlanabilecek miktar (0 = katlanamaz / zaten katlandı) }
 // G-A (12 Kasım 2026): hediye REKLAMSIZ, tek dokunuşla alınır; reklam yalnız isteyene ikiye katlar.
 function getDailyGiftStatus() {
   const st = _readDailyGift(), today = _todayKey();
   if (st.last === today) return { claimed: true, day: Math.max(1, st.streak), reward: 0, dbl: (st.dbl !== today && st.amt > 0) ? st.amt : 0 };
-  const day = (st.last === _dateKeyOffset(-1)) ? (st.streak % DAILY_GIFT_DAYS) + 1 : 1;
-  return { claimed: false, day, reward: _dailyGiftReward(day), dbl: 0 };
+  const joker = _kediOn() && st.last === _dateKeyOffset(-2) && (!st.jokerAt || _daysBetween(st.jokerAt, today) >= 30);
+  const day = (st.last === _dateKeyOffset(-1) || joker) ? (st.streak % DAILY_GIFT_DAYS) + 1 : 1;
+  return { claimed: false, day, reward: _dailyGiftReward(day), dbl: 0, joker };
 }
 function _claimDailyGift() {
   const stt = getDailyGiftStatus();
   if (stt.claimed) return 0;
-  localStorage.setItem(DAILY_GIFT_KEY, JSON.stringify({ last: _todayKey(), streak: stt.day, amt: stt.reward, dbl: "" }));
+  const prev = _readDailyGift();
+  localStorage.setItem(DAILY_GIFT_KEY, JSON.stringify({ last: _todayKey(), streak: stt.day, amt: stt.reward, dbl: "", jokerAt: stt.joker ? _todayKey() : prev.jokerAt }));
   addAkce(stt.reward);
-  _an("daily_gift", { day: stt.day, akce: stt.reward });
+  _an("daily_gift", { day: stt.day, akce: stt.reward, joker: stt.joker ? 1 : 0 });
   try { if (window.Notif) Notif.reschedule(); } catch (e) {} // bugünün hediye hatırlatması düşsün
   return stt.reward;
 }
@@ -1304,7 +1310,7 @@ function _v8Load(o) {
 // en düşük güç 70'e çekilir (100 değil: güçlerin çoğu 100'de de öldürür). Bedel 2 akçe (E-C, 10 Ekim 2026) YA DA ödüllü reklam.
 // Akçe: tek adımda düşer + uygulanır. Reklam: ödül sinyalinde uygulanır (çift uygulanmaz); reklam sırasında
 // sayfa yeniden yüklenirse kayıttan dönüşte sadrazam_lutuf_pending ile kurtarılır (15 dk, aynı kart).
-const LUTUF_EVERY = 3, LUTUF_BELOW = 40, LUTUF_TO = 70, LUTUF_COST = 2, LUTUF_PENDING = "sadrazam_lutuf_pending";
+const LUTUF_EVERY = 3, LUTUF_BELOW = 40, LUTUF_TO = 70, LUTUF_COST = 3, LUTUF_PENDING = "sadrazam_lutuf_pending";
 const LUTUF_IMG = { saray: "saray", "yeniçeri": "ordu", ulema: "ulema", hazine: "hazine" };
 const LUTUF_TXT = {
   saray: ["Saray seni gözden çıkarmak üzere. Sultan, bir hil'at ve fermanla itibarını yeniden yükseltmeye razı.", "The palace is about to cast you aside. The Sultan is willing to restore your standing with a robe of honour and a decree."],
@@ -1413,7 +1419,7 @@ function _paidRecover(s) {
 // Şans kartında (yazı-tura, 2 akçe — E-C) ve sefer kararında (2 akçe) zaferi garanti eder. Yılda BİR kez
 // (ikisi ortak). Akçe, sonuç belirlenmeden hemen önce TEK seferde düşer; düştükten sonra başarısız
 // olabilecek hiçbir adım yoktur. Akçe yetmezse Market açılır, kapanınca aynı karara dönülür.
-const KADER_COST_CHANCE = 2, KADER_COST_WAR = 2; // E-C (10 Ekim 2026): şans 1 → 2
+const KADER_COST_CHANCE = 3, KADER_COST_WAR = 3; // E-C (10 Ekim 2026): şans 1 → 2
 let _kaderYear = 0; // Kader Mührü'nün kullanıldığı oyun yılı (kayıtta)
 function _kaderAvailable() { return AKCE_SYSTEM_ENABLED && _kaderYear !== year; }
 function _kaderPay(cost, kind) {
@@ -2638,11 +2644,11 @@ const ITEMS = {
   casus_maskesi:  { icon: "assets/icons/item-casus-maskesi.png",  name: "Casus Maskesi",  desc: "Bu kartı atla, sonraki kart gelsin",  effect: "skip_card",     color: "#2980b9" },
   dervis_muska:   { icon: "assets/icons/item-dervis-muska.png",   name: "Derviş Muskası", desc: "Bu kart Sultan sabrını etkilemez",    effect: "block_sabir",   color: "#8e44ad" },
   // Market eşyaları (4 Ekim 2026) — kendi fiyatları var (price); passive: kutuda bekler, gerektiğinde kendiliğinden çalışır
-  usturlap:       { icon: "assets/icons/item-usturlap.png",       name: "Müneccim Usturlabı", desc: "Sonraki 3 kartta seçeneklerin etkilerini gösterir", effect: "preview_3", color: "#c9a227", price: 3 },
-  kum_saati:      { icon: "assets/icons/item-kum-saati.png",      name: "Kum Saati",      desc: "Zamanlı kartta fitil iki kat yavaş yanar (kendiliğinden)", effect: "fuse_slow", color: "#b0572a", price: 2, passive: true },
-  mehter_kosu:    { icon: "assets/icons/item-mehter-kosu.png",    name: "Mehter Kösü",    desc: "Ordu 15'in altına düşerse bir kez +15 (kendiliğinden)", effect: "ordu_rescue", color: "#c0392b", price: 3, passive: true },
-  lale_sogani:    { icon: "assets/icons/item-lale-sogani.png",    name: "Lale Soğanı",    desc: "Lale Devri'nde Halkın Öfkesi −15; diğer dönemlerde Saray +6", effect: "lale", color: "#c0392b", price: 3 },
-  muhurlu_zarf:   { icon: "assets/icons/item-muhurlu-zarf.png",   name: "Mühürlü Zarf",   desc: "Bekleyen en yakın gecikmeli sonucu 8 kart erteler", effect: "delay_8", color: "#8a1d12", price: 2 },
+  usturlap:       { icon: "assets/icons/item-usturlap.png",       name: "Müneccim Usturlabı", desc: "Sonraki 3 kartta seçeneklerin etkilerini gösterir", effect: "preview_3", color: "#c9a227", price: 5 },
+  kum_saati:      { icon: "assets/icons/item-kum-saati.png",      name: "Kum Saati",      desc: "Zamanlı kartta fitil iki kat yavaş yanar (kendiliğinden)", effect: "fuse_slow", color: "#b0572a", price: 3, passive: true },
+  mehter_kosu:    { icon: "assets/icons/item-mehter-kosu.png",    name: "Mehter Kösü",    desc: "Ordu 15'in altına düşerse bir kez +15 (kendiliğinden)", effect: "ordu_rescue", color: "#c0392b", price: 5, passive: true },
+  lale_sogani:    { icon: "assets/icons/item-lale-sogani.png",    name: "Lale Soğanı",    desc: "Lale Devri'nde Halkın Öfkesi −15; diğer dönemlerde Saray +6", effect: "lale", color: "#c0392b", price: 5 },
+  muhurlu_zarf:   { icon: "assets/icons/item-muhurlu-zarf.png",   name: "Mühürlü Zarf",   desc: "Bekleyen en yakın gecikmeli sonucu 8 kart erteler", effect: "delay_8", color: "#8a1d12", price: 3 },
 };
 
 // Her item için oyuncu rehberi
@@ -3243,7 +3249,7 @@ function renderMarketCosmetics() {
       <input id="ms-txt" class="se-txt ms-txt" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" value="${txt}">
       <div class="ms-ok" aria-live="polite"></div></div>` : `<p class="ms-hint">${en ? "The plain seal carries no initials. Choose a design below to add yours." : "Sade mühüre harf basılmaz. Harflerini eklemek için aşağıdan bir tasarım seç."}</p>`;
   box.innerHTML = `<div class="mc-row mc-seal open"><div class="mc-prev">${_personalSealSVG()}</div>
-    <div class="mc-info"><div class="mc-name">${en ? "Personal Seal" : "Kişisel Mühür"}</div><div class="mc-desc">${en ? "Five designs. The plain one is already yours, free — the other four are sold separately, each with your initials. Pressed on your decrees, Divan decisions and Ledger pages." : "Beş tasarım. Sade olan zaten ücretsiz senin — diğer dördü ayrı ayrı satılır, hepsinde baş harflerin basılır. Fermanlarına, Divan kararlarına ve Defter sayfalarına basılır."}</div>${tiles}${editor}</div></div>`;
+    <div class="mc-info"><div class="mc-name">${en ? "Personal Seal" : "Kişisel Mühür"}</div><div class="mc-desc">${en ? "Five designs. The plain one is already yours, free — the other four are sold separately, each with your initials. Pressed on your decrees, Divan decisions and Ledger pages. Classic/Bronze/Stamp add +1 decree reroll a year; Jewelled Imperial adds +1 Inquiry a year." : "Beş tasarım. Sade olan zaten ücretsiz senin — diğer dördü ayrı ayrı satılır, hepsinde baş harflerin basılır. Fermanlarına, Divan kararlarına ve Defter sayfalarına basılır. Klasik/Bronz/Baskı yılda +1 ferman değiştirme hakkı, Mücevherli Saltanat yılda +1 Tahkik hakkı verir."}</div>${tiles}${editor}</div></div>`;
   box.querySelectorAll(".cf-tile").forEach(b => b.addEventListener("click", () => { if (window.playButtonTap) playButtonTap(); showCosmVariantPreview("muhur", b.dataset.k); }));
   const inp = box.querySelector("#ms-txt"), okEl = box.querySelector(".ms-ok");
   if (!inp) return;
@@ -4156,6 +4162,23 @@ function startGame() {
   // Hünkâr kaftanı avantajı (6 Kasım 2026): yalnız hünkâr kaftanı giyiliyorsa Sultan ilk günden daha olumlu
   // karşılar. Bilerek yalnız sultanSabir'e dokunuyor — saray/yeniçeri/ulema/hazine dengesine (denge.py) asla dokunulmaz.
   if (_kaftanKey() === "hunkar") sultanSabir = Math.min(100, sultanSabir + 3);
+  // Zümrüt/Lacivert kaftan avantajı (13 Kasım 2026): Hünkâr'ın Sultan sabrı bonusuyla aynı mantık,
+  // üç kaftan üç farklı güce denk düşsün diye — denge.py kart dengesini değil, yalnız başlangıç puanını etkiler.
+  if (_kaftanKey() === "zumrut") stats.saray = Math.min(100, (stats.saray ?? 50) + 5);
+  if (_kaftanKey() === "lacivert") stats.hazine = Math.min(100, (stats.hazine ?? 50) + 5);
+  // Padişah Tuğraları avantajı (13 Kasım 2026): o sultan sahnedeyken, takılı tuğrası o sultanın
+  // temasına uyan güce +5 verir. TUGRA_STAT_BONUS aşağıda tanımlı.
+  if (selectedSultan && _tugraSelK() === selectedSultan.id) {
+    const tb = TUGRA_STAT_BONUS[selectedSultan.id];
+    if (tb === "sabir") sultanSabir = Math.min(100, sultanSabir + 5);
+    else if (tb) stats[tb] = Math.min(100, (stats[tb] ?? 50) + 5);
+  }
+  // Çini Kart Çerçevesi avantajı (13 Kasım 2026): hangi desen olursa olsun, en düşük güce +5
+  // ("zayıf halkayı onarır") — beş desenin hepsi aynı etkiyi verir, seçim yalnız görsel.
+  if (_frameK()) {
+    const lowK = ["saray", "yeniçeri", "ulema", "hazine"].reduce((a, b) => (stats[a] ?? 50) <= (stats[b] ?? 50) ? a : b);
+    stats[lowK] = Math.min(100, (stats[lowK] ?? 50) + 5);
+  }
   _an("game_start", { sultan: selectedSultan?.id, diff: difficultyId, pasa: isPasaMode ? 1 : 0, nux: _nuxGame ? 1 : 0,
     n: (() => { try { return parseInt(localStorage.getItem('sadrazam_games_played') || '0', 10) + 1; } catch (e) { return 0; } })() });
 
@@ -5054,7 +5077,7 @@ function _katibAnalysis(sc) {
                  : { good: "Hayırlı görünüyor.", bad: "Tehlikeli görünüyor.", mixed: "Sonucu vereceğiniz karara bağlı." }[tone],
   };
 }
-const KATIB_COST = 2; // E-C (10 Ekim 2026): Kâtibin Notu / Müneccimbaşı 1 → 2 akçe; reklam aynen
+const KATIB_COST = 3; // E-C (10 Ekim 2026): Kâtibin Notu / Müneccimbaşı 1 → 2 akçe; reklam aynen
 function showKatibNotu(sc, opts) {
   opts = opts || {};
   if (document.getElementById("katib-overlay")) return;
@@ -6971,16 +6994,18 @@ function getEasterChoices(c) {
 }
 
 // ── Kritik An Teklifi (27 Eylül 2026) ─────────────────────────────────
-// Bir güç CRITICAL_THRESHOLD'un altına düşünce, yeni kart gelir gelmez alttan
+// Bir güç CRITICAL_THRESHOLD()'un altına düşünce, yeni kart gelir gelmez alttan
 // küçük bir panel: Şifa Otu (en düşük güç +20) — reklamla ya da CRITICAL_COST (2) akçeyle,
 // anında uygulanır. Kartı kapatmaz; K-A'dan beri kart kaydırılınca rozet olarak bekler (aşağıda).
 // Sınırlar: en az CRITICAL_COOLDOWN kartta bir, oyun başına CRITICAL_MAX_PER_GAME.
 // Çantada zaten Şifa Otu varsa teklif yok — o eşya parlatılır.
 // 3 Ekim 2026: eşik 15 → 20, oyun başına 2 → YILDA 2, ara 20 → 12 kart.
-const CRITICAL_THRESHOLD = 20;
+const CRITICAL_THRESHOLD_BASE = 20;
+// Sedef Kakma Barlar avantajı (13 Kasım 2026): eşik 20 → 23, ince bir güvenlik payı.
+function CRITICAL_THRESHOLD() { return CRITICAL_THRESHOLD_BASE + (_barOn() ? 3 : 0); }
 const CRITICAL_COOLDOWN = 12;
 const CRITICAL_MAX_PER_YEAR = 2;
-const CRITICAL_COST = 2; // E-C (10 Ekim 2026): 1 → 2 akçe; reklam seçeneği aynen
+const CRITICAL_COST = 3; // E-C (10 Ekim 2026): 1 → 2 akçe; reklam seçeneği aynen
 let _criticalYear = 0;
 let _criticalShownCount = 0;
 let _criticalLastAt = -999;
@@ -6997,7 +7022,7 @@ function _hideCriticalOffer() {
 // ("Şifa Otu hazır · Hazine %15 · AÇ"). Kalkış: kullanılınca ya da bütün güçler eşiğin üstüne çıkınca.
 // Rozet beklerken yeni teklif sayılmaz (_criticalShownCount yalnız ilk açılışta artar).
 function _criticalLow() {
-  return Object.entries(stats).filter(([k, v]) => v <= CRITICAL_THRESHOLD).sort((a, b) => a[1] - b[1])[0] || null;
+  return Object.entries(stats).filter(([k, v]) => v <= CRITICAL_THRESHOLD()).sort((a, b) => a[1] - b[1])[0] || null;
 }
 function _collapseCriticalOffer() {
   const el = document.getElementById("critical-offer");
@@ -7054,7 +7079,7 @@ function maybeShowCriticalOffer() {
   if (_criticalYear !== year) { _criticalYear = year; _criticalShownCount = 0; }
   if (_criticalShownCount >= CRITICAL_MAX_PER_YEAR) return;
   if (cardsPlayed - _criticalLastAt < CRITICAL_COOLDOWN) return;
-  const low = Object.entries(stats).filter(([k, v]) => v <= CRITICAL_THRESHOLD).sort((a, b) => a[1] - b[1])[0];
+  const low = Object.entries(stats).filter(([k, v]) => v <= CRITICAL_THRESHOLD()).sort((a, b) => a[1] - b[1])[0];
   if (!low) return;
   const has = playerItems.indexOf("sifa_otu");
   if (has >= 0) { // zaten var — kullanmayı hatırlat
@@ -7117,14 +7142,14 @@ function _coAkceLabel(bal, en) {
 }
 
 // ── Güce dokun: Hazineden Takviye (G-A, 10 Ekim 2026) ───────────────────
-// Bir güç ≤ CRITICAL_THRESHOLD iken o bara dokununca: +15, bedeli 3 akçe YA DA ödüllü reklam.
+// Bir güç ≤ CRITICAL_THRESHOLD() iken o bara dokununca: +15, bedeli 3 akçe YA DA ödüllü reklam.
 // Saltanat yılında BİR kez (_boostYear kayıtta, _v8Save). Kritik An (Şifa Otu +20) ayrı kalır.
 // Akçe: tek adımda düşer + hemen uygulanır. Reklam: yalnız native "ödül kazanıldı" sinyalinde
 // uygulanır (onEarned + onReward ikisi de aynı, tek seferlik success'i çağırır) — yarıda kapatılırsa ödül yok.
-const BOOST_COST = 3, BOOST_AMT = 15;
+const BOOST_COST = 5, BOOST_AMT = 15;
 var _boostYear = 0; // var: updateStatUI/_v8Save dosyada önce tanımlı
 const _BOOST_KEY = { saray: "saray", yeniceri: "yeniçeri", ulema: "ulema", hazine: "hazine" };
-function _boostOpen(k) { return !isGameOver && year > 0 && _boostYear !== year && (stats[k] ?? 50) <= CRITICAL_THRESHOLD; }
+function _boostOpen(k) { return !isGameOver && year > 0 && _boostYear !== year && (stats[k] ?? 50) <= CRITICAL_THRESHOLD(); }
 function _boostApply(k, via) {
   if (_boostYear === year || isGameOver) return false;
   _boostYear = year;
@@ -7141,7 +7166,7 @@ function showStatBoost(k) {
   if (document.querySelector(".info-panel-overlay.on")) return; // başka pencere açıkken üst üste binmesin
   const en = window.LANG === 'en', nm = _STAT_NAMES[k] ? _STAT_NAMES[k][en ? 1 : 0] : k;
   if (!_boostOpen(k)) {
-    if (_boostYear === year && (stats[k] ?? 50) <= CRITICAL_THRESHOLD) _notify(en ? "You have already called for reinforcement this year." : "Bu yıl takviye zaten istendi.", 2600, "info");
+    if (_boostYear === year && (stats[k] ?? 50) <= CRITICAL_THRESHOLD()) _notify(en ? "You have already called for reinforcement this year." : "Bu yıl takviye zaten istendi.", 2600, "info");
     return;
   }
   const ov = document.createElement("div"); ov.id = "boost-overlay"; ov.className = "info-panel-overlay";
@@ -7777,9 +7802,10 @@ function updateHealthUI() {
 function governanceHealthYearDelta() {
   const keys = ["saray", "yeniçeri", "ulema", "hazine"];
   const avgExtreme = keys.reduce((sum, k) => sum + Math.abs((stats[k] ?? 50) - 50), 0) / keys.length;
-  if (avgExtreme <= 12) return -1.6; // iyi yönetim
-  if (avgExtreme <= 25) return -7;   // ortalama yönetim
-  return -16;                        // kötü yönetim
+  let d = avgExtreme <= 12 ? -1.6 : avgExtreme <= 25 ? -7 : -16; // iyi / ortalama / kötü yönetim
+  // Kış Gecesi Divan avantajı (13 Kasım 2026): kışın (mevsim 0) yıl sonu sağlık düşüşü %15 yumuşar.
+  if (_odaSel() === "kis" && getCurrentSeason() === 0) d *= 0.85;
+  return d;
 }
 
 function changeHealth(delta) {
@@ -8049,7 +8075,9 @@ const FERMAN_INTROS = {
   ahmed3: ["Bahçe güzel, Sadrazam; ama çarşı da sakin kalsın. Bu yıl içinde:", "The garden is lovely, Grand Vizier; but let the bazaar stay calm too. Within this year:"],
 };
 let _ferman = null;        // { year, demands:[...], rerolls } (eski kayıtlarda rerolled: true/false)
-const FERMAN_REROLLS = 2;  // 8 Ekim 2026: yılda 2 değiştirme hakkı (eskiden 1), her biri 1 akçe
+const FERMAN_REROLLS_BASE = 2;  // 8 Ekim 2026: yılda 2 değiştirme hakkı (eskiden 1), her biri 1 akçe
+// Kişisel Mühür avantajı (13 Kasım 2026): Klasik/Bronz/Baskı takılıyken Ferman değiştirme hakkı +1/yıl.
+function FERMAN_REROLLS() { return FERMAN_REROLLS_BASE + (["klasik", "bronz", "baski"].includes(_muhurKey()) ? 1 : 0); }
 const _fermanRerollsUsed = (f) => f ? (typeof f.rerolls === "number" ? f.rerolls : (f.rerolled ? 1 : 0)) : 0;
 let _fermanStreak = 0;     // üst üste başarısızlık
 let _fermanQueue = [];     // gösterilecek pencereler
@@ -8147,7 +8175,7 @@ function _fermanCloseYear() {
 }
 // F2-D (8 Ekim 2026): Af arzuhali — ferman tutmadığında sabır kaybının yarısı geri gelir. 2 akçe,
 // saltanat başına bir kez. Akçe yetmezse pencere gizlenip Market açılır, kapanınca geri gelir.
-const FERMAN_AF_COST = 2;
+const FERMAN_AF_COST = 3;
 function _fermanAfAvailable(fr) { return AKCE_SYSTEM_ENABLED && !!fr && !fr.ok && (fr.pen || 0) > 0 && !_fermanAfUsed && !isGameOver; }
 function _fermanAfHTML(fr, en) {
   if (!_fermanAfAvailable(fr)) return "";
@@ -8248,7 +8276,7 @@ function _showFermanOverlay(item, done) {
       ${_fermanAfHTML(item, en)}
       <button class="fm-btn" type="button">${en ? "CONTINUE" : "DEVAM"}</button>`;
   } else {
-    const rrLeft = FERMAN_REROLLS - _fermanRerollsUsed(f);
+    const rrLeft = FERMAN_REROLLS() - _fermanRerollsUsed(f);
     const canReroll = item.kind === "new" && rrLeft > 0 && !f.noRr;
     const _tg = _tugraFor(selectedSultan && selectedSultan.id); // K2: gerçek tuğra, 6 Kasım'dan beri herkeste ücretsiz
     body = `${_tg ? `<span class="fm-tugra fm-tugra-img" style="-webkit-mask-image:url('${_tg}');mask-image:url('${_tg}')" aria-hidden="true"></span>` : _TUGRA_SVG}<div class="fm-from">${fromTxt}</div>
@@ -8257,7 +8285,7 @@ function _showFermanOverlay(item, done) {
       <div class="fm-stakes"><div class="ok">${en ? "If fulfilled" : "Yerine gelirse"}<b>${en ? "Patience +12 · 1 seal" : "Sabır +12 · 1 mühür"}</b></div><div class="no">${en ? "If not" : "Gelmezse"}<b>${(() => { const pn = _fermanStreak >= 2 ? 25 : 12, gz = _fermanStreak === 1; return en ? `Patience −${pn}${gz ? " · Sultan's wrath" : ""}` : `Sabır −${pn}${gz ? " · Sultan'ın gazabı" : ""}`; })()}</b></div></div>
       ${item.kind === "view" ? `<div class="fm-prog">${f.demands.map(d => _fermanProgress(d, en)).join(" · ")}</div>` : ""}
       <button class="fm-btn" type="button">${item.kind === "view" ? (en ? "CLOSE" : "KAPAT") : (en ? "AS YOU COMMAND" : "BAŞ ÜSTÜNE")}</button>
-      ${canReroll ? `<button class="fm-reroll" type="button">${en ? "Ask for another decree" : "Başka ferman iste"} <span class="fm-rr-cost">(1 ${AKCE_COIN_SVG} ${en ? "akce" : "akçe"})</span></button><div class="fm-rr-left">${en ? `${rrLeft} of ${FERMAN_REROLLS} changes left this year · your akce balance: ${getAkceBalance()}` : `Bu yıl ${FERMAN_REROLLS} hakkın ${rrLeft} tanesi kaldı · akçen: ${getAkceBalance()}`}</div><div class="fm-status"></div>` : ""}`;
+      ${canReroll ? `<button class="fm-reroll" type="button">${en ? "Ask for another decree" : "Başka ferman iste"} <span class="fm-rr-cost">(1 ${AKCE_COIN_SVG} ${en ? "akce" : "akçe"})</span></button><div class="fm-rr-left">${en ? `${rrLeft} of ${FERMAN_REROLLS()} changes left this year · your akce balance: ${getAkceBalance()}` : `Bu yıl ${FERMAN_REROLLS()} hakkın ${rrLeft} tanesi kaldı · akçen: ${getAkceBalance()}`}</div><div class="fm-status"></div>` : ""}`;
   }
   ov.innerHTML = `<div class="fm-scroll ${item.kind}"><div class="fm-rod"></div><div class="fm-paper">${body}</div><div class="fm-rod"></div></div>`;
   document.body.appendChild(ov);
@@ -8626,6 +8654,8 @@ function _defterRecordReign() {
   // Hattat Kalemi avantajı (6 Kasım 2026): altın varak takılıyken her saltanat sonunda +1 ekstra mühür
   let inkSeal = 0;
   if (_vakKey() === "altin") { d.seals++; inkSeal = 1; }
+  // Lacivert Tezhip avantajı (13 Kasım 2026): takılıyken her saltanat sonunda +1 akçe.
+  if (_vakKey() === "lacivert") { addAkce(1); updateAkceUI(); }
   d.pages.unshift({ s: selectedSultan?.id || "kanuni", y: year, h0: (selectedSultan && SULTAN_HICRI_START[selectedSultan.id]) || hicriYear, h1: hicriYear,
     f: _fermanDoneThisGame, ft: _fermanTotalThisGame, c: cause, ev: top ? [top.n, top.ne, top.t, top.te] : null, sl: _fermanDoneThisGame + deathSeal + inkSeal,
     tr: (_dipState && _dipState.treaties.slice()) || [] });
@@ -9047,9 +9077,11 @@ let _eraState = { m: 0, crisisAt: -999 };
 function _eraDef() { return (selectedSultan && ERA_DEFS[selectedSultan.id]) || null; }
 function _eraReset(saved) {
   const def = _eraDef();
+  // Lale Bahçesi avantajı (13 Kasım 2026): III. Ahmed'de Halkın Öfkesi göstergesi 5 puan daha düşük başlar.
+  const laleBonus = (def && selectedSultan && selectedSultan.id === "ahmed3" && _odaSel() === "lale") ? 5 : 0;
   _eraState = (saved && typeof saved === "object")
     ? { m: Math.max(0, Math.min(100, +saved.m || 0)), crisisAt: typeof saved.crisisAt === "number" ? saved.crisisAt : -999, yc: saved.yc }
-    : { m: def && def.meter ? def.start : 0, crisisAt: -999 };
+    : { m: def && def.meter ? Math.max(0, def.start - laleBonus) : 0, crisisAt: -999 };
   _renderEraChip();
 }
 function _eraSabirMul() { return selectedSultan && selectedSultan.id === "murad4" ? 2 : 1; }
@@ -9246,6 +9278,8 @@ let _dipState = null;
 function _dipFresh() {
   const rel = {}; Object.keys(DIP_STATES).forEach(k => rel[k] = 0);
   Object.assign(rel, (selectedSultan && DIP_ERA_START[selectedSultan.id]) || {});
+  // Boğaz Köşkü avantajı (13 Kasım 2026): tüm devletlerle itibar +1 başlangıcı.
+  if (_odaSel() === "bogaz") Object.keys(rel).forEach(k => rel[k] += 1);
   return { rel, sent: {}, lastLetterYear: 0, lastSummitYear: -99, treaties: [] };
 }
 function _dipReset(saved) {
@@ -9388,59 +9422,60 @@ const COSM_KEY = "sadrazam_cosmetics";
 // 8 Ekim 2026: çini çerçeveler tek tek satılır (kullanıcının 5 gerçek çini görseli, assets/frames).
 // Eski kayıt {cini:true} = ilk üç desen (İznik/Kütahya/Lale) satın alınmış sayılır; yeniler ciniOwn listesinde.
 const CINI_FRAMES = [
-  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 4 },
-  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 4 },
-  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 4 },
-  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 4 },
-  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 4 },
+  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 6 },
+  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 6 },
+  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 6 },
+  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 6 },
+  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 6 },
 ];
 const CINI_LEGACY = ["iznik", "kutahya", "lale"];
 // F-A (10 Ekim 2026): Divan Odası — kartın arkasındaki salon (Yaşayan Divan'ın üç ışığı aynen kalır).
 // Kullanıcının 4 görseli; assets/oda/oda-X.jpg = bulanık+karartılmış arka plan, oda-X-on.jpg = net önizleme.
+// 13 Kasım 2026: fiyatlar ×1.5, buçuklu kalanlar üst tam sayıya yuvarlandı (kullanıcı kararı).
 const ODA_ROOMS = [
-  { k: "arz",   tr: "Arz Odası",        en: "Audience Chamber", price: 8 },
-  { k: "lale",  tr: "Lale Bahçesi",     en: "Tulip Garden",     price: 10 },
-  { k: "bogaz", tr: "Boğaz Köşkü",      en: "Bosphorus Yalı",   price: 10 },
-  { k: "kis",   tr: "Kış Gecesi Divan", en: "Winter Divan",     price: 12 },
+  { k: "arz",   tr: "Arz Odası",        en: "Audience Chamber", price: 12 },
+  { k: "lale",  tr: "Lale Bahçesi",     en: "Tulip Garden",     price: 15 },
+  { k: "bogaz", tr: "Boğaz Köşkü",      en: "Bosphorus Yalı",   price: 15 },
+  { k: "kis",   tr: "Kış Gecesi Divan", en: "Winter Divan",     price: 18 },
 ];
 const COSMETICS = {
   oda:    { price: 8, icon: "assets/oda/oda-arz-on.jpg", tr: "Divan Odası", en: "Divan Chamber",
-            dtr: "Kartlarının arkasındaki salon değişir. Dört oda, her biri ayrı; dokun, önizle.", den: "Change the hall behind your cards. Four chambers, each sold separately; tap to preview.",
+            dtr: "Kartlarının arkasındaki salon değişir. Dört oda, her biri ayrı; dokun, önizle. Her odanın kendi avantajı var: Arz Odası'nda Arz kabul şansı +5, Lale Bahçesi'nde Lale Devri daha sakin başlar, Boğaz Köşkü'nde dış itibar +1, Kış Divanı'nda kışın sağlık düşüşü yumuşar.", den: "Change the hall behind your cards. Four chambers, each sold separately; tap to preview. Each has its own perk: Audience Chamber +5% petition approval, Tulip Garden a calmer Tulip Era, Bosphorus Yalı +1 starting foreign standing, Winter Divan a softer winter health drain.",
             opts: ODA_ROOMS.map(r => [r.k, r.tr, r.en]) },
   cini:   { price: 3, icon: "assets/icons/item-cini-cerceve.png", tr: "Çini Kart Çerçevesi", en: "Tile Card Frame",
-            dtr: "Kartlarının kenarı gerçek çini deseniyle döşenir. Beş desen, her biri ayrı; dokun, önizle.", den: "Your cards are framed in real tile patterns. Five patterns, each sold separately; tap to preview.",
+            dtr: "Kartlarının kenarı gerçek çini deseniyle döşenir. Beş desen, her biri ayrı; dokun, önizle. Hangisini taksan, her saltanat başında en zayıf gücüne +5 verir.", den: "Your cards are framed in real tile patterns. Five patterns, each sold separately; tap to preview. Whichever you wear, your weakest power starts +5 higher each reign.",
             opts: CINI_FRAMES.map(f => [f.k, f.tr, f.en]) },
   // 6 Kasım 2026: kaftan/kalem/tuğra artık tek fiyatla hepsi açılan paket değil — her renk/mürekkep/
   // tuğra AYRI satılıyor (opts: [key, tr, en, akçe]). Her birinin "sade/varsayılan" seçeneği (sırayla
   // basit/sade/auto) her zaman ücretsiz ve opts dışında tutulur — bkz. _kaftanOwnedK/_kalemOwnedK/_tugraOwnedK.
   kaftan: { icon: "assets/icons/item-kaftan-zumrut.png", tr: "Sadrazam Kaftanı", en: "Grand Vizier's Kaftan",
-            dtr: "Üç gerçek kaftan, her biri ayrı satılır. Hünkâr kaftanı her saltanata +3 Sultan sabrıyla başlatır. Sade kaftan zaten ücretsiz senin.", den: "Three real kaftans, each sold separately. The Imperial kaftan starts every reign with +3 Sultan's patience. The plain kaftan is already yours for free.",
-            opts: [["zumrut", "Zümrüt", "Emerald", 3], ["lacivert", "Lacivert", "Navy", 3], ["hunkar", "Hünkâr", "Imperial", 5]] },
+            dtr: "Üç gerçek kaftan, her biri ayrı satılır. Zümrüt +5 Saray, Lacivert +5 Hazine, Hünkâr +3 Sultan sabrıyla başlatır. Sade kaftan zaten ücretsiz senin.", den: "Three real kaftans, each sold separately. Emerald starts +5 Palace, Navy +5 Treasury, Imperial +3 Sultan's patience. The plain kaftan is already yours for free.",
+            opts: [["zumrut", "Zümrüt", "Emerald", 5], ["lacivert", "Lacivert", "Navy", 5], ["hunkar", "Hünkâr", "Imperial", 8]] },
   kalem:  { icon: "assets/icons/item-kalem-sade.png", tr: "Hattat Kalemi", en: "Calligrapher's Pen",
-            dtr: "Üç mürekkep, her biri ayrı satılır. Altın varak her saltanat sonunda Defter'e +1 ekstra mühür kazandırır. Sade hokka zaten ücretsiz senin.", den: "Three inks, each sold separately. Gilded gold adds +1 extra seal to the Ledger at the end of every reign. The plain inkwell is already yours for free.",
-            opts: [["gumus", "Gümüş Mürekkep", "Silver Ink", 3], ["altin", "Altın Varak", "Gilded Gold", 3], ["lacivert", "Lacivert Tezhip", "Indigo Illumination", 3]] },
+            dtr: "Üç mürekkep, her biri ayrı satılır. Gümüş Vakayiname'ye +1 satır, Altın Varak her saltanat sonunda Defter'e +1 mühür, Lacivert Tezhip +1 akçe kazandırır. Sade hokka zaten ücretsiz senin.", den: "Three inks, each sold separately. Silver adds +1 Chronicle line, Gilded Gold +1 Ledger seal, Indigo Illumination +1 akce — each at reign's end. The plain inkwell is already yours for free.",
+            opts: [["gumus", "Gümüş Mürekkep", "Silver Ink", 5], ["altin", "Altın Varak", "Gilded Gold", 5], ["lacivert", "Lacivert Tezhip", "Indigo Illumination", 5]] },
   // K2 (8 Ekim 2026): gerçek padişah tuğraları (Wikimedia Commons, kamu malı) — fermanın başında o anki
   // sultanın tuğrası ARTIK HERKESTE ücretsiz; kart arkasının madalyonundaki 5 isimli tuğra ayrı ayrı satılır.
   tugra:  { icon: "assets/tugra/tugra-kanuni.png", tr: "Padişah Tuğraları", en: "Imperial Tughras",
-            dtr: "Fermanlarına o anki sultanın gerçek tuğrası zaten ücretsiz çekilir. Kart arkasında parlayacak 5 tuğra, her biri ayrı satılır.", den: "The reigning Sultan's real tughra already appears on your decrees for free. The 5 tughras that shine on your card backs are each sold separately.",
-            opts: [["yavuz", "Yavuz", "Selim I", 3], ["kanuni", "Kanunî", "Suleiman", 3], ["murad3", "III. Murad", "Murad III", 3], ["murad4", "IV. Murad", "Murad IV", 3], ["ahmed3", "III. Ahmed", "Ahmed III", 3]] },
+            dtr: "Fermanlarına o anki sultanın gerçek tuğrası zaten ücretsiz çekilir. Kart arkasında parlayacak 5 tuğra, her biri ayrı satılır — o sultan tahttayken ilgili güce +5 verir (Yavuz: Ordu, Kanunî: Ulema, III. Murad: Saray, IV. Murad: Sultan sabrı, III. Ahmed: Hazine).", den: "The reigning Sultan's real tughra already appears on your decrees for free. The 5 tughras that shine on your card backs are each sold separately — while that sultan reigns, it grants +5 to its stat (Selim I: Army, Suleiman: Ulema, Murad III: Palace, Murad IV: Sultan's patience, Ahmed III: Treasury).",
+            opts: [["yavuz", "Yavuz", "Selim I", 5], ["kanuni", "Kanunî", "Suleiman", 5], ["murad3", "III. Murad", "Murad III", 5], ["murad4", "IV. Murad", "Murad IV", 5], ["ahmed3", "III. Ahmed", "Ahmed III", 5]] },
   // K7 (8 Ekim 2026): Divan kedisi — ara sıra ekranın altından yürüyerek geçer (dokunmayı engellemez)
-  kedi:   { price: 4, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
-            dtr: "Topkapı'nın tekir kedisi ara sıra Divan'dan ve ana menüden geçer. Kartlarına dokunmaz.", den: "Topkapı's tabby cat strolls through the Divan and the main menu now and then. It never touches your cards.",
+  kedi:   { price: 6, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
+            dtr: "Topkapı'nın tekir kedisi ara sıra Divan'dan ve ana menüden geçer. Günlük hediyeni bir gün kaçırsan bile (ayda bir) serini bozmaz — kedi uğur getirir.", den: "Topkapı's tabby cat strolls through the Divan and the main menu now and then. If you miss one daily gift (once a month), your streak holds — the cat brings luck.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // K1-B (12 Kasım 2026): güç barı takımı — dört bar sedef kakma olur; yalnız görüntü (kriz/uyarı renkleri aynen)
-  bar:    { price: 5, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
-            dtr: "Dört güç barın ceviz yuvada sedef kakma olur. Her kartta ekranda; oynanışı değiştirmez.", den: "Your four power bars become mother-of-pearl inlaid in walnut. On screen with every card; no effect on play.",
+  bar:    { price: 8, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
+            dtr: "Dört güç barın ceviz yuvada sedef kakma olur. Kritik An eşiğin 20'den 23'e yükselir — biraz daha erken uyarır.", den: "Your four power bars become mother-of-pearl inlaid in walnut. Your Critical Moment threshold rises from 20 to 23 — a little more warning.",
             opts: [["on", "Takılı", "On"], ["off", "Sade", "Plain"]] },
   // K2-C (12 Kasım 2026): karar tozu — kart kaydırılırken ardında altın tozu bırakır
-  toz:    { price: 4, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
-            dtr: "Her kararında kartın ardında altın tozu savrulur. Yalnız görüntü; oynanışı değiştirmez.", den: "Every decision leaves a trail of gold dust behind the card. Purely visual; no effect on play.",
+  toz:    { price: 6, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
+            dtr: "Her kararında kartın ardında altın tozu savrulur. Küçük bir ihtimalle bu toz bir akçeye dönüşür.", den: "Every decision leaves a trail of gold dust behind the card. Now and then that dust turns into an akce.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // 6 Kasım 2026: Market'te KENDİ satırında çizilir (renderMarketCosmetics) — burada yalnız
   // showCosmVariantPreview'ün opts/fiyat okuyabilmesi için tanımlı; renderCosmeticRows'ta atlanır.
   muhur:  { icon: "assets/icons/item-muhur-klasik.png", tr: "Kişisel Mühür", en: "Personal Seal",
             dtr: "", den: "",
-            opts: [["klasik", "Klasik", "Classic", 4], ["bronz", "Bronz Madalyon", "Bronze Medallion", 4], ["baski", "Mühür Baskısı", "Ink Stamp", 4], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 6]] },
+            opts: [["klasik", "Klasik", "Classic", 6], ["bronz", "Bronz Madalyon", "Bronze Medallion", 6], ["baski", "Mühür Baskısı", "Ink Stamp", 6], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 9]] },
 };
 function _cosmGet() { try { const o = JSON.parse(localStorage.getItem(COSM_KEY) || "{}"); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; } }
 function _cosmSet(o) { try { localStorage.setItem(COSM_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -9450,6 +9485,8 @@ function _cosmSet(o) { try { localStorage.setItem(COSM_KEY, JSON.stringify(o)); 
 // (auto/basit/sade) HERKESTE ücretsiz, opts dizisinin dışında, hiç satın alma gerektirmez.
 // Eski tek seferlik satın almalar (o.kaftan/o.kalem/o.tugra === true) geriye dönük hepsini açık sayar.
 const TUGRA_SULTANS = ["yavuz", "kanuni", "murad3", "murad4", "ahmed3"];
+// Tuğra avantajı (13 Kasım 2026): o sultan sahnedeyken +5 verdiği güç, sultanın temasına göre.
+const TUGRA_STAT_BONUS = { yavuz: "yeniçeri", kanuni: "ulema", murad3: "saray", murad4: "sabir", ahmed3: "hazine" };
 function _tugraFor(sid) { return TUGRA_SULTANS.includes(sid) ? `assets/tugra/tugra-${sid}.png` : null; }
 function _tugraOwnedK(k) { const o = _cosmGet(); if (o.tugra === true) return true; return Array.isArray(o.tugraOwn) && o.tugraOwn.includes(k); }
 function _tugraAny() { return TUGRA_SULTANS.some(_tugraOwnedK); }
@@ -9543,6 +9580,17 @@ function _applyCosmetics() {
     if (kb && kb.getAttribute("src") !== want) kb.setAttribute("src", want);
   } catch (e) {}
 }
+// 1-A+B (13 Kasım 2026): kaftan rozetine dokununca Market'teki kaftan önizlemesiyle AYNI pencere açılır
+// (showCosmVariantPreview zaten var — görsel, ad, avantaj metni, SATIN AL/GİY hepsi oradan gelir).
+// Başka bir pencere açıkken (ör. ferman, yıl sonu) tetiklenmez — _fusePaused() aynı listeyi kontrol eder.
+function _kfBadgeTap() {
+  if (typeof isGameOver !== "undefined" && isGameOver) return;
+  if (_fusePaused()) return;
+  const btn = document.getElementById("kf-badge");
+  if (btn) { btn.classList.add("kf-tap"); setTimeout(() => btn.classList.remove("kf-tap"), 140); }
+  if (window.playButtonTap) playButtonTap();
+  showCosmVariantPreview("kaftan", _kaftanKey());
+}
 // ── "Divan'da Kalmak" kozmetikleri (12 Kasım 2026 · K1-B K2-C K3-A + E emanet + kazanılan kozmetik) ──
 // Hepsi YALNIZ GÖRÜNTÜ: kurala, sayıya, kart boyutuna dokunmaz. Takılı olan = sahip olunan seçim ya da
 // o saltanatın emaneti (_emanet). Kaftan köşesi (#kf-badge) herkeste vardır; sade kaftan da orada durur.
@@ -9588,7 +9636,7 @@ function _dustFly(dir) {
 // boyunca ödünç verilir (çini çerçeve / sedef barlar / altın toz). Saltanat bitince geri alınır; özet
 // ekranında EMANET_PRICE akçeye kalıcı alınabilir. Yalnız o türden HİÇBİR şeyi olmayana verilir (seçimini
 // ezmesin). Kayıtta v8.em; art arda iki saltanatta aynı emanet gelmez (sadrazam_emanet_last).
-const EMANET_PRICE = 3, EMANET_LAST_KEY = "sadrazam_emanet_last";
+const EMANET_PRICE = 5, EMANET_LAST_KEY = "sadrazam_emanet_last";
 var _emanet = null;    // { t: "cini"|"bar"|"toz", k?: desen, said: 0|1 }
 var _earnedNow = null; // bu saltanatta kazanılan kozmetik (özet ekranı çipi)
 function _emanetIs(t, k) { return !!(_emanet && _emanet.t === t && (k == null || _emanet.k === k)); }
@@ -10257,7 +10305,7 @@ function showItemInfoPopup(itemId) {
 }
 
 // ── Eşya Dükkanı — nadir kartlarla kazanılan eşyaları akçeyle doğrudan satın al ──
-const ITEM_AKCE_COST = 2; // E-C (10 Ekim 2026): 1 → 2 akçe (kendi fiyatı olan Market eşyaları değişmez)
+const ITEM_AKCE_COST = 3; // E-C (10 Ekim 2026): 1 → 2 akçe (kendi fiyatı olan Market eşyaları değişmez)
 // Bilinçli olarak dükkanda satılmayan eşyalar — bu ikisi sadece nadir kartlarla
 // kazanılabilir kalsın diye (altın_muhur = hazine cezası bloğu, sultan_ferman =
 // saray cezası bloğu), akçeyle garantiye bağlanamaz.
@@ -11166,7 +11214,8 @@ function _cagToast(html, ms) { _notify(html, ms || 3200, "cag"); }
 const TAHKIK_PER_YEAR = 3;
 let _tahkikLeft = TAHKIK_PER_YEAR, _tahkikCard = null, _tahkikTexts = null;
 function _tahkikYearStart() {
-  _tahkikLeft = TAHKIK_PER_YEAR + ((typeof relLevel === "function" && relLevel("14-casuslar_basi") >= 2) ? 1 : 0);
+  // Mücevherli Saltanat mührü avantajı (13 Kasım 2026): takılıyken Tahkik hakkı +1/yıl.
+  _tahkikLeft = TAHKIK_PER_YEAR + ((typeof relLevel === "function" && relLevel("14-casuslar_basi") >= 2) ? 1 : 0) + (_muhurKey() === "mucevher" ? 1 : 0);
 }
 // Hak bitince yılda BİR kez ödüllü reklamla +1 Tahkik (6 Ekim 2026). Akçeyle satılan bir
 // şeyin yerine geçmez; sabır bedeli aynen düşer. Onay penceresi item-confirm-popup'ı
@@ -11219,7 +11268,7 @@ function _escHtml(t) { return String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;"
 // ── A2 (8 Ekim 2026): kriz kartında "Hazineden yatıştır" — 2 akçe (E-C), yılda 2 kez ──────────────
 // Kriz kartının altında küçük bir şerit. Ödenirse bu kartta hangi taraf seçilirse seçilsin EKSİ etkiler
 // yarıya iner (artılar aynı). Akçe tek adımda düşer; kart kimliği kayda yazılır (kayıttan dönülürse korunur).
-const SOOTHE_COST = 2, SOOTHE_PER_YEAR = 2; // E-C (10 Ekim 2026): 1 → 2
+const SOOTHE_COST = 3, SOOTHE_PER_YEAR = 2; // E-C (10 Ekim 2026): 1 → 2
 function _sootheLeft() { return SOOTHE_PER_YEAR - (_sootheYear === year ? _sootheN : 0); }
 function _sootheAdjust(c, fx) {
   if (!c || !_sootheCardId || c.id !== _sootheCardId) return fx;
@@ -11316,7 +11365,11 @@ function setupTahkikBtn(c, leftTxt, rightTxt) {
 // sonra sonuç gelir: tavsiyen o anki dengeye göre daha iyiyse "haklı çıktın" (sabır +8,
 // Saray +3), değilse "Sultan haklıydı" (sabır +3).
 let _arzPending = [];
-function _arzChance() { return sultanSabir >= 60 ? 0.85 : sultanSabir >= 30 ? 0.65 : 0.45; }
+// Arz Odası avantajı (13 Kasım 2026): Arz kabul şansı +5 puan (üst sınır %90).
+function _arzChance() {
+  const base = sultanSabir >= 60 ? 0.85 : sultanSabir >= 30 ? 0.65 : 0.45;
+  return _odaSel() === "arz" ? Math.min(0.90, base + 0.05) : base;
+}
 function _arzEligible(c) { return !!c && !_nuxLock("arz") && c.arz === true && !c.type && !c._mem && !c._timeout && !c._noCurse; }
 function _hideArzChip() { const ch = document.getElementById("arz-chip"); if (ch) ch.classList.add("hidden"); }
 function setupArzChip(c) {
@@ -11765,6 +11818,12 @@ function decide(dir) {
   }
   _setLastDecision(currentCard, dir);
   try { if (window.OtekiOda) OtekiOda.onDecide(currentCard, dir); } catch (e) {} // Öteki Oda: tuzak bozuldu mu
+
+  // Altın Toz avantajı (13 Kasım 2026): normal karar kartlarında küçük ihtimalle (%4.5) +1 akçe.
+  if (_tozOn() && !currentCard.type && currentCard.left_effects && Math.random() < 0.045) {
+    addAkce(1); updateAkceUI();
+    try { _notify(window.LANG === 'en' ? "Gold dust settles into a coin · +1 akce" : "Altın toz bir akçeye dönüştü · +1 akçe", 2200, "info"); } catch (e) {}
+  }
 
   // Padişah bizzat ziyaret — sağ = kabul, sol = ölüm
   if (currentCard.type === "padisah_ziyaret") {
@@ -13252,7 +13311,9 @@ function getEpilogText() {
 // önem puanı); ölüm ekranında en önemli 7'si kronolojik sırayla bir Osmanlı
 // tarih kitabı sayfası olarak yazılır. Puan: birleşik olay 5, kriz ve geri
 // dönen sonuç 4, sonuç doğuran karar ve olay 3, iz bırakan karar 1.
-const CHRONICLE_MAX = 60, CHRONICLE_SHOW = 7;
+const CHRONICLE_MAX = 60, CHRONICLE_SHOW_BASE = 7;
+// Gümüş Mürekkep avantajı (13 Kasım 2026): takılıyken Vakayiname'de +1 ekstra satır (7 → 8).
+function CHRONICLE_SHOW() { return CHRONICLE_SHOW_BASE + (_vakKey() === "gumus" ? 1 : 0); }
 function _recordChronicle(c, dir, newFlags) {
   if (!c || !dir || c.type === "easter" || c.type === "padisah_ziyaret" || c._mem) return;
   const srcMap = _getConsequenceSources();
@@ -13282,7 +13343,7 @@ function _chronicleHTML() {
   const all = chronicle.map((e, i) => ({ e, i }));
   let pick = [];
   for (const sc of [...new Set(all.map(x => x.e.sc))].sort((a, b) => b - a)) {
-    const tier = all.filter(x => x.e.sc === sc), room = CHRONICLE_SHOW - pick.length;
+    const tier = all.filter(x => x.e.sc === sc), room = CHRONICLE_SHOW() - pick.length;
     if (room <= 0) break;
     if (tier.length <= room) { pick = pick.concat(tier); continue; }
     for (let j = 0; j < room; j++) pick.push(tier[room === 1 ? 0 : Math.round(j * (tier.length - 1) / (room - 1))]);
