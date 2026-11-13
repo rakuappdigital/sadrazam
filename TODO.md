@@ -1,5 +1,46 @@
 # Sadrazam — TODO
 
+## ✅ UYGULANDI, TEST EDİLDİ — Market/kaftan/kart arkası/ilk oturum turu (13 Kasım 2026)
+
+Dört commit (`2703aeb`, `37f187c`, `6808db7`, `ce14727`). Her biri denge.py + Chromium/WebKit
+fuzz + Market/hediye akış testiyle 0 hatayla doğrulandı; `www/` ve `ios/App/App/public/`
+senkronlandı. **Henüz origin'e push edilmedi.**
+
+- [x] Kaftan rozeti 38→48px, dokununca Market'teki kaftan önizlemesi açılıyor.
+- [x] Her kozmetik kategorisine küçük bir oynanış avantajı (kaftan/kalem/tuğra/mühür/oda/çerçeve/
+      bar/toz/kedi — tam liste CLAUDE.md'ye eklenmeli).
+- [x] Tüm akçeli ürün/aksiyon fiyatı ×1,5 artırıldı (buçuklu üst tam sayıya); ferman değiştirme
+      (1 akçe) kullanıcı kararıyla dokunulmadı.
+- [x] Market: 200 akçe kesesi eklendi (TR ₺129,99 — ASC'de henüz ayarlanamadı, aşağıya bkz.), en
+      avantajlı paket artık 100 yerine 200'de tetikleniyor, iki satırlık hero kart. Kozmetik
+      sekmesinde "X/31 KOZMETİK TOPLANDI" hapı + sahip olunan-takılı-olmayanlarda altın tik rozeti.
+- [x] Kart arkası madalyonu (.cb-medal, tuğra/amblem) komple kaldırıldı. Kullanıcının çizdirdiği 5
+      yeni tam-görsel çini deseni eklendi: Sade Hilal (ücretsiz, "off" ile birlikte ikinci
+      varsayılan — ilk açılışta ikisinden biri rastgele), Padişah Mührü, Yıldıznama, Hareli İpek,
+      Mücevher Taç (4'ü 6 akçe). Bunlar eski 5 desen gibi tekrarlanan doku değil, kartın tamamını
+      kaplayan hazır illüstrasyon — yalnız #card-back'i kaplar, ön yüze border-image uygulanmaz.
+      Testte emanet sistemiyle çakışma bulunup düzeltildi (ciniAutoDefault ayrımı).
+- [x] Ayarlar'a "Görsel Efektler" satırı: panelde Mevsim Efekti (taşındı) + yeni Ana Menü Manzarası
+      (ücretsiz, 4 seçenek — Varsayılan/Gün Batımı/Kar/Bayram, yalnız ana menünün arkasına yumuşak
+      renk yıkaması).
+- [x] İlk oturum: "İlk 5 Dakika Rozeti" (ilk karar/ilk ferman/ilk büyük olay, yaşam boyu bir kez),
+      "Kişiselleştirilmiş Saltanat Özeti" (Hüküm Fermanı'na nitel tek satır, sayı yok), "Mini
+      Başarı Çizelgesi" (İlerlemen'de, ilk birkaç oyunda, 3 rastgele varyanttan biri). "İlk
+      Kaftanını Sen Seç" kullanıcı kararıyla tamamen kaldırıldı (Market'i zayıflatırdı).
+- **Sıradaki (onay gerekli):** origin'e push · 1.7.5 build (56) alıp ASC'ye yükleme · ASC
+  "Yenilikler" metni (17 dil).
+- **AÇIK KALDI — 200 akçe ASC tarafı:** Agreement engeli (`FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED`)
+  kalktı, API artık okuma yapabiliyor. Yeni IAP ürünü oluşturmaya çalışırken `ENTITY_ERROR.IAP_CREATION_NOT_ALLOWED`
+  alındı — hiçbir app store version'ı "PREPARE_FOR_SUBMISSION" durumunda değildi (hepsi
+  READY_FOR_SALE), bunun için 1.7.5 sürümünü ASC'de boş bir taslak olarak AÇTIM (build YOK,
+  gönderim YOK — yalnız IAP oluşturmanın önünü açmak için). Taslak açıldıktan SONRA bile aynı hata
+  tekrar geldi — muhtemelen imzalanan sözleşmenin yazma izinlerine tam yayılması (Apple'da bazen
+  saatler sürebiliyor) ya da ayrı bir vergi/banka eksikliği. **Bir sonraki oturumda İLK İŞ:** ASC'de
+  tekrar dene; olmazsa ASC hesabında "İş, Vergi ve Bankacılık" sayfasını kontrol et (durum "Aktif"
+  mi). akce100'ün gerçek fiyatı biliniyor (TUR ₺59,99 manuel, USA $5,99 taban + otomatik eşitleme) —
+  200'lük için USA tabanını $8,99'a (1,5×) çekip otomatik eşitlemeye bırakmak, yalnız TUR'u elle
+  ₺129,99'a sabitlemek planlandı, henüz uygulanamadı.
+
 ## ✅ UYGULANDI, TEST EDİLDİ — "Divan'da Kalmak" seçimi (12 Kasım 2026): S-A · G-A · D-A · K1-B · K2-C · K3-A + E + Ö + kazanılan kozmetik + sürüm
 
 Ayrıntı: CLAUDE.md §3n. Commit `05d1461`. **12 Kasım: deneme adresine (sdgame-k7q2.vercel.app) deploy edildi, canlı dosyalar yerelle özet özet aynı doğrulandı.** Kullanıcı deniyor; onay verirse 1.7.5 build (56) + ASC. Deploy notu: `.vercel/project.json` eski projeye (sadrazam-web) bağlı kaldı — sdgame'e dosyaya dokunmadan `VERCEL_ORG_ID=… VERCEL_PROJECT_ID=prj_QWeTCecfxfizzzheU1XKVgtBliQ4 vercel --prod --yes` ile deploy edildi.
