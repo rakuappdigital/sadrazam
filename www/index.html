@@ -158,6 +158,7 @@
 
   <!-- ── GİRİŞ EKRANI ── -->
   <div id="intro-screen">
+    <div id="intro-manzara"></div>
     <div id="intro-radial"></div>
     <div id="intro-pattern"></div>
 
@@ -277,13 +278,10 @@
           <button class="sett-opt" id="sett-notif-off">Kapalı</button>
         </div>
       </div>
-      <div class="sett-row">
-        <span class="sett-label" data-i18n="sett.season">Mevsim Efekti</span>
-        <div class="sett-toggle">
-          <button class="sett-opt" id="sett-season-on">Açık</button>
-          <button class="sett-opt" id="sett-season-off">Kapalı</button>
-        </div>
-      </div>
+      <button type="button" class="sett-row sett-row-btn" id="sett-fx-open">
+        <span class="sett-label" data-i18n="sett.fx">Görsel Efektler</span>
+        <svg class="sett-row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
       <div class="sett-row">
         <span class="sett-label" data-i18n="sett.timed">Zamanlı Kartlar</span>
         <div class="sett-toggle">
@@ -305,6 +303,30 @@
         <span data-i18n="sett.about_btn">HAKKINDA</span>
       </button>
       <button class="sett-close" id="sett-close" data-i18n="sett.close">KAPAT</button>
+    </div>
+  </div>
+
+  <!-- ── GÖRSEL EFEKTLER (13 Kasım 2026) — Mevsim Efekti (var) + Ana Menü Manzarası (yeni, ücretsiz) ── -->
+  <div id="fx-overlay" style="display:none">
+    <div id="fx-box">
+      <div class="sett-title" data-i18n="sett.fx">GÖRSEL EFEKTLER</div>
+      <div class="sett-divider"></div>
+      <div class="sett-row">
+        <span class="sett-label" data-i18n="sett.season">Mevsim Efekti</span>
+        <div class="sett-toggle">
+          <button class="sett-opt" id="sett-season-on">Açık</button>
+          <button class="sett-opt" id="sett-season-off">Kapalı</button>
+        </div>
+      </div>
+      <div class="sett-divider"></div>
+      <div class="sett-label" style="text-align:center;margin-bottom:10px" data-i18n="sett.manzara">Ana Menü Manzarası</div>
+      <div id="manzara-row">
+        <button type="button" class="manzara-sw" data-k="default"><span class="manzara-prev mz-default"></span><em data-i18n="manzara.default">Varsayılan</em></button>
+        <button type="button" class="manzara-sw" data-k="sunset"><span class="manzara-prev mz-sunset"></span><em data-i18n="manzara.sunset">Gün Batımı</em></button>
+        <button type="button" class="manzara-sw" data-k="snow"><span class="manzara-prev mz-snow"></span><em data-i18n="manzara.snow">Kar</em></button>
+        <button type="button" class="manzara-sw" data-k="bayram"><span class="manzara-prev mz-bayram"></span><em data-i18n="manzara.bayram">Bayram</em></button>
+      </div>
+      <button class="sett-close" id="fx-close" data-i18n="sett.close">KAPAT</button>
     </div>
   </div>
 

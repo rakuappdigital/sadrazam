@@ -4643,6 +4643,33 @@ html, body {
   margin-top: 8px;
   -webkit-tap-highlight-color: transparent;
 }
+/* 13 Kasım 2026: "Görsel Efektler" satırı Ayarlar'ı açan bir düğme (Mevsim Efekti + Ana Menü
+   Manzarası'nı tek panelde toplar) — diğer .sett-row'larla aynı görünüm, yalnız tıklanabilir. */
+.sett-row-btn { background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; }
+.sett-row-chev { width: 16px; height: 16px; color: rgba(201,162,39,0.5); flex: none; }
+#fx-overlay { position: fixed; inset: 0; background: rgba(5,3,16,0.92); z-index: 510; display: none; justify-content: center; align-items: center; }
+#fx-box {
+  background: linear-gradient(180deg, rgba(20,15,40,0.98) 0%, rgba(10,8,25,0.98) 100%);
+  border: 1px solid rgba(201,162,39,0.3); border-radius: 16px; padding: 32px 28px;
+  width: 88%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 0;
+}
+#manzara-row { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.manzara-sw { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.manzara-sw .manzara-prev { width: 100%; aspect-ratio: 1; border-radius: 9px; border: 1.5px solid rgba(201,162,39,0.25); box-sizing: border-box; }
+.manzara-sw.active .manzara-prev { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.manzara-sw em { font-family: 'Alegreya SC', serif; font-style: normal; font-size: 8.5px; letter-spacing: 0.4px; color: rgba(201,162,39,0.55); text-align: center; }
+.manzara-sw.active em { color: var(--gold); }
+.mz-default { background: linear-gradient(180deg, #120d22, #1d1736); }
+.mz-sunset  { background: linear-gradient(180deg, #3a1f33, #c0623a 60%, #f0a84a); }
+.mz-snow    { background: linear-gradient(180deg, #1a2b3d, #5a7fa3 60%, #e8eef5); }
+.mz-bayram  { background: linear-gradient(180deg, #1a0f28, #5a1f4a 55%, #e8c84a); }
+/* Ana menünün gerçek arka planına uygulanan yumuşak renk yıkaması — yalnız görsel, ücretsiz;
+   "default" seçiliyken tamamen görünmez (bugünkü ana menüyle birebir aynı kalır). */
+#intro-manzara { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+#intro-screen[data-manzara="sunset"] #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(58,31,51,0.55), rgba(192,98,58,0.32) 55%, rgba(240,168,74,0.16)); }
+#intro-screen[data-manzara="snow"]   #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(26,43,61,0.5), rgba(90,127,163,0.28) 60%, rgba(232,238,245,0.12)); }
+#intro-screen[data-manzara="bayram"] #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(26,15,40,0.55), rgba(90,31,74,0.3) 55%, rgba(232,200,74,0.14)); }
+@media (prefers-reduced-motion: reduce) { #intro-manzara { transition: none; } }
 .sett-close:active {
   background: rgba(201,162,39,0.1);
   color: var(--gold);
@@ -6156,6 +6183,8 @@ body:has(#game.hidden) #critical-offer { display: none; }
 #akce-panel { margin: auto; }
 #settings-overlay { align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 0; }
 #settings-box { margin: auto; }
+#fx-overlay { align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 0; }
+#fx-box { margin: auto; }
 #akce-screen { padding-block: 24px; }
 /* 5 Ekim 2026 — sultan/danışman/başarımlar ekranları içeriği dikey ortalıyor + kayıyordu (paylaşılan
    #id kuralı justify-content:center). 1.6'da sultan listesi uzayınca içerik ekrana sığmaz oldu: başlık
@@ -6409,9 +6438,7 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 
 /* K4 (7 Ekim 2026): çini kart arkası — yeni kart arka yüzünden dönerek açılır (yalnız görüntü) */
 #card-back { position: absolute; inset: 0; z-index: 30; pointer-events: none; border-radius: inherit; opacity: 0; visibility: hidden;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%),
-    repeating-conic-gradient(from 45deg, #1b3f8f 0 25%, #f3efe2 0 50%) 0 0 / 22px 22px;
+  background: repeating-conic-gradient(from 45deg, #1b3f8f 0 25%, #f3efe2 0 50%) 0 0 / 22px 22px;
   box-shadow: inset 0 0 0 7px #0E0B1A, inset 0 0 0 8px rgba(232,200,74,0.9), inset 0 0 40px rgba(0,0,0,0.45);
   transform-origin: 50% 50%; backface-visibility: hidden; }
 /* 31 Ekim 2026 (kullanıcı isteği): kenardaki border-image çerçeve yeterli bulunmadı — çini
@@ -6419,15 +6446,24 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
    beyaz baklava yerine). Motifler cini-<k>.png'nin kendi köşe karesinden kesildi (tools/ yok,
    elle; kusursuz döşeniyor — gerçek İznik çini panolarındaki gibi tekrar eden kare + çevresinde
    süsleme şeridi kompozisyonu). Vinyetle aynı katmanda, border-image ::after hâlâ üstte. */
-#card-back.frame-iznik   { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-iznik-tile.png") center / 34px 34px repeat; }
-#card-back.frame-kutahya { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-kutahya-tile.png") center / 34px 36px repeat; }
-#card-back.frame-lale    { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-lale-tile.png") center / 33px 34px repeat; }
-#card-back.frame-tekfur  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-tekfur-tile.png") center / 32px 33px repeat; }
-#card-back.frame-rustem  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-rustem-tile.png") center / 34px 35px repeat; }
-#card-back .cb-medal { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #1a1430, #0b0918 70%); border: 2px double var(--gold-light);
-  box-shadow: 0 0 0 6px rgba(14,11,26,0.85), 0 0 24px rgba(232,200,74,0.35); display: flex; align-items: center; justify-content: center; }
-#card-back .cb-medal img { width: 52%; height: auto; filter: drop-shadow(0 0 8px rgba(232,200,74,0.35)); }
+/* 13 Kasım 2026: merkezdeki vinyet (radial-gradient) yalnız medalyonun arkasına koyulaşsın diye
+   vardı — medalyon kalkınca tek başına anlamsız bir gölge halkası gibi duruyordu, kaldırıldı. */
+#card-back.frame-iznik   { background: url("assets/frames/cini-iznik-tile.png") center / 34px 34px repeat; }
+#card-back.frame-kutahya { background: url("assets/frames/cini-kutahya-tile.png") center / 34px 36px repeat; }
+#card-back.frame-lale    { background: url("assets/frames/cini-lale-tile.png") center / 33px 34px repeat; }
+#card-back.frame-tekfur  { background: url("assets/frames/cini-tekfur-tile.png") center / 32px 33px repeat; }
+#card-back.frame-rustem  { background: url("assets/frames/cini-rustem-tile.png") center / 34px 35px repeat; }
+/* 13 Kasım 2026 (kullanıcı kararı): merkezdeki madalyon/tuğra görseli (.cb-medal) komple kaldırıldı.
+   Yerine: kullanıcının 5 yeni görseli — bunlar tekrarlanan bir doku DEĞİL, kartın tamamını kapatan
+   hazır bir illüstrasyon (kendi çerçevesi dahil), bu yüzden "cover" ile TEK PARÇA basılır, tile yok.
+   "hilal" ücretsiz/varsayılan; diğer dördü Market'te ayrı ayrı satılır. Ön yüze (border-image) hiç
+   uygulanmazlar — yalnız #card-back. */
+#card-back.frame-full { background-position: center; background-repeat: no-repeat; background-size: cover; }
+#card-back.frame-hilal        { background: url("assets/frames/cb-sade-hilal.jpg")     center / cover no-repeat; }
+#card-back.frame-padisah_muhru{ background: url("assets/frames/cb-padisah-muhru.jpg")  center / cover no-repeat; }
+#card-back.frame-yildiznama   { background: url("assets/frames/cb-yildiznama.jpg")     center / cover no-repeat; }
+#card-back.frame-hareli_ipek  { background: url("assets/frames/cb-hareli-ipek.jpg")    center / cover no-repeat; }
+#card-back.frame-mucevher_tac { background: url("assets/frames/cb-mucevher-tac.jpg")   center / cover no-repeat; }
 /* 8 Ekim 2026 (kullanıcı isteği): 0,58 sn çok hızlıydı → 2 sn; kısa bekleyiş + yavaş dönüş */
 #card-back.flip { visibility: visible; animation: cardBackFlip 2s cubic-bezier(.42,0,.38,1) forwards; }
 @keyframes cardBackFlip {
@@ -6598,16 +6634,23 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 .cf-card .cf-bt b { font-family: 'Alegreya SC', serif; font-size: 13px; letter-spacing: 1.2px; color: var(--gold); }
 .cf-card .cf-bt span { font-family: 'Alegreya', serif; font-size: 12px; line-height: 1.35; color: var(--text); }
 .cf-back { position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,.35) 27% 29%, transparent 30%), repeating-conic-gradient(from 45deg, #1b3f8f 0 25%, #f3efe2 0 50%) 0 0 / 22px 22px;
+  background: repeating-conic-gradient(from 45deg, #1b3f8f 0 25%, #f3efe2 0 50%) 0 0 / 22px 22px;
   box-shadow: inset 0 0 0 7px #0E0B1A, inset 0 0 0 8px rgba(232,200,74,.9); animation: cfFlip 4s cubic-bezier(.42,0,.38,1) infinite; }
 /* 1 Kasım 2026 (kullanıcı bulgusu): Market önizlemesi hâlâ eski sabit lacivert/beyaz baklava
    desenini gösteriyordu — oyuncu satın almadan önce gerçek çini dokusunu görmüyordu. Gerçek
    kartta kullanılan #card-back.frame-<k> dokusuyla AYNI arka plan (bkz. yukarıdaki satırlar). */
-.cf-back.frame-iznik   { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-iznik-tile.png") center / 34px 34px repeat; }
-.cf-back.frame-kutahya { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-kutahya-tile.png") center / 34px 36px repeat; }
-.cf-back.frame-lale    { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-lale-tile.png") center / 33px 34px repeat; }
-.cf-back.frame-tekfur  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-tekfur-tile.png") center / 32px 33px repeat; }
-.cf-back.frame-rustem  { background: radial-gradient(circle at 50% 50%, rgba(8,6,18,0) 0 26%, rgba(8,6,18,0.35) 27% 29%, transparent 30%) center / auto no-repeat, url("assets/frames/cini-rustem-tile.png") center / 34px 35px repeat; }
+.cf-back.frame-iznik   { background: url("assets/frames/cini-iznik-tile.png") center / 34px 34px repeat; }
+.cf-back.frame-kutahya { background: url("assets/frames/cini-kutahya-tile.png") center / 34px 36px repeat; }
+.cf-back.frame-lale    { background: url("assets/frames/cini-lale-tile.png") center / 33px 34px repeat; }
+.cf-back.frame-tekfur  { background: url("assets/frames/cini-tekfur-tile.png") center / 32px 33px repeat; }
+.cf-back.frame-rustem  { background: url("assets/frames/cini-rustem-tile.png") center / 34px 35px repeat; }
+/* 13 Kasım 2026: yeni 4 tam-görsel desen + ücretsiz Sade Hilal, Market önizlemesinde de gerçek
+   karttakiyle (#card-back.frame-<k>) AYNI tam görsel — tile yok, border-image yok. */
+.cf-back.frame-hilal        { background: url("assets/frames/cb-sade-hilal.jpg")     center / cover no-repeat; }
+.cf-back.frame-padisah_muhru{ background: url("assets/frames/cb-padisah-muhru.jpg")  center / cover no-repeat; }
+.cf-back.frame-yildiznama   { background: url("assets/frames/cb-yildiznama.jpg")     center / cover no-repeat; }
+.cf-back.frame-hareli_ipek  { background: url("assets/frames/cb-hareli-ipek.jpg")    center / cover no-repeat; }
+.cf-back.frame-mucevher_tac { background: url("assets/frames/cb-mucevher-tac.jpg")   center / cover no-repeat; }
 @keyframes cfFlip { 0%, 7% { opacity: 1; transform: perspective(900px) rotateY(0); } 35% { opacity: 1; transform: perspective(900px) rotateY(64deg); } 50%, 100% { opacity: 0; transform: perspective(900px) rotateY(90deg); } }
 .cp-price { display: inline-flex; align-items: center; gap: 6px; font-family: 'Alegreya SC', serif; font-size: 15px; letter-spacing: 1px; color: var(--gold-light); margin-top: 2px;
   background: rgba(201,162,39,.1); padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(201,162,39,.3); }
@@ -6800,7 +6843,6 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 @keyframes legHind  { from { transform: rotate(14deg); }  to { transform: rotate(-16deg); } }
 @keyframes legFront { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 @media (prefers-reduced-motion: reduce){ .divan-cat .cat-leg, .divan-cat .cat-bob { animation: none; } }
-#card-back.tg .cb-medal img { width: 82%; filter: drop-shadow(0 0 8px rgba(232,200,74,0.4)); }
 .fm-tugra-img { background-color: #7a2a12; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 #gameover-cosm .cp-tg { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #1d1636, #0b0918); }
 #gameover-cosm .cp-tg img { width: 92%; height: auto; }

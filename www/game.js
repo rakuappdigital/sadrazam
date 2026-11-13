@@ -5987,17 +5987,17 @@ function _playCardBack() {
     back = document.createElement("div");
     back.id = "card-back";
     back.setAttribute("aria-hidden", "true");
-    back.innerHTML = '<div class="cb-medal"><img src="assets/emblem-tugra.png" alt=""></div>';
     card.appendChild(back);
   }
-  // K2: tuğra sahibine kart arkasında seçtiği tuğra
-  const tg = _tugraCardBack(), img = back.querySelector(".cb-medal img");
-  if (img) { const want = tg || "assets/emblem-tugra.png"; if (img.getAttribute("src") !== want) img.setAttribute("src", want); back.classList.toggle("tg", !!tg); }
-  // 31 Ekim 2026: çini desenine sahip oyuncuda kart arkası da aynı deseni taşısın —
-  // önceden yalnız #card (ön yüz) alıyordu, arka hep sabit lacivert/beyaz baklavaydı.
-  back.classList.remove("has-frame", ...CINI_FRAMES.map(f => "frame-" + f.k));
-  const cf = _frameK(); // sahip olunan seçim ya da Padişah'ın emaneti
-  if (cf) back.classList.add("has-frame", "frame-" + cf);
+  // 13 Kasım 2026 (kullanıcı kararı): ortadaki madalyon/tuğra görseli komple kaldırıldı — yeni 4
+  // tam-görsel çini deseni + ücretsiz Sade Hilal zaten kendi motifini taşıyor, ayrı bir katmana
+  // gerek yok. Eski desenlerde (tile) de artık merkezde hiçbir şey yok, yalnız döşeme.
+  back.classList.remove("has-frame", "frame-full", "tg",
+    ...CINI_TILE_KEYS.map(k => "frame-" + k),
+    ...CINI_FULLART_KEYS.map(k => "frame-" + k),
+    "frame-hilal");
+  const cbk = _cardBackKey(); // tile desen, tam-görsel desen, Sade Hilal ya da Padişah'ın emaneti
+  if (cbk) back.classList.add(CINI_TILE_KEYS.includes(cbk) ? "has-frame" : "frame-full", "frame-" + cbk);
   back.classList.remove("flip");
   void back.offsetWidth;
   back.classList.add("flip");
@@ -9425,14 +9425,31 @@ function _dipHalkaRows(en) {
 const COSM_KEY = "sadrazam_cosmetics";
 // 8 Ekim 2026: çini çerçeveler tek tek satılır (kullanıcının 5 gerçek çini görseli, assets/frames).
 // Eski kayıt {cini:true} = ilk üç desen (İznik/Kütahya/Lale) satın alınmış sayılır; yeniler ciniOwn listesinde.
+// 13 Kasım 2026: kullanıcının 5 yeni görseli eklendi. Bunlar eski 5 desen gibi TEKRARLANAN bir
+// çini dokusu değil, kartın TAMAMINI kaplayan hazır bir arka yüz illüstrasyonu (kendi çerçevesi
+// dahil) — bu yüzden ön yüze (kartın kendisine) border-image olarak uygulanmazlar, yalnız kart
+// arkasını (#card-back) tam kapatan bir background-image olarak kullanılırlar (bkz. _frameK /
+// _cardBackKey ayrımı ve style.css'teki #card-back.frame-<k> kuralları). "hilal" ücretsiz ve
+// CINI_FRAMES dizisinin DIŞINDA tutulur — "off" gibi özel bir sentinel, satın alma/emanet
+// mantığına hiç girmez (bkz. _frameK, _cosmSel).
 const CINI_FRAMES = [
   { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 6 },
   { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 6 },
   { k: "lale",    tr: "Lale",           en: "Tulip",          price: 6 },
   { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 6 },
   { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 6 },
+  { k: "padisah_muhru", tr: "Padişah Mührü", en: "Imperial Seal",  price: 6 },
+  { k: "yildiznama",    tr: "Yıldıznama",    en: "Star Chart",     price: 6 },
+  { k: "hareli_ipek",   tr: "Hareli İpek",   en: "Watered Silk",   price: 6 },
+  { k: "mucevher_tac",  tr: "Mücevher Taç",  en: "Jewelled Crown", price: 6 },
 ];
 const CINI_LEGACY = ["iznik", "kutahya", "lale"];
+const CINI_TILE_KEYS = ["iznik", "kutahya", "lale", "tekfur", "rustem"];
+const CINI_FULLART_KEYS = ["padisah_muhru", "yildiznama", "hareli_ipek", "mucevher_tac"];
+function _ciniSwatchUrl(k) {
+  if (k === "hilal" || CINI_FULLART_KEYS.includes(k)) return `assets/frames/cb-${(k === "hilal" ? "sade-hilal" : k).replace(/_/g, "-")}.jpg`;
+  return `assets/frames/cini-${k}.png`;
+}
 // F-A (10 Ekim 2026): Divan Odası — kartın arkasındaki salon (Yaşayan Divan'ın üç ışığı aynen kalır).
 // Kullanıcının 4 görseli; assets/oda/oda-X.jpg = bulanık+karartılmış arka plan, oda-X-on.jpg = net önizleme.
 // 13 Kasım 2026: fiyatlar ×1.5, buçuklu kalanlar üst tam sayıya yuvarlandı (kullanıcı kararı).
@@ -9553,9 +9570,23 @@ function _ciniAny() { return CINI_FRAMES.some(f => _ciniOwned(f.k)); }
 function _ciniAll() { return CINI_FRAMES.every(f => _ciniOwned(f.k)); }
 // "cini" için: en az bir desene sahip mi (Vakayiname/ölüm ekranı gibi yerler için); diğerleri: alındı mı
 function _cosmOwned(id) { return id === "cini" ? _ciniAny() : id === "oda" ? _odaAny() : !!_cosmGet()[id]; }
+// 13 Kasım 2026: "hilal" (Sade Hilal) artık "off" gibi ikinci bir ÜCRETSİZ seçenek — hiç satın
+// alma gerektirmez, CINI_FRAMES dizisinin dışında tutulur (emanet/sahiplik mantığına girmez).
+// DİKKAT: ciniSel'i HİÇ dokunulmamış bir profilde doğrudan "off"/"hilal" yazmak Padişah'ın
+// Emaneti'ni kırardı (emanet yalnız "bu türden hiçbir şeyi olmayana, seçimini ezmeden" verilir —
+// ciniSel dolu görününce emanet kontrolü hiç çalışmazdı). Bunun yerine rastgele görsel varsayılan
+// AYRI bir alana (ciniAutoDefault) yazılır; ciniSel gerçekten dokunulana kadar undefined kalır,
+// böylece _frameK/_cardBackK emanet'i hâlâ devreye sokabilir. Bkz. _ciniDeliberate().
+function _ciniDeliberate() { const k = _cosmGet().ciniSel; return k === "off" || k === "hilal" || (!!k && _ciniOwned(k)); }
 function _cosmSel(id) {
   const o = _cosmGet();
-  if (id === "cini") { const k = o.ciniSel; if (k === "off") return "off"; return (k && _ciniOwned(k)) ? k : (CINI_FRAMES.find(f => _ciniOwned(f.k)) || {}).k || null; }
+  if (id === "cini") {
+    const k = o.ciniSel;
+    if (k === "off" || k === "hilal") return k;
+    if (k && _ciniOwned(k)) return k;
+    if (!o.ciniAutoDefault) { o.ciniAutoDefault = Math.random() < 0.5 ? "off" : "hilal"; _cosmSet(o); }
+    return o.ciniAutoDefault;
+  }
   return o[id] ? (o[id + "Sel"] || (COSMETICS[id].opts ? COSMETICS[id].opts[0][0] : true)) : null;
 }
 function _odaOwned(k) { const o = _cosmGet(); return Array.isArray(o.odaOwn) && o.odaOwn.includes(k); }
@@ -9603,11 +9634,29 @@ function _kfBadgeTap() {
 // o saltanatın emaneti (_emanet). Kaftan köşesi (#kf-badge) herkeste vardır; sade kaftan da orada durur.
 function _barOn() { const o = _cosmGet(); return (!!o.bar && o.barSel !== "off") || _emanetIs("bar"); }
 function _tozOn() { const o = _cosmGet(); return (!!o.toz && o.tozSel !== "off") || _emanetIs("toz"); }
+// _frameK(): yalnız ÖN YÜZE (gerçek oynanan karta) border-image uygulanacak "eski desen" (tile)
+// anahtarını döndürür. Yeni 4 tam-görsel desen (ve ücretsiz Sade Hilal) kendi çerçevesini zaten
+// taşıyor — ön yüze border-image olarak uygulanmazlar (bkz. yorum CINI_FRAMES tanımının üstünde).
 function _frameK() {
+  if (_ciniDeliberate()) {
+    const f = _cosmSel("cini");
+    return (CINI_TILE_KEYS.includes(f) && _ciniOwned(f)) ? f : null;
+  }
+  return (_emanetIs("cini") && CINI_TILE_KEYS.includes(_emanet.k)) ? _emanet.k : null;
+}
+// _cardBackKey(): KART ARKASINDA (#card-back) gösterilecek gerçek anahtar — tile desenler, 4 yeni
+// tam-görsel desen, ücretsiz Sade Hilal ya da Padişah'ın emaneti, hepsi buradan geçer. Oyuncu
+// bilinçli bir şey seçtiyse (_ciniDeliberate) emanet onu asla ezmez; seçmediyse (rastgele
+// varsayılan AÇIK/Hilal) emanet varsa o gösterilir, yoksa varsayılan görsel.
+function _cardBackKey() {
+  if (_ciniDeliberate()) {
+    const f = _cosmSel("cini");
+    if (f === "hilal") return "hilal";
+    return (f !== "off" && _ciniOwned(f)) ? f : null;
+  }
+  if (_emanetIs("cini")) return _emanet.k;
   const f = _cosmSel("cini");
-  if (f === "off") return null;
-  if (f && _ciniOwned(f)) return f;
-  return (_emanetIs("cini") && CINI_FRAMES.some(x => x.k === _emanet.k)) ? _emanet.k : null;
+  return f === "hilal" ? "hilal" : null;
 }
 // K2-C Altın Toz: kart sürüklenirken ve uçarken ardında (hareketin tersindeki kenarda) zerreler.
 // onMove/flyOff içinden try/catch ile çağrılır — buradaki bir hata kaydırmayı asla kesemez.
@@ -9690,7 +9739,7 @@ function _emanetGrant() {
 }
 function _emanetThumb(e) {
   e = e || _emanet;
-  return e.t === "cini" ? `<span class="em-th em-cini" style="background-image:url('assets/frames/cini-${e.k}.png')"></span>`
+  return e.t === "cini" ? `<span class="em-th em-cini" style="background-image:url('${_ciniSwatchUrl(e.k)}')"></span>`
     : `<span class="em-th"><img src="${COSMETICS[e.t].icon}" alt=""></span>`;
 }
 // Saltanat sonu teklifi (Hüküm Fermanı ve ölüm ekranı ortak). where: "ferman" | "olum"
@@ -9784,8 +9833,9 @@ function renderCosmeticRows() {
     let extra = "", ctrl = "";
     if (id === "cini") {
       const sel = _cosmSel("cini");
-      extra = `<div class="cf-tiles">${CINI_FRAMES.map(f => { const own = _ciniOwned(f.k), on = own && sel === f.k;
-        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${f.k}" aria-label="${en ? f.en : f.tr}"><span class="cf-sw" style="background-image:url('assets/frames/cini-${f.k}.png')"></span><span class="cf-l">${en ? f.en : f.tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : `${f.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+      const hilalTile = { k: "hilal", tr: "Sade Hilal", en: "Plain Crescent" };
+      extra = `<div class="cf-tiles">${[hilalTile, ...CINI_FRAMES].map(f => { const free = f.k === "hilal", own = free || _ciniOwned(f.k), on = own && sel === f.k;
+        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${f.k}" aria-label="${en ? f.en : f.tr}"><span class="cf-sw" style="background-image:url('${_ciniSwatchUrl(f.k)}')"></span><span class="cf-l">${en ? f.en : f.tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : free ? (en ? "FREE" : "ÜCRETSİZ") : own ? CF_TICK_SVG : `${f.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
     } else if (id === "oda") {
       const sel = _odaSel();
       extra = `<div class="cf-tiles oda-tiles">${ODA_ROOMS.map(r => { const own = _odaOwned(r.k), on = sel === r.k;
@@ -9899,23 +9949,29 @@ function showCosmVariantPreview(id, k0) {
 }
 // M2-A (8 Ekim 2026): çini önizleme penceresi — gerçek kart, seçili çerçeve, arka yüzden dönüş,
 // desenler arası geçiş, fiyat düğmenin üstünde. Sahip olunan desende SATIN AL pasif "SENİN"; TAK / TAKILI.
+// 13 Kasım 2026: "hilal" artık listenin başında, CINI_FRAMES'in dışında ama aynı önizlemede —
+// her zaman sahip olunan (ücretsiz) tek seçenek. Tam-görsel desenlerde (hilal dahil) ön yüz
+// önizlemesine (.cf-card) border eklenmez — gerçek oyundaki davranışla aynı.
+function _ciniPopTiles() { return [{ k: "hilal", tr: "Sade Hilal", en: "Plain Crescent", price: 0 }, ...CINI_FRAMES]; }
 function showCiniPreview(k0) {
   document.getElementById("cini-preview")?.remove();
   const en = window.LANG === 'en';
   const ov = document.createElement("div"); ov.id = "cini-preview"; ov.className = "info-panel-overlay cosm-pop";
-  let k = CINI_FRAMES.some(f => f.k === k0) ? k0 : CINI_FRAMES[0].k, busy = false;
+  const all = _ciniPopTiles();
+  let k = all.some(f => f.k === k0) ? k0 : "hilal", busy = false;
   const close = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 250); };
   const render = () => {
-    const f = CINI_FRAMES.find(x => x.k === k), own = _ciniOwned(k), on = own && _cosmSel("cini") === k;
+    const f = all.find(x => x.k === k), free = k === "hilal", own = free || _ciniOwned(k), on = own && _cosmSel("cini") === k;
+    const isTile = CINI_TILE_KEYS.includes(k);
     ov.innerHTML = `<div class="ip-box cp-box">
       <div class="ip-title">${en ? "TILE" : "ÇİNİ"} · ${(en ? f.en : f.tr).toLocaleUpperCase(en ? "en" : "tr")}</div>
-      <div class="cf-card has-frame frame-${k}"><div class="cf-img" style="background-image:url('assets/characters/1-sultan.jpg')"></div>
+      <div class="cf-card${isTile ? " has-frame frame-" + k : ""}"><div class="cf-img" style="background-image:url('assets/characters/1-sultan.jpg')"></div>
         <div class="cf-bt"><b>${en ? "MY SULTAN" : "PADİŞAHIM"}</b><span>${en ? "News has come from the Divan. Are you loyal to me?" : "Divan'dan haberler geldi. Bana sadık mısın?"}</span></div><div class="cf-back frame-${k}"></div></div>
-      <div class="cf-tiles cf-pop-tiles">${CINI_FRAMES.map(x => `<button type="button" class="cf-tile mini${x.k === k ? " on" : ""}${_ciniOwned(x.k) ? " own" : ""}" data-k="${x.k}" aria-label="${en ? x.en : x.tr}"><span class="cf-sw" style="background-image:url('assets/frames/cini-${x.k}.png')"></span></button>`).join("")}</div>
-      <div class="cp-price">${own ? (en ? "This pattern is yours" : "Bu desen senin") : `${AKCE_COIN_SVG} ${f.price} ${en ? "AKCE" : "AKÇE"}`}</div>
+      <div class="cf-tiles cf-pop-tiles">${all.map(x => `<button type="button" class="cf-tile mini${x.k === k ? " on" : ""}${(x.k === "hilal" || _ciniOwned(x.k)) ? " own" : ""}" data-k="${x.k}" aria-label="${en ? x.en : x.tr}"><span class="cf-sw" style="background-image:url('${_ciniSwatchUrl(x.k)}')"></span></button>`).join("")}</div>
+      <div class="cp-price">${free ? (en ? "Free" : "Ücretsiz") : own ? (en ? "This pattern is yours" : "Bu desen senin") : `${AKCE_COIN_SVG} ${f.price} ${en ? "AKCE" : "AKÇE"}`}</div>
       <div class="cp-actions"><button type="button" class="cp-close">${en ? "CLOSE" : "KAPAT"}</button>
         ${own ? `<button type="button" class="cp-main cp-wear"${on ? " disabled" : ""}>${on ? (en ? "ON ✓" : "TAKILI ✓") : (en ? "WEAR" : "TAK")}</button>` : `<button type="button" class="cp-main cp-buy">${en ? "BUY" : "SATIN AL"}</button>`}</div>
-      ${own && on ? `<button type="button" class="cp-off">${en ? "Remove frame" : "Çerçeveyi çıkar"}</button>` : ""}
+      ${own && on && !free ? `<button type="button" class="cp-off">${en ? "Remove frame" : "Çerçeveyi çıkar"}</button>` : ""}
       <div class="cp-msg" aria-live="polite"></div></div>`;
     ov.querySelector(".cp-close").onclick = close;
     ov.querySelectorAll(".cf-pop-tiles .cf-tile").forEach(b => b.onclick = () => { if (busy) return; k = b.dataset.k; render(); });
@@ -13752,6 +13808,27 @@ document.getElementById('sett-notif-on')?.addEventListener('click',  async () =>
 document.getElementById('sett-notif-off')?.addEventListener('click', async () => { if (window.Notif) await Notif.setEnabled(false); _settUpdateUI(); _an("settings_changed", { notif:'off' }); });
 document.getElementById('sett-season-on').addEventListener('click',  () => { try { localStorage.setItem('sadrazam_season_fx','on'); } catch (e) {} _settUpdateUI(); _seasonTint(); });
 document.getElementById('sett-season-off').addEventListener('click', () => { try { localStorage.setItem('sadrazam_season_fx','off'); } catch (e) {} _settUpdateUI(); _seasonTint(); });
+// Görsel Efektler paneli (13 Kasım 2026): Mevsim Efekti (var) + Ana Menü Manzarası (yeni, ücretsiz,
+// 4 seçenek — yalnız ana menünün arkasına yumuşak bir renk yıkaması, "Varsayılan" bugünküyle birebir
+// aynı). Mevsim Efekti'nin kendi düğmeleri (#sett-season-on/off) ID'leri değişmediği için yukarıdaki
+// dinleyiciler aynen çalışır, yalnız artık bu yeni panelin içindeler.
+const MANZARA_KEY = "sadrazam_manzara";
+function _manzaraGet() { try { const v = localStorage.getItem(MANZARA_KEY); return ["default", "sunset", "snow", "bayram"].includes(v) ? v : "default"; } catch (e) { return "default"; } }
+function _applyManzara() {
+  const scr = document.getElementById("intro-screen"); if (!scr) return;
+  scr.dataset.manzara = _manzaraGet();
+  document.querySelectorAll(".manzara-sw").forEach(b => b.classList.toggle("active", b.dataset.k === _manzaraGet()));
+}
+document.getElementById('sett-fx-open')?.addEventListener('click', () => { hideSettingsOverlay(); document.getElementById('fx-overlay').style.display = 'flex'; _settUpdateUI(); _applyManzara(); });
+document.getElementById('fx-close')?.addEventListener('click', () => { document.getElementById('fx-overlay').style.display = 'none'; showSettingsOverlay(); });
+document.getElementById('fx-overlay')?.addEventListener('click', e => { if (e.target.id === 'fx-overlay') { document.getElementById('fx-overlay').style.display = 'none'; showSettingsOverlay(); } });
+document.querySelectorAll('.manzara-sw').forEach(b => b.addEventListener('click', () => {
+  try { localStorage.setItem(MANZARA_KEY, b.dataset.k); } catch (e) {}
+  if (window.playSelectConfirm) playSelectConfirm();
+  _applyManzara();
+  _an("settings_changed", { manzara: b.dataset.k });
+}));
+_applyManzara();
 ['normal', 'slow', 'off'].forEach(k => document.getElementById('sett-timed-' + k)?.addEventListener('click', () => { try { localStorage.setItem('sadrazam_timed', k); } catch (e) {} if (k === 'off') _stopFuse(); _settUpdateUI(); }));
 document.getElementById('sett-lang-tr').addEventListener('click', () => { setLang('tr'); _settUpdateUI(); window.applyI18nHTML && window.applyI18nHTML(); });
 document.getElementById('sett-lang-en').addEventListener('click', () => { setLang('en'); _settUpdateUI(); window.applyI18nHTML && window.applyI18nHTML(); });
