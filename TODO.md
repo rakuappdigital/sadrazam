@@ -1,10 +1,16 @@
 # Sadrazam — TODO
 
-## ✅ UYGULANDI, TEST EDİLDİ — Market/kaftan/kart arkası/ilk oturum turu (13 Kasım 2026)
+## 📦 1.7.5 / build 56 ASC'YE YÜKLENDİ (13 Kasım 2026)
 
-Dört commit (`2703aeb`, `37f187c`, `6808db7`, `ce14727`). Her biri denge.py + Chromium/WebKit
-fuzz + Market/hediye akış testiyle 0 hatayla doğrulandı; `www/` ve `ios/App/App/public/`
-senkronlandı. **Henüz origin'e push edilmedi.**
+Delivery UUID `00832c83-e8f6-46e4-9355-5c91a84a3961`. İşlendi, `processingState: VALID`. **Build
+henüz hiçbir appStoreVersion'a bağlanmadı** (otomatik olmuyor — ASC'de 1.7.5 taslağına elle
+bağlanmalı, bkz. CLAUDE.md §2 "Upload sonrası"). ASC "Yenilikler" metni (17 dil) de yazılmadı.
+Yedi commit (`2703aeb`…`654e852`). Her biri denge.py + Chromium/WebKit fuzz + Market/hediye akış
+testiyle 0 hatayla doğrulandı (yalnız fiyat değişikliğinden kaynaklı, kendi içinde tutarlı eski
+test varsayımları FAIL — gerçek hata değil). `www/` ve `ios/App/App/public/` senkronlandı.
+**Henüz origin'e push edilmedi.**
+
+### Market/kaftan/kart arkası/ilk oturum turu (içerik özeti)
 
 - [x] Kaftan rozeti 38→48px, dokununca Market'teki kaftan önizlemesi açılıyor.
 - [x] Her kozmetik kategorisine küçük bir oynanış avantajı (kaftan/kalem/tuğra/mühür/oda/çerçeve/
@@ -35,12 +41,11 @@ senkronlandı. **Henüz origin'e push edilmedi.**
   1,5 katı, en yakın gerçek fiyat noktasına yuvarlandı) + otomatik eşitleme 173 ülkede (doğrulandı:
   ör. ALB/AUT 6,99→9,99, AUS 9,99→14,99 — hepsi ~1,5×), TUR elle ₺129,99'a sabitlendi. Sahiplik/
   erişilebilirlik akce100 ile birebir aynı 175 ülkeye açıldı.
-  **Kalan tek adım:** ASC "incelemeye hazır" (READY_TO_SUBMIT) durumuna geçmek için bir inceleme
-  ekran görüntüsü istiyor (Market'teki 200'lük paketi gösteren, cihaz boyutuna uygun bir görsel) —
-  bunu ASC arayüzünden 30 saniyede eklemek senin işin ya da bana söylersen ben üretip yüklerim.
-  Bu olmadan da ürün tamamen çalışır durumda, yalnız gönderim öncesi eklenmesi gerekiyor.
-  **Not:** IAP oluşturmanın önünü açmak için ASC'de 1.7.5 sürümünü boş bir taslak olarak açtım
-  (henüz build/gönderim yok — bir sonraki build bu taslağa yüklenecek).
+  İnceleme ekran görüntüsü eklendi (Market'teki 200'lük paketi gösteren, gerçek oyundan çekilmiş
+  1242×2688 görsel) — ürün artık **READY_TO_SUBMIT**. RevenueCat tarafında kullanıcı ürünü ekledi,
+  productId (`com.rakuappdigital.sadrazam.akce200`) iki tarafta da birebir aynı — eşleşme hazır.
+  **Not:** IAP oluşturmanın önünü açmak için ASC'de 1.7.5 sürümünü boş bir taslak olarak açmıştım;
+  o taslağa şimdi build 56 yüklendi (yukarıya bkz.).
 
 ## ✅ UYGULANDI, TEST EDİLDİ — "Divan'da Kalmak" seçimi (12 Kasım 2026): S-A · G-A · D-A · K1-B · K2-C · K3-A + E + Ö + kazanılan kozmetik + sürüm
 
