@@ -1921,25 +1921,34 @@ html, body {
    .mkt-featured sınıfı varken devreye girer (.best paketi varsa) — yoksa grid eski
    2×2 görünümünde kalır, hiçbir şey değişmez. */
 #akce-pack-grid.mkt-featured { display: flex; flex-direction: column; gap: 8px; }
+/* 13 Kasım 2026: 200'lük kese eklendi — öne çıkan paket artık tek satır değil, iki satırlık bir
+   kart: üst satırda mühür + değer rozeti yan yana, alt satırda tam genişlikte altın fiyat düğmesi. */
 #akce-pack-grid.mkt-featured .akce-pack-btn.best {
+  position: relative;
+  display: flex;
   flex-direction: row;
-  justify-content: flex-start;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 20px 16px 14px;
   background: linear-gradient(90deg, rgba(201,162,39,.14), rgba(201,162,39,.03));
   border-width: 1.5px;
 }
-#akce-pack-grid.mkt-featured .akce-pack-btn.best .ferman { width: 64px; height: 64px; flex: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .ferman { width: 64px; height: 64px; flex: none; order: 1; }
 #akce-pack-grid.mkt-featured .akce-pack-btn.best .ferman .famt { font-size: 18px; }
-#akce-pack-grid.mkt-featured .akce-pack-btn.best .price-in { width: auto; flex: none; padding: 10px 18px; margin-left: auto; }
-#akce-pack-grid.mkt-featured .akce-pack-btn.best .pack-value { position: static; transform: none; white-space: normal; }
-#akce-pack-grid-rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-#akce-pack-grid-rest .akce-pack-btn { padding: 9px 4px 8px; gap: 4px; }
-#akce-pack-grid-rest .akce-pack-btn .ferman { width: 46px; height: 46px; }
-#akce-pack-grid-rest .akce-pack-btn .ferman .famt { font-size: 13px; }
-#akce-pack-grid-rest .akce-pack-btn .ferman .funit { font-size: 6.5px; }
-#akce-pack-grid-rest .akce-pack-btn .price-in { font-size: 11px; padding: 5px 0; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .pack-value { order: 2; flex: 1 1 auto; position: static; transform: none; white-space: normal; text-align: left; font-size: 12.5px; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .pack-per { display: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .price-in { order: 3; flex: 0 0 100%; width: 100%; margin-left: 0; font-size: 17px; padding: 12px 0; }
+.akce-pack-btn .best-ribbon { display: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .best-ribbon {
+  display: block; position: absolute; top: -9px; left: 16px;
+  font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 9px; letter-spacing: 1.4px;
+  padding: 3px 9px; border-radius: 999px; background: linear-gradient(180deg, #E8C84A, #B38D1C); color: #1a1206;
+  white-space: nowrap;
+}
+/* Kalan dört kese (10/20/50/100) altta eşit 2×2 ızgarada, eski görünümüyle aynı. */
+#akce-pack-grid-rest { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 
 #akce-panel .intro-btn { width: 100%; }
 #akce-status {
@@ -5838,6 +5847,12 @@ body:has(#game.hidden) #critical-offer { display: none; }
 
 /* ── Kişisel Mühür (4 Ekim 2026) ── */
 #market-cosmetic-list { width: 100%; }
+/* C1 (13 Kasım 2026): toplam kozmetik ilerleme hapı, listenin en üstünde */
+#cosm-progress-pill {
+  text-align: center; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 11px; letter-spacing: 1.4px;
+  color: #eafbf0; background: rgba(76,154,103,0.16); border: 1px solid rgba(76,154,103,0.5);
+  border-radius: 999px; padding: 8px 10px; margin-bottom: 12px;
+}
 .mc-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(201,162,39,0.4); background: rgba(201,162,39,0.06); text-align: left; }
 .mc-prev svg { width: 54px; height: 54px; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
 .mc-prev .muhur-wrap { width: 54px; height: 54px; }

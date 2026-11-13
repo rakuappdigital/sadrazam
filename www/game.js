@@ -30,9 +30,12 @@ const AKCE_PACKS = [
   { amount: 20,  productId: "com.rakuappdigital.sadrazam.akce20" },
   { amount: 50,  productId: "com.rakuappdigital.sadrazam.akce50" },
   { amount: 100, productId: "com.rakuappdigital.sadrazam.akce100" },
+  // 200'lük kese (13 Kasım 2026): ASC'de ürün HENÜZ oluşturulmadı — gerçek IAP satışa
+  // çıkmadan önce bu productId ile App Store Connect'te oluşturulup RevenueCat'e eklenmeli.
+  { amount: 200, productId: "com.rakuappdigital.sadrazam.akce200" },
   { amount: 30,  productId: STARTER_PRODUCT_ID, starter: true },
 ];
-const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺19,99", 50: "₺39,99", 100: "₺59,99", 30: "₺39,99" }; // FREEMIUM_ENABLED=false test modunda
+const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺19,99", 50: "₺39,99", 100: "₺59,99", 200: "₺99,99", 30: "₺39,99" }; // FREEMIUM_ENABLED=false test modunda
 // Reklamsız: tek seferlik (non-consumable) satın alma, geçiş reklamlarını kalıcı kapatır.
 // İkinci Şans'taki ödüllü reklam isteğe bağlı olduğu için etkilenmez.
 const NOADS_PRODUCT_ID = "com.rakuappdigital.sadrazam.noads";
@@ -3075,7 +3078,8 @@ function updateAkcePriceUI() {
       let pct = 0;
       if (base && p && base.v > 0 && p.v > 0 && base.cur === p.cur) pct = Math.round(((base.v / 10) / (p.v / amount) - 1) * 100);
       val.textContent = pct >= 10 ? (en ? `+${pct}% VALUE` : `+%${pct} DEĞER`) : "";
-      btn.classList.toggle("best", amount === 100 && pct >= 10);
+      // 13 Kasım 2026: en avantajlı rozeti artık en büyük (200'lük) kesede; 10'luk taban fiyattan hesaplanır.
+      btn.classList.toggle("best", amount === 200 && pct >= 10);
     }
   });
   _marketFeaturePack();
@@ -3242,7 +3246,7 @@ function renderMarketCosmetics() {
   const box = document.getElementById("market-cosmetic-list"); if (!box) return;
   const en = window.LANG === 'en', k = _muhurKey();
   const tiles = `<div class="cf-tiles">${MUHUR_KEYS.map(key => { const own = _muhurOwnedK(key), on = own && k === key, price = COSMETICS.muhur.opts.find(o => o[0] === key)[3];
-    return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${key}" aria-label="${key}"><span class="cf-sw muhur-sw" style="background-image:url('${MUHUR_IMG[key]}')"></span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? (en ? "YOURS" : "SENİN") : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+    return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${key}" aria-label="${key}"><span class="cf-sw muhur-sw" style="background-image:url('${MUHUR_IMG[key]}')"></span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
   const txt = _muhurTxt();
   const editor = k !== "sade" ? `<div class="ms-ed">
       <label class="ms-l" for="ms-txt">${en ? "LETTERS (1–2)" : "HARFLER (1–2)"}</label>
@@ -9438,6 +9442,9 @@ const ODA_ROOMS = [
   { k: "bogaz", tr: "Boğaz Köşkü",      en: "Bosphorus Yalı",   price: 15 },
   { k: "kis",   tr: "Kış Gecesi Divan", en: "Winter Divan",     price: 18 },
 ];
+// 13 Kasım 2026 (C1): Market kozmetik satırlarında sahip olunan ama takılı olmayan seçeneklerde
+// artık "SENİN/YOURS" yazısı yerine bu altın tik rozeti gösterilir (fiyatın göründüğü yerde).
+const CF_TICK_SVG = `<svg class="cf-tick" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#E8C84A"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#B38D1C" stroke-width="1"/><path d="M7.3 12.4l3 3 6.4-7" stroke="#1a1405" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const COSMETICS = {
   oda:    { price: 8, icon: "assets/oda/oda-arz-on.jpg", tr: "Divan Odası", en: "Divan Chamber",
             dtr: "Kartlarının arkasındaki salon değişir. Dört oda, her biri ayrı; dokun, önizle. Her odanın kendi avantajı var: Arz Odası'nda Arz kabul şansı +5, Lale Bahçesi'nde Lale Devri daha sakin başlar, Boğaz Köşkü'nde dış itibar +1, Kış Divanı'nda kışın sağlık düşüşü yumuşar.", den: "Change the hall behind your cards. Four chambers, each sold separately; tap to preview. Each has its own perk: Audience Chamber +5% petition approval, Tulip Garden a calmer Tulip Era, Bosphorus Yalı +1 starting foreign standing, Winter Divan a softer winter health drain.",
@@ -9744,10 +9751,33 @@ function _cosmNeedAkce(msgEl, price, closeFn) {
   if (msgEl) msgEl.textContent = en ? `You need ${price} akce. Pouches are in the Akce tab.` : `${price} akçe gerekiyor. Keseler Akçe sekmesinde.`;
   setTimeout(() => { if (closeFn) closeFn(); _marketShowAkce(); }, 1100);
 }
+// C1 (13 Kasım 2026): Market'teki tüm kozmetiklerin toplam/sahip olunan sayısı (ücretsiz
+// varsayılanlar hariç — yalnız gerçekten satın alınabilenler sayılır).
+function _cosmProgress() {
+  let owned = 0, total = 0;
+  const count = (keys, ownedFn) => { total += keys.length; owned += keys.filter(ownedFn).length; };
+  count(COSMETICS.kaftan.opts.map(o => o[0]), _kaftanOwnedK);
+  count(COSMETICS.kalem.opts.map(o => o[0]), _kalemOwnedK);
+  count(COSMETICS.tugra.opts.map(o => o[0]), _tugraOwnedK);
+  count(COSMETICS.muhur.opts.map(o => o[0]), _muhurOwnedK);
+  count(ODA_ROOMS.map(r => r.k), _odaOwned);
+  count(CINI_FRAMES.map(f => f.k), _ciniOwned);
+  for (const id of ["kedi", "bar", "toz"]) { total++; if (_cosmOwned(id)) owned++; }
+  return { owned, total };
+}
+function _renderCosmProgress() {
+  const box = document.getElementById("market-cosmetic-list"); if (!box) return;
+  const en = window.LANG === 'en';
+  let pill = document.getElementById("cosm-progress-pill");
+  if (!pill) { pill = document.createElement("div"); pill.id = "cosm-progress-pill"; box.prepend(pill); }
+  const { owned, total } = _cosmProgress();
+  pill.textContent = en ? `${owned} / ${total} COSMETICS COLLECTED` : `${owned} / ${total} KOZMETİK TOPLANDI`;
+}
 function renderCosmeticRows() {
   const box = document.getElementById("market-cosmetic-list"); if (!box) return;
   const en = window.LANG === 'en';
   box.querySelectorAll(".mc-cosm").forEach(e => e.remove());
+  _renderCosmProgress();
   for (const [id, c] of Object.entries(COSMETICS)) {
     if (id === "muhur") continue; // kendi satırı var, bkz. renderMarketCosmetics
     const row = document.createElement("div"); row.className = "mc-row mc-cosm"; row.dataset.id = id;
@@ -9755,11 +9785,11 @@ function renderCosmeticRows() {
     if (id === "cini") {
       const sel = _cosmSel("cini");
       extra = `<div class="cf-tiles">${CINI_FRAMES.map(f => { const own = _ciniOwned(f.k), on = own && sel === f.k;
-        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${f.k}" aria-label="${en ? f.en : f.tr}"><span class="cf-sw" style="background-image:url('assets/frames/cini-${f.k}.png')"></span><span class="cf-l">${en ? f.en : f.tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? (en ? "YOURS" : "SENİN") : `${f.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${f.k}" aria-label="${en ? f.en : f.tr}"><span class="cf-sw" style="background-image:url('assets/frames/cini-${f.k}.png')"></span><span class="cf-l">${en ? f.en : f.tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : `${f.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
     } else if (id === "oda") {
       const sel = _odaSel();
       extra = `<div class="cf-tiles oda-tiles">${ODA_ROOMS.map(r => { const own = _odaOwned(r.k), on = sel === r.k;
-        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${r.k}" aria-label="${en ? r.en : r.tr}"><span class="cf-sw oda-sw" style="background-image:url('assets/oda/oda-${r.k}-on.jpg')"></span><span class="cf-l">${en ? r.en : r.tr}</span><span class="cf-p">${on ? (en ? "ON" : "AÇIK") : own ? (en ? "YOURS" : "SENİN") : `${r.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${r.k}" aria-label="${en ? r.en : r.tr}"><span class="cf-sw oda-sw" style="background-image:url('assets/oda/oda-${r.k}-on.jpg')"></span><span class="cf-l">${en ? r.en : r.tr}</span><span class="cf-p">${on ? (en ? "ON" : "AÇIK") : own ? CF_TICK_SVG : `${r.price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
     } else if (id === "kaftan" || id === "kalem" || id === "tugra") {
       // 6 Kasım 2026: üçü de artık ayrı ayrı satılan "varyant" ürünler — çini/oda ile aynı kalıp.
       const ownedFn = id === "kaftan" ? _kaftanOwnedK : id === "kalem" ? _kalemOwnedK : _tugraOwnedK;
@@ -9769,7 +9799,7 @@ function renderCosmeticRows() {
       // yazılmıştı) hepsini dikey uzatıyordu; her birine kendi oranına uygun sınıf veriliyor (6 Kasım 2026).
       const swCls = id === "tugra" ? "cf-sw tugra-sw" : "cf-sw muhur-sw";
       extra = `<div class="cf-tiles">${c.opts.map(([k, tr, enN, price]) => { const own = ownedFn(k), on = own && selNow === k;
-        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${k}" aria-label="${en ? enN : tr}"><span class="${swCls}" style="background-image:url('${imgFor(k)}')"></span><span class="cf-l">${en ? enN : tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? (en ? "YOURS" : "SENİN") : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${k}" aria-label="${en ? enN : tr}"><span class="${swCls}" style="background-image:url('${imgFor(k)}')"></span><span class="cf-l">${en ? enN : tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
     } else if (c.opts && _cosmOwned(id)) { // kedi: sahibine seçenekler
       const sel = _cosmSel(id);
       extra = `<div class="mc-opts">${c.opts.map(([k, tr, enN]) => `<button type="button" class="mc-opt${sel === k ? " on" : ""}" data-k="${k}">${en ? enN : tr}</button>`).join("")}</div>`;
