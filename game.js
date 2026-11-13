@@ -13830,8 +13830,10 @@ document.getElementById('sett-season-off').addEventListener('click', () => { try
 const MANZARA_KEY = "sadrazam_manzara";
 function _manzaraGet() { try { const v = localStorage.getItem(MANZARA_KEY); return ["default", "sunset", "snow", "bayram"].includes(v) ? v : "default"; } catch (e) { return "default"; } }
 function _applyManzara() {
-  const scr = document.getElementById("intro-screen"); if (!scr) return;
-  scr.dataset.manzara = _manzaraGet();
+  // 13 Kasım 2026: artık yalnız ana menüde değil, #game ve oyun içi duraklatma menüsü hariç TÜM
+  // menü ekranlarında — tek bir body[data-manzara] özniteliğiyle, her ekranın kendi .manzara-wash
+  // katmanı buna tepki verir (bkz. style.css). Seçilince ANINDA uygulanır (ekran değişmesini beklemez).
+  document.body.dataset.manzara = _manzaraGet();
   document.querySelectorAll(".manzara-sw").forEach(b => b.classList.toggle("active", b.dataset.k === _manzaraGet()));
 }
 document.getElementById('sett-fx-open')?.addEventListener('click', () => { hideSettingsOverlay(); document.getElementById('fx-overlay').style.display = 'flex'; _settUpdateUI(); _applyManzara(); });

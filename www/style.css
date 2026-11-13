@@ -4665,11 +4665,14 @@ html, body {
 .mz-bayram  { background: linear-gradient(180deg, #1a0f28, #5a1f4a 55%, #e8c84a); }
 /* Ana menünün gerçek arka planına uygulanan yumuşak renk yıkaması — yalnız görsel, ücretsiz;
    "default" seçiliyken tamamen görünmez (bugünkü ana menüyle birebir aynı kalır). */
-#intro-manzara { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
-#intro-screen[data-manzara="sunset"] #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(58,31,51,0.55), rgba(192,98,58,0.32) 55%, rgba(240,168,74,0.16)); }
-#intro-screen[data-manzara="snow"]   #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(26,43,61,0.5), rgba(90,127,163,0.28) 60%, rgba(232,238,245,0.12)); }
-#intro-screen[data-manzara="bayram"] #intro-manzara { opacity: 1; background: linear-gradient(180deg, rgba(26,15,40,0.55), rgba(90,31,74,0.3) 55%, rgba(232,200,74,0.14)); }
-@media (prefers-reduced-motion: reduce) { #intro-manzara { transition: none; } }
+/* 13 Kasım 2026 (kullanıcı düzeltmesi): Ana Menü Manzarası artık yalnız ana menüde değil, oyun
+   ekranı (#game) ve oyun içi duraklatma menüsü HARİÇ tüm menü ekranlarının arkasında — her birinin
+   ilk çocuğu olan .manzara-wash üstünden, tek bir <body data-manzara> özniteliğiyle yönetiliyor. */
+.manzara-wash { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+body[data-manzara="sunset"] .manzara-wash { opacity: 1; background: linear-gradient(180deg, rgba(58,31,51,0.55), rgba(192,98,58,0.32) 55%, rgba(240,168,74,0.16)); }
+body[data-manzara="snow"]   .manzara-wash { opacity: 1; background: linear-gradient(180deg, rgba(26,43,61,0.5), rgba(90,127,163,0.28) 60%, rgba(232,238,245,0.12)); }
+body[data-manzara="bayram"] .manzara-wash { opacity: 1; background: linear-gradient(180deg, rgba(26,15,40,0.55), rgba(90,31,74,0.3) 55%, rgba(232,200,74,0.14)); }
+@media (prefers-reduced-motion: reduce) { .manzara-wash { transition: none; } }
 .sett-close:active {
   background: rgba(201,162,39,0.1);
   color: var(--gold);
