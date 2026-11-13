@@ -29,17 +29,18 @@ senkronlandı. **Henüz origin'e push edilmedi.**
       Kaftanını Sen Seç" kullanıcı kararıyla tamamen kaldırıldı (Market'i zayıflatırdı).
 - **Sıradaki (onay gerekli):** origin'e push · 1.7.5 build (56) alıp ASC'ye yükleme · ASC
   "Yenilikler" metni (17 dil).
-- **AÇIK KALDI — 200 akçe ASC tarafı:** Agreement engeli (`FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED`)
-  kalktı, API artık okuma yapabiliyor. Yeni IAP ürünü oluşturmaya çalışırken `ENTITY_ERROR.IAP_CREATION_NOT_ALLOWED`
-  alındı — hiçbir app store version'ı "PREPARE_FOR_SUBMISSION" durumunda değildi (hepsi
-  READY_FOR_SALE), bunun için 1.7.5 sürümünü ASC'de boş bir taslak olarak AÇTIM (build YOK,
-  gönderim YOK — yalnız IAP oluşturmanın önünü açmak için). Taslak açıldıktan SONRA bile aynı hata
-  tekrar geldi — muhtemelen imzalanan sözleşmenin yazma izinlerine tam yayılması (Apple'da bazen
-  saatler sürebiliyor) ya da ayrı bir vergi/banka eksikliği. **Bir sonraki oturumda İLK İŞ:** ASC'de
-  tekrar dene; olmazsa ASC hesabında "İş, Vergi ve Bankacılık" sayfasını kontrol et (durum "Aktif"
-  mi). akce100'ün gerçek fiyatı biliniyor (TUR ₺59,99 manuel, USA $5,99 taban + otomatik eşitleme) —
-  200'lük için USA tabanını $8,99'a (1,5×) çekip otomatik eşitlemeye bırakmak, yalnız TUR'u elle
-  ₺129,99'a sabitlemek planlandı, henüz uygulanamadı.
+- [x] **200 akçe ASC tarafı TAMAMLANDI** (13 Kasım, ikinci deneme — kullanıcı sözleşmeyi imzaladıktan
+  sonra): IAP ürünü oluşturuldu (`com.rakuappdigital.sadrazam.akce200`, ASC id `6834415567`,
+  CONSUMABLE). EN/TR isim+açıklama yazıldı. Fiyat planı: USA taban $8,99 (akce100'ün $5,99'unun
+  1,5 katı, en yakın gerçek fiyat noktasına yuvarlandı) + otomatik eşitleme 173 ülkede (doğrulandı:
+  ör. ALB/AUT 6,99→9,99, AUS 9,99→14,99 — hepsi ~1,5×), TUR elle ₺129,99'a sabitlendi. Sahiplik/
+  erişilebilirlik akce100 ile birebir aynı 175 ülkeye açıldı.
+  **Kalan tek adım:** ASC "incelemeye hazır" (READY_TO_SUBMIT) durumuna geçmek için bir inceleme
+  ekran görüntüsü istiyor (Market'teki 200'lük paketi gösteren, cihaz boyutuna uygun bir görsel) —
+  bunu ASC arayüzünden 30 saniyede eklemek senin işin ya da bana söylersen ben üretip yüklerim.
+  Bu olmadan da ürün tamamen çalışır durumda, yalnız gönderim öncesi eklenmesi gerekiyor.
+  **Not:** IAP oluşturmanın önünü açmak için ASC'de 1.7.5 sürümünü boş bir taslak olarak açtım
+  (henüz build/gönderim yok — bir sonraki build bu taslağa yüklenecek).
 
 ## ✅ UYGULANDI, TEST EDİLDİ — "Divan'da Kalmak" seçimi (12 Kasım 2026): S-A · G-A · D-A · K1-B · K2-C · K3-A + E + Ö + kazanılan kozmetik + sürüm
 
