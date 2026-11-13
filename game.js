@@ -3834,6 +3834,7 @@ function showFreeLimitPopup() {
       <div id="paywall-declined-title">${esc((isEN ? t.en : t.tr).toLocaleUpperCase(isEN ? "en" : "tr"))}</div>
       <div class="sx-quote">“${esc(isEN ? t.qen : t.qtr)}”</div>
       <div class="sx-stats"><div><b>${cardsPlayed}</b>${isEN ? "DECISIONS" : "KARAR"}</div><div><b>${fTot ? fDone + " / " + fTot : "—"}</b>${isEN ? "DECREES" : "FERMAN"}</div><div><b>${_reignSplit}</b>${isEN ? "DIVAN SPLITS" : "BÖLÜNME"}</div></div>
+      <div class="sx-compare">${isEN ? "You took a different path than most players." : "Oyuncuların çoğundan farklı bir yol izledin."}</div>
       ${vk}
       <div class="sx-rew">${rew.map(r => `<span>${r}</span>`).join("")}</div>
       <div id="sx-emanet"></div>
@@ -8170,6 +8171,7 @@ function _fermanCloseYear() {
     if (_fermanStreak === 2) { forcedQueue.unshift(_getGazapCard()); reward += en ? " · The Sultan is enraged" : " · Sultan öfkeli"; }
     if (_fermanStreak >= 3) { _fermanNoReroll = true; reward += en ? " · Final warning: no change of decree" : " · Son uyarı: ferman değiştirilemez"; }
   }
+  try { _nux5Once("sadrazam_nux5_ferman", en ? "YOUR FIRST DECREE IS ON RECORD" : "İLK FERMANIN KAYDA GEÇTİ"); } catch (e) {}
   _an("ferman_close", { ok: ok ? 1 : 0, streak: _fermanStreak, pen, year });
   if (_ysCur) _ysCur.ferman = { ok, reward, pen };
   else _fermanEnqueue({ kind: "result", ok, reward, pen, ferman: _ferman });
@@ -8313,6 +8315,7 @@ function _showFermanOverlay(item, done) {
     updateAkceUI();
     _ferman = { year, demands: _fermanPick(year), rerolls: _fermanRerollsUsed(_ferman) + 1, noRr: false };
     _renderFermanChip();
+    try { _nuxChecklistMark("reroll"); } catch (e) {}
     ov.remove(); _showFermanOverlay({ kind: "new" }, done);
   };
 }
@@ -10088,6 +10091,7 @@ let _usturlapCard = null; // sayaç düşerken önizlemesi gösterilen kart
 function _usturlapShownFor(c) { return c === _usturlapCard; }
 function _itemSlotUsed(slotIndex, id) {
   itemsUsed++; if (id) uniqueItemsCollected.add(id);
+  try { _nuxChecklistMark("item"); } catch (e) {}
   playerItems[slotIndex] = null; playerItemExpiry[slotIndex] = null;
   if (activeItemIndex === slotIndex) { activeItemIndex = null; pendingItemEffect = null; card.style.boxShadow = ""; }
   updateItemBar();
@@ -10605,6 +10609,7 @@ function executeItem(slotIndex, item) {
   }
   itemsUsed++;
   uniqueItemsCollected.add(Object.keys(ITEMS).find(k => ITEMS[k] === item));
+  try { _nuxChecklistMark("item"); } catch (e) {}
 
   if (item.effect === "heal_20") {
     const lowestStat = Object.entries(stats).reduce((a, b) => b[1] < a[1] ? b : a);
@@ -11234,6 +11239,13 @@ function _an(type, p) { try { if (window.Analytics) window.Analytics.track(type,
 var _NQ = []; // var: dosyada önce tanımlı yükleme/kurtarma yolları da çağırabilir
 var _nCur = null, _nShown = 0, _nTimer = null;
 function _nEsc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+// İlk 5 Dakika Rozeti (13 Kasım 2026): yaşam boyu YALNIZ BİR KEZ gösterilen 3 kısa bildirim —
+// ilk karar, ilk ferman, ilk büyük (puan≥3) Vakayiname olayı. _notify ile aynı şerit, satın alma
+// yok, yalnız ilerleme hissi erken verilsin diye. Reign/oyun sayısından bağımsız, hesap ömrü boyunca.
+function _nux5Once(key, html) {
+  try { if (localStorage.getItem(key) === "1") return; localStorage.setItem(key, "1"); } catch (e) { return; }
+  _notify(html, 2600, "info");
+}
 function _notify(html, ms, kind) {
   if (!html) return;
   if ((_nCur && _nCur.html === html) || _NQ.some(x => x.html === html)) return;
@@ -11491,6 +11503,7 @@ function _arzResolve(c, dir) {
   const otherTxt = (en && c[other + "_text_en"]) ? c[other + "_text_en"] : (c[other + "_text"] || "");
   _cagToast(en ? `<b>THE SULTAN OVERRULED YOU</b><span>“${_escHtml(otherTxt)}”</span>`
                : `<b>SULTAN ARZINI DİNLEMEDİ</b><span>“${_escHtml(otherTxt)}”</span>`, 3600);
+  try { _nuxChecklistMark("arz"); } catch (e) {}
   _an("arz_result", { card: c.id, ok: 0, sabir: sultanSabir });
   return other;
 }
@@ -11895,6 +11908,7 @@ try { const _st = document.querySelector("#card-stamp i"); if (_st) _st.textCont
 let _cardShownAt = 0;
 function decide(dir) {
   if (!currentCard) return;
+  try { _nux5Once("sadrazam_nux5_card", window.LANG === 'en' ? "YOUR FIRST DECISION · The Divan is listening" : "İLK KARARIN · Divan seni dinliyor"); } catch (e) {}
   _collapseCriticalOffer(); // K-A: oyuncu karar verdi — teklif rozet olarak bekler
   const _advisedDir = dir;
   dir = _arzResolve(currentCard, dir); // Arz: Sultan tavsiyeni reddederse öbür seçenek uygulanır
@@ -13419,6 +13433,7 @@ function _recordChronicle(c, dir, newFlags) {
     let drop = 0; chronicle.forEach((e, i) => { if (e.sc < chronicle[drop].sc) drop = i; });
     chronicle.splice(drop, 1);
   }
+  if (sc >= 3) { try { _nux5Once("sadrazam_nux5_event", window.LANG === 'en' ? "This line was written to the Chronicle for the first time" : "Bu satır Vakayiname'ye ilk kez yazıldı"); } catch (e) {} }
 }
 function _chronicleHTML() {
   const en = window.LANG === 'en';
@@ -14327,13 +14342,65 @@ document.getElementById("akce-x")?.addEventListener("click", () => hideAkceScree
   updateAkceUI();
 })();
 
+// Mini Başarı Çizelgesi (13 Kasım 2026): yalnız ilk birkaç oyunda, İlerlemen çekmecesinin üstünde
+// 3 maddelik "bugün dene" kartı — keşfi yönlendirir, kalıcı bir ürün değil. 3 metin/davranış
+// varyantından biri hesap başına bir kez rastgele seçilir (ciniAutoDefault ile aynı kalıp).
+const NUX_CL_KEY = "sadrazam_nux_checklist";
+const NUX_CL_ITEMS = [
+  { k: "arz", tr: "Bir Arz'ı reddet", en: "Have an Arz rejected" },
+  { k: "item", tr: "Bir eşya kullan", en: "Use an item" },
+  { k: "reroll", tr: "Bir ferman değiştir", en: "Reroll a decree" },
+];
+function _nuxChecklistEligible() {
+  try {
+    if (localStorage.getItem(NUX_CL_KEY + "_done") === "1") return false;
+    return (parseInt(localStorage.getItem("sadrazam_games_played") || "0", 10)) < 3;
+  } catch (e) { return false; }
+}
+function _nuxChecklistVariant() {
+  try {
+    let v = localStorage.getItem(NUX_CL_KEY + "_variant");
+    if (!v) { v = ["A", "B", "C"][Math.floor(Math.random() * 3)]; localStorage.setItem(NUX_CL_KEY + "_variant", v); }
+    return v;
+  } catch (e) { return "A"; }
+}
+function _nuxChecklistProgress() { try { return JSON.parse(localStorage.getItem(NUX_CL_KEY + "_progress") || "{}"); } catch (e) { return {}; } }
+function _nuxChecklistMark(field) {
+  if (!_nuxChecklistEligible()) return;
+  try {
+    const p = _nuxChecklistProgress(); if (p[field]) return;
+    p[field] = 1; localStorage.setItem(NUX_CL_KEY + "_progress", JSON.stringify(p));
+    if (NUX_CL_ITEMS.every(i => p[i.k])) {
+      localStorage.setItem(NUX_CL_KEY + "_done", "1");
+      if (_nuxChecklistVariant() === "C") { const d = _defterGet(); d.seals++; _defterSet(d); }
+    }
+    _renderNuxChecklist();
+  } catch (e) {}
+}
+function _renderNuxChecklist() {
+  const grid = document.getElementById("progress-grid"); if (!grid || !grid.parentNode) return;
+  document.getElementById("nux-checklist")?.remove();
+  if (!_nuxChecklistEligible()) return;
+  const en = window.LANG === 'en', p = _nuxChecklistProgress(), variant = _nuxChecklistVariant();
+  const card = document.createElement("div"); card.id = "nux-checklist";
+  let body;
+  if (variant === "B") {
+    const next = NUX_CL_ITEMS.find(i => !p[i.k]);
+    body = `<div class="nux-cl-hint">${next ? (en ? `Not tried yet: ${next.en}` : `Henüz denemedin: ${next.tr}`) : (en ? "All tried!" : "Hepsini denedin!")}</div>`;
+  } else {
+    body = `<ul class="nux-cl-list">${NUX_CL_ITEMS.map(i => `<li class="${p[i.k] ? "done" : ""}">${en ? i.en : i.tr}</li>`).join("")}</ul>`
+      + (variant === "C" ? `<div class="nux-cl-reward">${en ? "Try all three, earn 1 Ledger seal" : "Üçünü de dene, Defter'e 1 mühür kazan"}</div>` : "");
+  }
+  card.innerHTML = `<div class="nux-cl-title">${en ? "TRY TODAY" : "BUGÜN DENE"}</div>${body}`;
+  grid.parentNode.insertBefore(card, grid);
+}
 // İLERLEMEN çekmecesi (5 Kasım 2026): tetikleyici satır + alttan açılan sheet
 (function initProgressSheet() {
   const trig = document.getElementById("progress-trigger");
   const sheet = document.getElementById("progress-sheet");
   const backdrop = document.getElementById("progress-sheet-backdrop");
   if (!trig || !sheet || !backdrop) return;
-  const open = () => { sheet.classList.add("on"); backdrop.classList.add("on"); trig.setAttribute("aria-expanded", "true"); };
+  const open = () => { _renderNuxChecklist(); sheet.classList.add("on"); backdrop.classList.add("on"); trig.setAttribute("aria-expanded", "true"); };
   const close = () => { sheet.classList.remove("on"); backdrop.classList.remove("on"); trig.setAttribute("aria-expanded", "false"); };
   trig.addEventListener("click", () => { if (window.playButtonTap) playButtonTap(); open(); });
   backdrop.addEventListener("click", close);

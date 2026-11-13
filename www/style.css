@@ -6550,6 +6550,17 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 #progress-sheet .ps-handle { width: 36px; height: 4px; border-radius: 3px; background: rgba(201,162,39,.35); margin: 2px auto 14px; }
 #progress-sheet .ps-title { font-family: 'Alegreya SC', serif; font-size: 13px; letter-spacing: 2px; color: #F0D08A; text-align: center; margin-bottom: 14px; }
 #progress-grid { width: 100%; max-width: 330px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Mini Başarı Çizelgesi (13 Kasım 2026): İlerlemen çekmecesinin üstünde, yalnız ilk birkaç oyunda */
+#nux-checklist { width: 100%; max-width: 330px; margin: 0 auto 12px; background: rgba(201,162,39,0.06);
+  border: 1px solid rgba(201,162,39,0.3); border-radius: 12px; padding: 12px 14px; box-sizing: border-box; }
+.nux-cl-title { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 10.5px; letter-spacing: 1.6px; color: var(--gold); margin-bottom: 7px; }
+.nux-cl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.nux-cl-list li { font-family: 'Alegreya', serif; font-size: 12.5px; color: rgba(240,230,208,.85); position: relative; padding-left: 16px; }
+.nux-cl-list li::before { content: "○"; position: absolute; left: 0; color: var(--gold-dim); font-size: 10px; top: 2px; }
+.nux-cl-list li.done { color: rgba(240,230,208,.45); text-decoration: line-through; }
+.nux-cl-list li.done::before { content: "✓"; color: var(--gold); }
+.nux-cl-hint { font-family: 'Alegreya', serif; font-style: italic; font-size: 12.5px; color: rgba(240,230,208,.8); }
+.nux-cl-reward { font-family: 'Alegreya', serif; font-style: italic; font-size: 11px; color: rgba(201,162,39,.75); margin-top: 6px; }
 .prog-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 118px; padding: 12px 8px;
   border-radius: 12px; border: 1px solid rgba(201,162,39,0.3); background: radial-gradient(ellipse at 50% 0%, rgba(201,162,39,0.12), rgba(201,162,39,0.03) 70%);
   color: var(--gold); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -7177,6 +7188,8 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
 .sx-kaftan img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 4px; box-sizing: border-box; }
 .sx-kick { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 9.5px; letter-spacing: 2.2px; color: rgba(201,162,39,.85); }
 .sx-quote { font-family: 'Alegreya', serif; font-style: italic; font-size: 12.5px; line-height: 1.4; color: rgba(240,230,208,.78); }
+/* Kişiselleştirilmiş Saltanat Özeti (13 Kasım 2026): nitel, teşvik edici tek satır — sayı/yüzde yok. */
+.sx-compare { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 11px; letter-spacing: .6px; color: var(--gold-light); text-align: center; margin: 2px 0; }
 .sx-stats { display: flex; width: 100%; border-top: 1px solid rgba(201,162,39,.25); border-bottom: 1px solid rgba(201,162,39,.25); padding: 7px 0; margin: 2px 0; }
 .sx-stats div { flex: 1; font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 8px; letter-spacing: 1px; color: rgba(240,230,208,.6); text-align: center; }
 .sx-stats b { display: block; font-family: 'Alegreya', serif; font-size: 19px; color: #F0E6D0; line-height: 1.1; }
