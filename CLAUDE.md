@@ -663,6 +663,35 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
   baklava, Market, toz, kayıt), `t_ot` (erken gece play|sleep), `t_go` (ölüm ekranı teklifi, Tam Sürüm, hareketi azalt),
   `t_ys`, `t_geo` (yerleşim eski↔yeni). Rastgele oyun erken biterse betik "NOT: koşu geçersiz" der — yeniden koş.
 
+## 3o. 2 Aralık 2026 — "Divan Kapısı" (P3-C + B-B + B-C; 1.7.5'in üstüne, build alınmadı)
+
+Öneri sayfası: https://claude.ai/artifact/QZSmvqdAqEHXqud7pFSkbc . Veri: paywall'ı görenlerin %61'i hiçbir şey seçmeden
+çıkıyordu; yeni oyuncuların %83'ü başka gün dönmüyor; bildirim izni yalnız %19'una soruluyordu (TODO.md madde 1).
+- **P3-C Mühürle, yarın devam et** (game.js `_sealReign`/`_unsealReign`/`_sealShowInfo`/`_sealMenuRefresh`, `_endFreeReign`'in altı):
+  2. yıl sınırında (paywall `#paywall-seal-btn` — yalnız ctx limit; ret sonrası Hüküm Fermanı özetinde `#free-limit-seal-btn`)
+  saltanat `SEAL_KEY` ("sadrazam_sealed" = {at, save, t}) yuvasına mühürlenir, ana kayıt silinir, `restartGame()` ile menüye
+  dönülür. Açılma: gece yarısı ama en az 8 saat sonra (`_sealUnlockAt`); Tam Sürüm alınırsa hemen. Tek yuva; mühürlü varken
+  yeni saltanat oynanır ama onda mühür seçeneği yok. Menüde OYNA altında `#seal-banner` (sayaç / "3. yıla devam et"; ≤640px
+  yükseklikte tek satır, sultan adı gizli — 320×568 menü taşmasın). Açılınca kayıt ana yuvaya yazılır, `_loadAdvance` ile
+  `loadGameState` sonunda `advanceYear()` çağrılır (satın alma yolu `unlockFullVersion` ile aynı desen).
+- **Ücretsiz sınır artık `_freeLimitY()`** = FREE_YEAR_LIMIT + `_sealBonus` (kayıtta `sealB`, saltanat başına bir kez; startGame'de
+  sıfırlanır). DECLINED yolu da +1. Sınıra dokunan yeni kod bunu kullanmalı.
+- **`_yearClosedFor`** (kayıtta `yc`): `_advanceYearInner` başındaki 4 kapanış (ferman/son/dönem/asır) aynı yıl için ikinci
+  advanceYear çağrısında atlanır. Eskiden satın alma sonrası ikinci çağrı `_endYearClose` huzur sayacını iki kez işleyebiliyordu.
+  `year_end` ölçümü de bir kez.
+- **Bildirim izni** (notifications.js): "Şimdilik hayır" artık `KEY="off"` YAZMAZ. Soru en çok 3 kez (`sadrazam_notif_shown`;
+  eski `ASKED=1` = 1 sayılır), aralar ≥20 saat (`sadrazam_notif_last`; "seal" hariç). Sorulmaz: izin açık, iOS izni "denied",
+  Ayarlar'dan kapatılmış (`sadrazam_notif_user_off`), ya da KEY off iken iOS durumu "prompt" değil. `Notif.canAsk(reason)`,
+  `Notif.ask(reason, host, {gift})` — host verilirse satır içi `.na-inline` kutu. B-B: 1. yıl sonu töreninde `.ys-na` (yarınki
+  hediye `_tomorrowGiftAmt`), B-C: mühür penceresinde `.seal-na`. Plan: mühür kapalıyken açılma anına "seal" bildirimi (ilk sırada,
+  günde ≤2 içinde), dokununca menü şeridi tazelenir. Yeni ölçümler: notif_ask {reason,n}, reign_sealed, reign_unsealed {h},
+  paywall_seal_tap, reign_summary_tap b:"seal", seal_full_tap.
+- **last_exit ölçümü** (analytics.js): her kararda `__anCtx()` → `sadrazam_an_last`; bir SONRAKİ açılışta tek `last_exit`
+  {cp, year, n, nux, alive, sealed, h} olayı. Sebep: iOS'ta app_hidden arka plana geçerken çoğu zaman gönderilemiyordu
+  (yıl 1 terk noktasının %61'i bilinmiyordu). Test `testler/t_last.js` (5/5).
+- **Test** `testler/t_seal.js` (iOS bildirim eklentisi taklitli, `ENGINE=webkit` destekli): 41/41 Chromium + WebKit. Paket
+  regresyonu: fuzz/ys/ot/geo temiz; t_sa/t_go/t_feat'teki FAIL'ler yalnız eski akçe fiyatı varsayımı (3→5) — HEAD'de de aynı.
+
 ## 3g. 4 Ekim 2026 (3. tur) sistemleri
 
 - **Dönemler** `ERA_DEFS`, `_eraState` (kayıtta `era`), `_eraPick` (getNextCard'da, %30, ayrı kanal;

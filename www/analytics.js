@@ -97,8 +97,14 @@
     } catch (e) {}
   }
   // Kart kararı: örneklenir. ms = kartın ekrana gelişinden karara kadar geçen süre.
+  // last_exit (2 Aralık 2026): iOS'ta arka plana geçerken gönderilen app_hidden çoğu zaman ağa çıkamıyor
+  // (yıl 1'i bitirmeyenlerin %61'inde "nerede bıraktı" verisi yoktu). Her kararda konum cihaza yazılır,
+  // bir SONRAKİ açılışta tek olay olarak gönderilir. Oyuncu hiç dönmezse veri yine kaybolur — ama dönenlerin
+  // önceki oturumu artık eksiksiz.
+  const LAST_KEY = "sadrazam_an_last";
   function card(payload) {
     if (!ENABLED) return;
+    try { const c = window.__anCtx && window.__anCtx(); if (c) localStorage.setItem(LAST_KEY, JSON.stringify({ cp: c.cp, year: c.year, n: c.n, nux: c.nux, s: sessionID, t: Date.now() })); } catch (e) {}
     try { if (Math.random() < CARD_SAMPLE) track("card_decided", payload); } catch (e) {}
   }
 
@@ -115,5 +121,17 @@
   } catch (e) {}
 
   window.Analytics = { track, card, flush, enabled: ENABLED };
-  setTimeout(() => track("session_start", {}), 0); // dil (translations.js) belirlendikten sonra
+  setTimeout(() => { // dil (translations.js) belirlendikten sonra
+    track("session_start", {});
+    try {
+      const raw = localStorage.getItem(LAST_KEY);
+      if (raw) {
+        localStorage.removeItem(LAST_KEY);
+        const o = JSON.parse(raw);
+        if (o && o.s !== sessionID) track("last_exit", { cp: o.cp, year: o.year, n: o.n, nux: o.nux,
+          alive: localStorage.getItem("sadrazam_save") ? 1 : 0, sealed: localStorage.getItem("sadrazam_sealed") ? 1 : 0,
+          h: Math.max(0, Math.round((Date.now() - (o.t || Date.now())) / 3600e3)) });
+      }
+    } catch (e) {}
+  }, 0);
 })();

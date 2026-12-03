@@ -1,5 +1,139 @@
 # Sadrazam — TODO
 
+## ✅ TAMAMLANDI — Akçe fiyat güncellemeleri (2 Aralık 2026)
+
+**ASC (App Store Connect, canlı):**
+- 200 akçe paketi: TR fiyatı ₺129,99 → **₺99,99** (iki 100'lük paketten daha pahalıydı, düzeltildi),
+  WAITING_FOR_REVIEW'a gönderildi.
+- USD fiyatları güncellendi: 10 akçe $0,99 (aynı) · 20 akçe **$1,49** · 50 akçe **$2,49** ·
+  100 akçe **$4,99** · 200 akçe **$8,49**. TR fiyatları (10/20/50/100) dokunulmadı.
+
+**Oyun içi akçe fiyatları (`game.js`, `www/` ve `ios/App/App/public/` senkron):**
+- Eşyalar: Kum Saati 3→**5**, Mühürlü Zarf 3→**5**, Usturlap/Mehter Kösü/Lale Soğanı 5→**7**.
+- Giriş kozmetikleri (6→**8**): Çini Çerçeve (9 desen), Divan Kedisi, Altın Toz, Kişisel Mühür
+  klasik/bronz/baskı.
+- Premium kozmetikler (8-9→**12**): Hünkâr Kaftan, Sedef Kakma Barlar, Mücevherli Mühür.
+- Dokunulmadı (bilerek): Divan Odaları (12-18), Kaftan Zümrüt/Lacivert, Hattat Kalemi (3), Padişah
+  Tuğraları (5) — 5 akçe'de kaldı.
+
+## 🔲 SIRADAKİ — 5 maddelik derin analiz + öneri paketi (2 Aralık 2026, kullanıcı onayladı, henüz KODLANMADI)
+
+Kaynak sohbet: bu oturum. Kullanıcı sayfayı kapatıp yeni oturumda devam edecek — **yeni oturumda
+önce bu bölümü oku**, aşağıdaki 5 maddeyi sıfırdan üretmeye gerek yok.
+
+### 1. Terk noktası analizi — ✅ GÜNCELLENDİ 2 Aralık 2026 (TelemetryDeck MCP, 6 Eki–2 Ara)
+Yöntem: yeni oyuncu = nux_first_card veya game_start n=1; d91a02 (geliştirici) hariç; "başka gün dönüş"
+yalnız ≥2 günlük kohortta, D7 ≥8 günlükte. Canlı sürüm hâlâ **1.7.3** (1.7.4/1.7.5 olayı yok).
+Betik: oturum scratchpad'i an.py (raw.json = groupBy day; dimensions {type:default} nesne, limit düz int).
+
+**Huni (293 yeni oyuncu):** yıl 1 bitirdi 193 (%66) → yıl 2 bitirdi 125 (%43) → paywall 157 (%54)
+→ Tam Sürüm **16 (%10)** · Saltanatı Bitir 45 · **hiçbir şey seçmeden çıktı 96 (%61)**.
+Tam Sürüm'ün 16'sı da paywall'ı gördüğü GÜN aldı (10 oyun içi, 6 menü); hepsi TR. Diğer alımlar:
+akçe100×4, akçe50×2, akçe20×1 (EN), akçe10×1.
+**Dönüş:** başka gün dönen %17 (50/287) · D1 %10 · D7+ %6. Yıl 1'i bitirenler %22, bitirmeyenler %9.
+12 Kasım sonrası kohort (66 kişi) daha kötü: başka gün %8, paywall sonrası dönüş 4/35.
+**2. saltanat:** %18 (yıl 1 bitirenlerde %27).
+**Bildirim izni:** yeni oyuncuların yalnız **55'ine (%19) soruldu**, evet 8 (%15).
+**Yıl 1 terk kartı** (100 kişi; 53'ünde kesin konum app_hidden/game_over/favor'dan): 0-2: 4 · 3-6: 13 ·
+**7-12: 18 (zirve)** · 13-18: 10 · 19-24: 8. Kalan 47'nin ~24'ü hiç kart verisi/yalnız ilk ipucu → çok erken
+(ilk 1-3 kart). app_hidden iOS'ta arka plana geçerken çoğunlukla gönderilemiyor (veri boşluğu).
+Yıl 1'de ölen yeni oyuncu yalnız 1 → terk ölüm değil, sıkılma/anlamama.
+**EN oyuncular (34):** yıl 1 bitirme **%32** (TR %70), başka gün %9, Tam Sürüm 0 → EN ilk yıl ayrı sorun.
+Sürüm kıyası yıl 1: 1.7.0 %55 → 1.7.1 %65 → 1.7.2 %66 → 1.7.3 %69 (yeni oyuncu deneyimi işe yaradı).
+
+Güncellenmiş öncelik: (a) bildirim iznini ÇOK daha fazla kişiye sor (1. saltanat sonu + somut hediye) —
+şu an %81'ine hiç sorulmuyor. Sebep kodda: `Notif.ask` yalnız saltanat bitip ana menüye dönünce
+(game.js ~13773) ya da günlük hediye sonrası (notifications.js:303) çağrılıyor; paywall'da sessizce
+çıkan %61 o menüyü hiç görmüyor → soru paywall ekranına/yıl 1 mührüne taşınmalı; (b) paywall'da %61 sessiz çıkış → üçüncü yumuşak seçenek; (c) yıl 1'de
+7-12. kart çukuru + EN ilk yıl; (d) ✅ 2 Aralık: `last_exit` olayı eklendi
+(her kararda cihaza yazılır, sonraki açılışta gönderilir; CLAUDE.md §3o). Aşağıdaki 12 Kasım notları tarihsel.
+
+**(Eski, 12 Kasım)** Huni (219 oyuncu, 1.7.0-1.7.3): 156 yeni → 105 (%67) yıl 1 bitirdi → 89 yıl 2 bitirdi → 79 "Görev
+Süreniz Doldu" gördü → 10 Tam Sürüm, 31 Saltanatı Bitir, **~42 (%53) hiçbir şey seçmeden çıktı**.
+36 kişi aynı oturumda 2. saltanata başladı. **~%16 başka gün geri döndü (en büyük kayıp).**
+Bildirim izni 6/44 (%13,6). Kozmetik 9 alım/5 kişi, kaftan/kalem/mühür SIFIR satış.
+
+Öncelik sırasıyla öneriler:
+1. **%84 geri dönmüyor** → bildirim izni isteme anını 1. saltanat BİTTİKTEN sonra somut bir
+   teklifle sor ("yarın 2 akçe hediye bekliyor"); oyun kapanırken "yarın Divan'da seni bekleyen"
+   cliffhanger ipucu bırak; 2+ gün dönmeyene kayıp-çerçeveli bildirim dene.
+2. **Freemium duvarında %53 kayboluyor** → ikili zorunlu seçime (Tam Sürüm / Saltanatı Bitir)
+   üçüncü yumuşak seçenek ekle ("yarın tekrar dene") — zaten planlanan S-A (Hüküm Fermanı) akışına
+   dahil edilebilir.
+3. **Yıl 1'de %33 terk** → TelemetryDeck'te "yılın kaçıncı kartında terk" dağılımını özellikle
+   iste (bu veri 12 Kasım özetinde yok); ilk 24 kartta en az bir net "iyi karar verdin" anı
+   garantile.
+4. **Aynı oturumda 2. oyun oranı düşük (36/105)** → oyun sonu ekranına "bu saltanatta kazandığın"
+   özeti + büyük "Yeni Saltanat" + altında "Marketi gez" linki.
+
+~~Blocker: TelemetryDeck MCP~~ → 2 Aralık'ta çalıştı, analiz yukarıda güncellendi.
+
+**Öneri sayfası (2 Aralık): https://claude.ai/artifact/QZSmvqdAqEHXqud7pFSkbc "Divan Kapısı"** — gerçek oyun
+ekranlarıyla. Paywall 3. seçenek: P3-A reklamla bir yıl · P3-B 10 akçeyle bir yıl · P3-C mühürle, yarın ücretsiz
+devam (önerim). Bildirim izni: B-A 5. kartta Sultan'ın hattı · B-B 1. yıl sonu töreninde satır içi "yarın 2 akçe"
+(önerim) · B-C P3-C mühür açılınca. Ortak kural: "Şimdilik hayır" kalıcı olmasın (şu an notifications.js:156
+ASKED=1 → bir daha asla sorulmuyor), en çok 2 kez daha farklı anda sor. **SEÇİM: P3-C B-B B-C — 2 Aralık UYGULANDI ve test edildi** (CLAUDE.md §3o; t_seal.js 41/41
+Chromium+WebKit). Commit/build YOK — kullanıcı onayı bekliyor; 1.7.5 build 56 bunu İÇERMİYOR (yeni build gerekir). Ekran betikleri: oturum scratchpad shot2.js/shot3.js
+(lib.js + DOM enjeksiyonu, sunucu 8791).
+
+### 2. Günlük geri dönüş fikirleri (benzer oyunlardan ilham)
+İlham: Reigns, Fallen London, Slay the Spire (günlük sabit-tohum challenge), Marvel Snap, Duolingo
+(streak), Clash Royale, Loop Hero/Darkest Dungeon, Township (async).
+1. **"Divan Fermanı" günlük sabit senaryo** — her gün aynı saatte sıfırlanan, tüm oyuncularda aynı
+   seed'li 12 kartlık saltanat, Game Center leaderboard'da o günün sıralaması. En güçlü, kanıtlanmış
+   retention aracı (Slay the Spire "Daily Climb").
+2. **"Vakayiname Bölümü" haftalık içerik damlatma** — her hafta 1 yeni kısa karakter arc'ı (3-5
+   kart), o hafta sınırlı, sonra Defter'e kalıcı arşivlenir.
+3. **"Kırk Gün Sadrazamı" streak ödülü** — streak sayısını görünür kıl, "bugün bitecek" uyarısı
+   (kayıp çerçeveli), 40 günlük rozet/kozmetik.
+4. **"Gece Yarısı Fermanı" zaman kilitli kart** — sadece belirli saatte (örn. 20:00-24:00) görünen
+   nadir kart/karakter.
+5. **"İmparatorluk Nabzı" pasif/async katman** — açılışta "yokluğunda 2 eyalette huzursuzluk arttı"
+   özeti, mevcut eyalet-isyan-hafızası sistemine doğal genişleme.
+
+### 3. Yeni satılabilir kozmetikler (her biri küçük bir oynanış perk'i taşıyor, mevcut kurala uygun)
+1. Mehter Takımı — alternatif fon müziği paketleri (6 akçe/paket, 3 varyant + döneme özel +2 stat).
+2. Kahve Fincanı — fal ritüeli (9 akçe) — Kader Tezgâhı/Müneccimbaşı konseptiyle ileride birleşebilir,
+   sahip olana sonraki saltanatın ilk kartında küçük ipucu.
+3. Defter Cildi — Vakayiname sayfa kenarı/kapak (8 akçe, 4 varyant), yaldız kenar → Defter ihsanına +1 akçe.
+4. Divan Hayvanları — Kedi'nin yanına Güvercin/Tûtî Kuşu (8 akçe/her biri), güvercin seçiliyse
+   günlük hediye bildirim ikonu değişir.
+5. İmza/Mühür Mürekkep Rengi — ferman imza çizgisi rengi (6 akçe, 4 varyant), saf koleksiyon ürünü.
+6. Yıl Geçişi Efekti — "Yeni Yıl" banner animasyonu (9 akçe, 3 varyant: kuş sürüsü/tuğra parıltısı/top atışı).
+7. Kritik An Çerçevesi — barlar kritikken ekran kenarı efekti (7 akçe, 3 varyant), Sedef Kakma
+   Barlar mantığıyla eşik 1-2 puan erken tetikleyebilir.
+8. "Taht Arkası" ana menü sahne paketleri — ÜCRETLİ üst segment (10 akçe/her biri: Fırtınalı
+   Boğaz/Veba Yılı/Fetih Şenliği), mevcut 4 ücretsiz sahnenin üstüne.
+9. Kart kaydırma sesi — dokunsal/sesli geri bildirim paketi (6 akçe, 3 varyant: mühür vuruşu/kâğıt
+   hışırtısı/divan çanı).
+10. "Saltanat Künyesi" — oyun sonu paylaşım görseli çerçeveleri (9 akçe/her biri) — aynı zamanda
+    ücretsiz pazarlama (paylaşılan görsel ne kadar gösterişli olursa o kadar paylaşılır).
+
+### 4. RevenueCat satış raporu — BLOCKER: gizli API anahtarı yok
+(2 Aralık: kullanıcı `appl_…` genel SDK anahtarını verdi → v2 API "Invalid API key". `sk_…` gizli V2 anahtarı gerekli.)
+Castle Bop'ta `~/.revenuecat/castlebop_v2.key` var ama Sadrazam için eşdeğeri yok. Oyun kodunda
+sadece public SDK key var (`appl_KlZySfvjUxObiFRjoLxjswysoic`), bununla satış raporu çekilemiyor.
+**Yeni oturumda kullanıcıdan isteneck:** RevenueCat → Project Settings → API Keys → Secret API
+Keys (V2) → Read-only anahtar oluştur, `~/.revenuecat/sadrazam_v2.key`'e koy veya ilet. Anahtar
+gelince: hangi akçe paketi/ürün ne kadar satıyor, hangi ülke/dönemde satış yoğunluğu, kozmetik
+satışlarının IAP tarafındaki karşılığı (madde 1'deki "kaftan/kalem/mühür sıfır satış" bulgusuyla
+çapraz doğrulama) raporlanacak, sonra artırım önerileri sunulacak.
+
+### 5. İçerik & görsel derinlik önerileri
+**İçerik:** mevsimlik "vaka" paketleri (3 ayda bir, gerçek Osmanlı olayına dayalı 10-15 kart,
+sınırlı süre sonra Defter'e arşivlenir — madde 2'deki haftalık fikirle aynı aile, daha büyük
+ölçek) · "Yarım Kalan Fermanlar" galerisi (geçmiş saltanatlardan sonuçsuz kararları geri getiren
+kartlar, Hanedan Hafızası'nın genişlemesi) · çok spesifik "mini hikaye rozetleri" (örn. "hiç
+savaşmadan 10 yıl sürdür").
+**Görsel:** kart geçişine hafif paralaks derinlik (oda/çini arka planla ön kart arasında) ·
+Mevsim Efekti'nin kartın İÇİNE de sızması (kış kartında kenarda kar birikintisi vb.) · Kritik
+An'da haptic+ses senkronu (Capacitor Haptics zaten bağımlılıklarda var) — temel deneyim güçlenince
+madde 3'teki "Kritik An Çerçevesi" kozmetiğinin satılabilirliği de artar.
+
+**Sıradaki (onay gerekli):** yukarıdaki 5 maddeden hangisiyle devam edileceği kullanıcıdan
+beklenіyor — muhtemel sıra: önce madde 1 (taze TelemetryDeck verisi) + madde 4 (RevenueCat
+anahtarı), sonra içerik/kozmetik kodlamasına geçilir.
+
 ## 📦 1.7.5 / build 56 ASC'YE YÜKLENDİ (13 Kasım 2026)
 
 Delivery UUID `00832c83-e8f6-46e4-9355-5c91a84a3961`. İşlendi, `processingState: VALID`. **Build

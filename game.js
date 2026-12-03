@@ -17,6 +17,13 @@ const PASSIVE_HAZINE_DRAIN = 2;  // yıl başına hazine drain (değişmedi)
 const FREE_YEAR_LIMIT = 2;
 const DECLINED_YEAR_LIMIT = FREE_YEAR_LIMIT;
 const FREE_GAMES_BEFORE_PAYWALL = 2;
+// P3-C "Mühürle, yarın devam et" (2 Aralık 2026): 2. yıl sınırında saltanat ayrı bir yuvaya (SEAL_KEY)
+// mühürlenir; ertesi gün o saltanat 1 yıl daha ücretsiz oynanır (saltanat başına bir kez, kayıtta sealB).
+const SEAL_KEY = "sadrazam_sealed";
+let _sealBonus = 0;        // bu saltanata mühürle eklenen ücretsiz yıl (0/1)
+let _yearClosedFor = -1;   // yıl kapanışı (ferman/son/dönem/asır) yapılmış son yıl — ikinci advanceYear çağrısı kapatmasın
+let _loadAdvance = false;  // loadGameState sonunda dealNext yerine yılı ilerlet (mühür açılınca)
+function _freeLimitY() { return FREE_YEAR_LIMIT + (_sealBonus ? 1 : 0); }
 
 // ── Akçe & İkinci Şans ─────────────────────────────────────────────
 const SECOND_CHANCE_DAILY_AD_LIMIT = 5;
@@ -210,6 +217,10 @@ function getDailyGiftStatus() {
   const joker = _kediOn() && st.last === _dateKeyOffset(-2) && (!st.jokerAt || _daysBetween(st.jokerAt, today) >= 30);
   const day = (st.last === _dateKeyOffset(-1) || joker) ? (st.streak % DAILY_GIFT_DAYS) + 1 : 1;
   return { claimed: false, day, reward: _dailyGiftReward(day), dbl: 0, joker };
+}
+// Yarın gelirse alacağı günlük hediye (bugün aldıysa seri sürer, almadıysa yarın seri 1. günden başlar)
+function _tomorrowGiftAmt() {
+  try { const g = getDailyGiftStatus(); return _dailyGiftReward(g.claimed ? (g.day % DAILY_GIFT_DAYS) + 1 : 1); } catch (e) { return 0; }
 }
 function _claimDailyGift() {
   const stt = getDailyGiftStatus();
@@ -2647,11 +2658,11 @@ const ITEMS = {
   casus_maskesi:  { icon: "assets/icons/item-casus-maskesi.png",  name: "Casus Maskesi",  desc: "Bu kartı atla, sonraki kart gelsin",  effect: "skip_card",     color: "#2980b9" },
   dervis_muska:   { icon: "assets/icons/item-dervis-muska.png",   name: "Derviş Muskası", desc: "Bu kart Sultan sabrını etkilemez",    effect: "block_sabir",   color: "#8e44ad" },
   // Market eşyaları (4 Ekim 2026) — kendi fiyatları var (price); passive: kutuda bekler, gerektiğinde kendiliğinden çalışır
-  usturlap:       { icon: "assets/icons/item-usturlap.png",       name: "Müneccim Usturlabı", desc: "Sonraki 3 kartta seçeneklerin etkilerini gösterir", effect: "preview_3", color: "#c9a227", price: 5 },
-  kum_saati:      { icon: "assets/icons/item-kum-saati.png",      name: "Kum Saati",      desc: "Zamanlı kartta fitil iki kat yavaş yanar (kendiliğinden)", effect: "fuse_slow", color: "#b0572a", price: 3, passive: true },
-  mehter_kosu:    { icon: "assets/icons/item-mehter-kosu.png",    name: "Mehter Kösü",    desc: "Ordu 15'in altına düşerse bir kez +15 (kendiliğinden)", effect: "ordu_rescue", color: "#c0392b", price: 5, passive: true },
-  lale_sogani:    { icon: "assets/icons/item-lale-sogani.png",    name: "Lale Soğanı",    desc: "Lale Devri'nde Halkın Öfkesi −15; diğer dönemlerde Saray +6", effect: "lale", color: "#c0392b", price: 5 },
-  muhurlu_zarf:   { icon: "assets/icons/item-muhurlu-zarf.png",   name: "Mühürlü Zarf",   desc: "Bekleyen en yakın gecikmeli sonucu 8 kart erteler", effect: "delay_8", color: "#8a1d12", price: 3 },
+  usturlap:       { icon: "assets/icons/item-usturlap.png",       name: "Müneccim Usturlabı", desc: "Sonraki 3 kartta seçeneklerin etkilerini gösterir", effect: "preview_3", color: "#c9a227", price: 7 },
+  kum_saati:      { icon: "assets/icons/item-kum-saati.png",      name: "Kum Saati",      desc: "Zamanlı kartta fitil iki kat yavaş yanar (kendiliğinden)", effect: "fuse_slow", color: "#b0572a", price: 5, passive: true },
+  mehter_kosu:    { icon: "assets/icons/item-mehter-kosu.png",    name: "Mehter Kösü",    desc: "Ordu 15'in altına düşerse bir kez +15 (kendiliğinden)", effect: "ordu_rescue", color: "#c0392b", price: 7, passive: true },
+  lale_sogani:    { icon: "assets/icons/item-lale-sogani.png",    name: "Lale Soğanı",    desc: "Lale Devri'nde Halkın Öfkesi −15; diğer dönemlerde Saray +6", effect: "lale", color: "#c0392b", price: 7 },
+  muhurlu_zarf:   { icon: "assets/icons/item-muhurlu-zarf.png",   name: "Mühürlü Zarf",   desc: "Bekleyen en yakın gecikmeli sonucu 8 kart erteler", effect: "delay_8", color: "#8a1d12", price: 5 },
 };
 
 // Her item için oyuncu rehberi
@@ -2966,7 +2977,7 @@ function maybeShowStarterOffer() {
   try { games = parseInt(localStorage.getItem('sadrazam_games_played') || '0', 10); seen = localStorage.getItem(STARTER_SEEN_KEY) === "1"; } catch (e) { return; }
   if (seen || games < STARTER_AFTER_GAMES || !_starterAvailable()) return;
   if (introScreen.style.display === "none") return; // ana menüde değilsek bekle
-  if (document.querySelector("#rating-overlay, #katib-overlay, #daily-gift-overlay, #notif-ask")) return;
+  if (document.querySelector("#rating-overlay, #katib-overlay, #daily-gift-overlay, #notif-ask, #seal-ov, #seal-swap")) return;
   try { localStorage.setItem(STARTER_SEEN_KEY, "1"); if (!localStorage.getItem(STARTER_BAND_AT)) localStorage.setItem(STARTER_BAND_AT, String(Date.now())); } catch (e) {}
   showStarterOffer();
 }
@@ -3569,6 +3580,13 @@ function showPaywallScreen(fromMenu = false) {
   if (status) status.textContent = '';
   const buyBtn = document.getElementById('paywall-buy-btn');
   if (buyBtn) buyBtn.style.display = '';
+  // P3-C: yalnız 2. yıl sınırında (menüden/başlangıçtan/yumuşak tekliften değil)
+  const sealBtn = document.getElementById('paywall-seal-btn');
+  if (sealBtn) {
+    const showSeal = !fromMenu && !_paywallAtGameStart && !_paywallSoftOffer && _sealAvailable();
+    sealBtn.classList.toggle('hidden', !showSeal);
+    if (showSeal) sealBtn.innerHTML = _sealOptHTML();
+  }
   const quitBtn = document.getElementById('paywall-quit-btn');
   if (quitBtn) {
     const isEN = window.LANG === 'en';
@@ -3631,6 +3649,7 @@ document.getElementById('paywall-demo-reset')?.addEventListener('click', () => {
 
 async function unlockFullVersion() {
   hidePaywallScreen();
+  try { _sealMenuRefresh(); } catch (e) {} // Tam Sürüm: mühürlü saltanat hemen açılır
   isPaywalled = false;
   if (_paywallAtGameStart) {
     // Oyun hiç başlamamıştı (3. yeniden başlatma paywall'ı) — direkt ilk kartı dağıt
@@ -3703,6 +3722,7 @@ async function restoreFullVersion() {
 }
 
 document.getElementById('paywall-buy-btn')?.addEventListener('click', _paywallBuy);
+document.getElementById('paywall-seal-btn')?.addEventListener('click', () => { _an("paywall_seal_tap", { year }); _sealReign(); });
 document.getElementById('paywall-restore-btn')?.addEventListener('click', restoreFullVersion);
 function _quitAfterPaywall() {
   isPaywalled = false;
@@ -3783,7 +3803,7 @@ document.getElementById('paywall-quit-btn')?.addEventListener('click', () => {
 });
 
 function _freeYearLimitReached() {
-  return FREEMIUM_ENABLED && !isFullVersionUnlocked() && year > FREE_YEAR_LIMIT;
+  return FREEMIUM_ENABLED && !isFullVersionUnlocked() && year > _freeLimitY();
 }
 let _paywallFromGuard = false; // dealNext kilidi tetikledi: satın alınırsa yıl ilerletilmez
 function _enforceFreeYearLimit() {
@@ -3799,6 +3819,137 @@ function _endFreeReign() {
   _actuallyTriggerGameOver(isEN
     ? "Your two-year term in the free version has ended. The seal returns to the Sultan — until the Full Version."
     : "Ücretsiz sürümdeki iki yıllık görev süreniz doldu. Mühür, Tam Sürüm'e kadar Sultan'a geri döndü.", "free_limit");
+}
+
+// ── P3-C · Mühürle, yarın devam et (2 Aralık 2026) ─────────────────────
+// Veri: paywall'ı görenlerin %61'i hiçbir şey seçmeden çıkıyordu, yeni oyuncuların %83'ü başka gün dönmüyordu.
+// 2. yıl sınırında (paywall ya da Hüküm Fermanı özeti) saltanat bitirilmeden ayrı yuvaya mühürlenir:
+// SEAL_KEY = { at: açılma anı (ms), save: saveGameState kaydı (sealB:1), t }. Tek yuva; mühürlü saltanat
+// beklerken yeni saltanat oynanabilir. Açılınca kayıt ana yuvaya yazılır, loadGameState yılı ilerletir
+// (_loadAdvance) ve saltanat 3. yılını oynar; 3. yıl sonunda sınır yine gelir, mühür seçeneği o saltanatta yok.
+// Tam Sürüm alınırsa mühür hemen açılır. B-C: mühür penceresinde bildirim sorusu (Notif.ask "seal", satır içi).
+function _sealGet() {
+  try { const o = JSON.parse(localStorage.getItem(SEAL_KEY) || "null"); return o && o.save && o.save.selectedSultanId && typeof o.at === "number" ? o : null; }
+  catch (e) { return null; }
+}
+function _sealIsOpen(o) { return !!o && (Date.now() >= o.at || isFullVersionUnlocked()); }
+// Yarın: gece yarısı, ama en az 8 saat sonra (23:50'de mühürleyen 10 dakikada açmasın)
+function _sealUnlockAt(now) { const d = new Date(now); d.setHours(24, 0, 0, 0); return Math.max(d.getTime(), now + 8 * 3600e3); }
+function _sealAvailable() {
+  return FREEMIUM_ENABLED && !isFullVersionUnlocked() && !_sealBonus && !isChallengeMode && !isGameOver
+    && !!selectedSultan && year === FREE_YEAR_LIMIT && !_sealGet();
+}
+function _sealLeft(o) {
+  const ms = Math.max(0, o.at - Date.now()), h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3);
+  return `${String(h).padStart(2, "0")} : ${String(m).padStart(2, "0")}`;
+}
+function _sealSultanName(o) {
+  const en = window.LANG === 'en', su = o && SULTANS.find(x => x.id === o.save.selectedSultanId);
+  if (!su) return "";
+  return (en && window.EN_SULTANS && window.EN_SULTANS[su.id]) ? window.EN_SULTANS[su.id].name : su.name;
+}
+// notifications.js bildirim planı için: mühür kapalıysa açılma anı + sultan adı
+function _sealNotifInfo() { const o = _sealGet(); return o && !_sealIsOpen(o) ? { at: o.at, name: _sealSultanName(o), year: (o.save.year || 2) + 1 } : null; }
+function _sealOptHTML() {
+  const en = window.LANG === 'en';
+  return `<span class="so-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M8.5 15 7 21l5-2 5 2-1.5-6"/></svg>${en ? "SEAL IT, CONTINUE TOMORROW" : "MÜHÜRLE, YARIN DEVAM ET"}</span>`
+    + `<small>${en ? `Your reign waits; tomorrow you play year ${year + 1} for free.` : `Saltanatın bekler; yarın ${year + 1}. yılı ücretsiz oynarsın.`}</small>`;
+}
+function _sealReign() {
+  if (!_sealAvailable()) return;
+  _sealBonus = 1;
+  saveGameState();
+  let save = null; try { save = JSON.parse(localStorage.getItem('sadrazam_save') || "null"); } catch (e) {}
+  if (!save || !save.sealB) { _sealBonus = 0; return; }
+  try { localStorage.setItem(SEAL_KEY, JSON.stringify({ at: _sealUnlockAt(Date.now()), save, t: Date.now() })); }
+  catch (e) { _sealBonus = 0; return; }
+  _an("reign_sealed", { year, cards: cardsPlayed });
+  if (window.playSelectConfirm) playSelectConfirm();
+  hidePaywallScreen();
+  document.getElementById('free-limit-overlay')?.remove();
+  _paywallFromGuard = false;
+  isPaywalled = false;
+  isGameOver = true;
+  _sealBonus = 0;
+  try { stopAmbientMusic(); } catch (e) {}
+  restartGame(); // ana kaydı siler (mühürlü kopya SEAL_KEY'de), ana menüye döner
+  _sealMenuRefresh();
+  _sealShowInfo(true);
+  try { if (window.Notif) Notif.reschedule(); } catch (e) {}
+}
+// Mühür penceresi: sayaç + (B-C) bildirim sorusu + Tam Sürüm ile hemen devam
+function _sealShowInfo(justSealed) {
+  const o = _sealGet(); if (!o) return;
+  document.getElementById('seal-ov')?.remove();
+  const en = window.LANG === 'en', open = _sealIsOpen(o), ny = (o.save.year || 2) + 1, sName = _sealSultanName(o);
+  const ov = document.createElement('div');
+  ov.id = 'seal-ov'; ov.className = 'info-panel-overlay';
+  ov.innerHTML = `<div class="ip-box seal-box" role="dialog">
+      <div class="ip-title">${justSealed ? (en ? "REIGN SEALED" : "SALTANAT MÜHÜRLENDİ") : (en ? "SEALED REIGN" : "MÜHÜRLÜ SALTANAT")}</div><div class="ip-div"></div>
+      <p>${en ? `Your decisions, your decree and the consequences still on their way are kept as they are. <b>Year ${ny}</b> opens tomorrow, free.`
+              : `Kararların, fermanın ve yolda olan sonuçlar olduğu gibi saklandı. <b>${ny}. yıl</b> yarın ücretsiz açılır.`}${sName ? `<br><span class="seal-who">${_nEsc(sName)}</span>` : ""}</p>
+      ${open ? "" : `<div class="seal-cd">${_sealLeft(o)}</div><div class="seal-chip">${en ? "until the seal opens" : "mührün açılmasına"}</div>`}
+      <div class="seal-na"></div>
+      ${open ? `<button type="button" class="seal-go">${en ? `CONTINUE TO YEAR ${ny}` : `${ny}. YILA DEVAM ET`}</button>`
+             : `<button type="button" class="seal-full">${en ? "Full Version · continue now" : "Tam Sürüm · hemen devam et"}</button>`}
+      <button type="button" class="seal-close">${en ? "Close" : "Kapat"}</button>
+    </div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('on'));
+  let tick = null;
+  const close = () => { clearInterval(tick); ov.classList.remove('on'); setTimeout(() => ov.remove(), 250); };
+  if (!open) tick = setInterval(() => { const c = ov.querySelector('.seal-cd'); if (!ov.isConnected) { clearInterval(tick); return; } if (c) c.textContent = _sealLeft(o); if (_sealIsOpen(o)) { close(); _sealMenuRefresh(); } }, 15000);
+  ov.querySelector('.seal-close').onclick = close;
+  ov.querySelector('.seal-go')?.addEventListener('click', () => { close(); _unsealReign(); });
+  ov.querySelector('.seal-full')?.addEventListener('click', () => { close(); _an("seal_full_tap", {}); showPaywallScreen(true); });
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  try { if (window.Notif && !open) Notif.ask("seal", ov.querySelector('.seal-na')); } catch (e) {}
+}
+// Ana menü şeridi (OYNA'nın altında): mühür kapalıyken sayaç, açıkken "3. yıla devam et"
+function _sealMenuRefresh() {
+  const o = _sealGet(), wrap = document.getElementById('intro-buttons');
+  let b = document.getElementById('seal-banner');
+  if (!o || !wrap) { b?.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.id = 'seal-banner';
+    b.addEventListener('click', () => { const s = _sealGet(); if (!s) { _sealMenuRefresh(); return; } if (_sealIsOpen(s)) _unsealReign(); else _sealShowInfo(false); });
+    document.getElementById('btn-play')?.insertAdjacentElement('afterend', b);
+  }
+  const en = window.LANG === 'en', open = _sealIsOpen(o), ny = (o.save.year || 2) + 1, sName = _sealSultanName(o);
+  b.classList.toggle('open', open);
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="10" r="6"/><path d="M8.5 15 7 21l5-2 5 2-1.5-6"/></svg>`
+    + `<span><b>${open ? (en ? "THE SEAL IS OPEN" : "MÜHÜR AÇILDI") : (en ? "SEALED REIGN" : "MÜHÜRLÜ SALTANAT")}</b>`
+    + `<small>${sName ? `<span class="sb-who">${_nEsc(sName)} · </span>` : ""}${open ? (en ? `continue to year ${ny}` : `${ny}. yıla devam et`) : (en ? `year ${ny} in ${_sealLeft(o)}` : `${ny}. yıla ${_sealLeft(o)}`)}</small></span>`;
+}
+setInterval(() => { try { if (introScreen.style.display !== 'none') _sealMenuRefresh(); } catch (e) {} }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { _sealMenuRefresh(); } catch (e) {} } });
+function _unsealReign() {
+  const o = _sealGet(); if (!o) { _sealMenuRefresh(); return; }
+  if (!_sealIsOpen(o)) { _sealShowInfo(false); return; }
+  const go = () => {
+    try { localStorage.removeItem(SEAL_KEY); localStorage.setItem('sadrazam_save', JSON.stringify(o.save)); } catch (e) { return; }
+    _sealMenuRefresh();
+    _an("reign_unsealed", { year: o.save.year || 0, h: Math.round((Date.now() - (o.t || Date.now())) / 3600e3) });
+    if (window.playSelectConfirm) playSelectConfirm();
+    _loadAdvance = true;
+    _resumeSavedGame(o.save);
+    try { if (window.Notif) Notif.reschedule(); } catch (e) {}
+  };
+  if (!_getResumableSave()) { go(); return; }
+  // Süren başka bir saltanat var: o silinecek — sor
+  const en = window.LANG === 'en';
+  document.getElementById('seal-swap')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'seal-swap'; ov.className = 'info-panel-overlay';
+  ov.innerHTML = `<div class="ip-box" role="dialog"><div class="ip-title">${en ? "TWO REIGNS" : "İKİ SALTANAT"}</div><div class="ip-div"></div>
+      <p>${en ? "You have another reign in progress. If you return to the sealed one, the other will be erased." : "Süren başka bir saltanatın var. Mühürlü saltanata dönersen öbürü silinir."}</p>
+      <button type="button" class="ss-yes">${en ? "RETURN TO THE SEALED REIGN" : "MÜHÜRLÜ SALTANATA DÖN"}</button>
+      <button type="button" class="ss-no">${en ? "Cancel" : "Vazgeç"}</button></div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('on'));
+  const close = () => ov.remove();
+  ov.querySelector('.ss-yes').onclick = () => { close(); clearSave(); go(); };
+  ov.querySelector('.ss-no').onclick = close;
 }
 
 // S-A · Hüküm Fermanı (12 Kasım 2026): ücretsiz saltanatın 2. yıl sonu. Eskiden tek paragraflık satış
@@ -3839,11 +3990,12 @@ function showFreeLimitPopup() {
       <div class="sx-rew">${rew.map(r => `<span>${r}</span>`).join("")}</div>
       <div id="sx-emanet"></div>
       <button id="free-limit-end-btn" class="free-limit-primary">${isEN ? 'NEW REIGN' : 'YENİ SALTANAT'}<small>${isEN ? "your chronicle is sealed, the seal passes on" : "vakayinamen mühürlenir, mühür yeni saltanata geçer"}</small></button>
+      ${_sealAvailable() ? `<button id="free-limit-seal-btn" class="seal-opt" type="button">${_sealOptHTML()}</button>` : ""}
       <div id="paywall-declined-text">${isEN
         ? "In the free version a reign lasts 2 years; you can begin as many reigns as you like. The Full Version lets this one go on."
         : "Ücretsiz sürümde bir saltanat 2 yıl sürer; dilediğin kadar yeni saltanat başlatabilirsin. Tam Sürüm bu saltanatı sürdürür."}</div>
       ${_pendingConsequencesHTML(2)}
-      <button id="free-limit-full-btn" class="free-limit-secondary">${isEN ? 'Full Version · continue from year 3' : 'Tam Sürüm · 3. yıldan devam et'}</button>
+      <button id="free-limit-full-btn" class="free-limit-secondary">${isEN ? `Full Version · continue from year ${year + 1}` : `Tam Sürüm · ${year + 1}. yıldan devam et`}</button>
     </div>`;
   document.body.appendChild(overlay);
   try { const eo = _emanetOfferEl("ferman"); if (eo) overlay.querySelector("#sx-emanet").appendChild(eo); } catch (e) {}
@@ -3852,6 +4004,7 @@ function showFreeLimitPopup() {
   let closing = false;
   const close = (cb) => { if (closing) return; closing = true; overlay.style.transition = 'opacity 0.3s ease'; overlay.style.opacity = '0'; setTimeout(() => { overlay.remove(); cb(); }, 300); };
   document.getElementById('free-limit-full-btn').onclick = () => { _an("reign_summary_tap", { b: "full" }); close(() => showPaywallScreen(false)); };
+  document.getElementById('free-limit-seal-btn')?.addEventListener('click', () => { _an("reign_summary_tap", { b: "seal" }); close(() => _sealReign()); });
   document.getElementById('free-limit-end-btn').onclick = () => { _an("reign_summary_tap", { b: "new" }); close(() => { isPaywalled = false; _endFreeReign(); }); };
 }
 
@@ -4297,6 +4450,7 @@ function startGame() {
   _cagReset(null);
   try { const pp = JSON.parse(localStorage.getItem(PAID_PENDING) || "null"); _paidDone(); if (pp && +pp.cost > 0) { addAkce(+pp.cost); _an("paid_refund", { kind: pp.kind, cost: +pp.cost, at: "new_game" }); } } catch (e) {} // bitmeden bırakılan saltanatın kullanılmamış ödemesi
   _v8Reset();
+  _sealBonus = 0; _yearClosedFor = -1; _loadAdvance = false;
   try { _emanetStart(); _applyCosmetics(); } catch (e) { console.warn('[emanet]', e); }
   try { if (window.OtekiOda) OtekiOda.reset(); } catch (e) {}
   try { localStorage.removeItem(LUTUF_PENDING); } catch (e) {}
@@ -4738,6 +4892,7 @@ fetch("data/cards.json")
   .then(data => {
     allCards = data.cards;
     checkResumeAvailable();
+    try { _sealMenuRefresh(); } catch (e) {}
   });
 
 // ── SAVE / RESUME ─────────────────────────────────────────────────
@@ -4782,6 +4937,7 @@ function saveGameState() {
       // 8 Ekim 2026: başarım sayaçları da kayda girer (kayıttan dönülünce sıfırlanıyordu)
       v8: _v8Save(),
       oteki: (() => { try { return window.OtekiOda ? OtekiOda.save() : null; } catch (e) { return null; } })(),
+      sealB: _sealBonus, yc: _yearClosedFor,
       ach: { seen: [...seenCharacters], letters: receivedLetters, chance: chanceCardsPlayed, cstreak: chanceStreak, chains: chainsCompleted, war: warVictory, wars: warVictories, items: itemsUsed, uniq: [...uniqueItemsCollected], minH: minHazine, maxS: maxSaray, maxH: maxHazine, minA: minAnyStat, sc: _scUsedThisGame },
       v: 3
     };
@@ -4846,6 +5002,8 @@ function _askResumeThen(onNew) {
 
 function loadGameState(s) {
   isPaywalled = false; // kayıtlar her zaman paywall tetiklenmeden önce alınır, savunma amaçlı sıfırlama
+  _sealBonus = s.sealB ? 1 : 0;
+  _yearClosedFor = typeof s.yc === "number" ? s.yc : -1;
   // Sultan ve danışmanları geri yükle
   selectedSultan = SULTANS.find(su => su.id === s.selectedSultanId) || SULTANS[0];
   selectedAdvisors = (s.selectedAdvisorIds || []).map(id => ADVISORS.find(a => a.id === id)).filter(Boolean);
@@ -4949,6 +5107,14 @@ function loadGameState(s) {
   // Tutorial atlansın — devam ediyoruz
   localStorage.setItem('sadrazam_tutorial_done', '1');
   gameScreen.classList.remove("hidden");
+  if (_loadAdvance) {
+    // Mühür açıldı: kayıt 2. yıl sınırında (paywall anında) alınmıştı — yılı ilerlet (kapanışlar
+    // _yearClosedFor sayesinde tekrar işlenmez, Yıl Sonu ekranı _ysLastYear sayesinde tekrar çıkmaz).
+    _loadAdvance = false;
+    advanceYear();
+    if (!isGameOver && !isPaywalled) { saveGameState(); dealNext(); }
+    return;
+  }
   dealNext();
 }
 
@@ -8931,7 +9097,7 @@ function _ysReset(saved) {
 }
 function _ysStart() {
   const item = { kind: "yearend", endedYear: year, stations: [], ferman: null };
-  _an("year_end", { year, saray: stats.saray, ordu: stats["yeniçeri"], ulema: stats.ulema, hazine: stats.hazine, sabir: sultanSabir, cards: cardsPlayed });
+  if (_yearClosedFor !== year) _an("year_end", { year, saray: stats.saray, ordu: stats["yeniçeri"], ulema: stats.ulema, hazine: stats.hazine, sabir: sultanSabir, cards: cardsPlayed });
   _fermanQueue.push(item); // önce Yıl Sonu, sonra bu dönümde sıraya girenler
   return item;
 }
@@ -9044,8 +9210,11 @@ function _showYearEnd(item, done) {
     <ul class="ys-a4">${lines}</ul>
     <div class="ys-a5">${deltas}</div>
     ${fm}${st ? `<div class="ys-a6b">${st}</div>` : ""}
+    <div class="ys-na"></div>
     <button type="button" class="ys-a7">${btn}</button></div>`;
   document.body.appendChild(ov);
+  // B-B (2 Aralık 2026): ilk yılın sonunda, tören içinde satır içi bildirim sorusu (yarınki hediye somut)
+  if (ey === 1) { try { if (window.Notif && !isGameOver) Notif.ask("y1", ov.querySelector(".ys-na"), { gift: _tomorrowGiftAmt() }); } catch (e) {} }
   if (f) _fermanAfBind(ov, f);
   if (window.playYearAdvance) { /* yıl sesi advanceYear'da zaten çaldı */ }
   const steps = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"];
@@ -9436,15 +9605,15 @@ const COSM_KEY = "sadrazam_cosmetics";
 // CINI_FRAMES dizisinin DIŞINDA tutulur — "off" gibi özel bir sentinel, satın alma/emanet
 // mantığına hiç girmez (bkz. _frameK, _cosmSel).
 const CINI_FRAMES = [
-  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 6 },
-  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 6 },
-  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 6 },
-  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 6 },
-  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 6 },
-  { k: "padisah_muhru", tr: "Padişah Mührü", en: "Imperial Seal",  price: 6 },
-  { k: "yildiznama",    tr: "Yıldıznama",    en: "Star Chart",     price: 6 },
-  { k: "hareli_ipek",   tr: "Hareli İpek",   en: "Watered Silk",   price: 6 },
-  { k: "mucevher_tac",  tr: "Mücevher Taç",  en: "Jewelled Crown", price: 6 },
+  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 8 },
+  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 8 },
+  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 8 },
+  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 8 },
+  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 8 },
+  { k: "padisah_muhru", tr: "Padişah Mührü", en: "Imperial Seal",  price: 8 },
+  { k: "yildiznama",    tr: "Yıldıznama",    en: "Star Chart",     price: 8 },
+  { k: "hareli_ipek",   tr: "Hareli İpek",   en: "Watered Silk",   price: 8 },
+  { k: "mucevher_tac",  tr: "Mücevher Taç",  en: "Jewelled Crown", price: 8 },
 ];
 const CINI_LEGACY = ["iznik", "kutahya", "lale"];
 const CINI_TILE_KEYS = ["iznik", "kutahya", "lale", "tekfur", "rustem"];
@@ -9477,7 +9646,7 @@ const COSMETICS = {
   // basit/sade/auto) her zaman ücretsiz ve opts dışında tutulur — bkz. _kaftanOwnedK/_kalemOwnedK/_tugraOwnedK.
   kaftan: { icon: "assets/icons/item-kaftan-zumrut.png", tr: "Sadrazam Kaftanı", en: "Grand Vizier's Kaftan",
             dtr: "Üç gerçek kaftan, her biri ayrı satılır. Zümrüt +5 Saray, Lacivert +5 Hazine, Hünkâr +3 Sultan sabrıyla başlatır. Sade kaftan zaten ücretsiz senin.", den: "Three real kaftans, each sold separately. Emerald starts +5 Palace, Navy +5 Treasury, Imperial +3 Sultan's patience. The plain kaftan is already yours for free.",
-            opts: [["zumrut", "Zümrüt", "Emerald", 5], ["lacivert", "Lacivert", "Navy", 5], ["hunkar", "Hünkâr", "Imperial", 8]] },
+            opts: [["zumrut", "Zümrüt", "Emerald", 5], ["lacivert", "Lacivert", "Navy", 5], ["hunkar", "Hünkâr", "Imperial", 12]] },
   kalem:  { icon: "assets/icons/item-kalem-sade.png", tr: "Hattat Kalemi", en: "Calligrapher's Pen",
             dtr: "Üç mürekkep, her biri ayrı satılır. Gümüş Vakayiname'ye +1 satır, Altın Varak her saltanat sonunda Defter'e +1 mühür, Lacivert Tezhip +1 akçe kazandırır. Sade hokka zaten ücretsiz senin.", den: "Three inks, each sold separately. Silver adds +1 Chronicle line, Gilded Gold +1 Ledger seal, Indigo Illumination +1 akce — each at reign's end. The plain inkwell is already yours for free.",
             opts: [["gumus", "Gümüş Mürekkep", "Silver Ink", 5], ["altin", "Altın Varak", "Gilded Gold", 5], ["lacivert", "Lacivert Tezhip", "Indigo Illumination", 5]] },
@@ -9487,22 +9656,22 @@ const COSMETICS = {
             dtr: "Fermanlarına o anki sultanın gerçek tuğrası zaten ücretsiz çekilir. Kart arkasında parlayacak 5 tuğra, her biri ayrı satılır — o sultan tahttayken ilgili güce +5 verir (Yavuz: Ordu, Kanunî: Ulema, III. Murad: Saray, IV. Murad: Sultan sabrı, III. Ahmed: Hazine).", den: "The reigning Sultan's real tughra already appears on your decrees for free. The 5 tughras that shine on your card backs are each sold separately — while that sultan reigns, it grants +5 to its stat (Selim I: Army, Suleiman: Ulema, Murad III: Palace, Murad IV: Sultan's patience, Ahmed III: Treasury).",
             opts: [["yavuz", "Yavuz", "Selim I", 5], ["kanuni", "Kanunî", "Suleiman", 5], ["murad3", "III. Murad", "Murad III", 5], ["murad4", "IV. Murad", "Murad IV", 5], ["ahmed3", "III. Ahmed", "Ahmed III", 5]] },
   // K7 (8 Ekim 2026): Divan kedisi — ara sıra ekranın altından yürüyerek geçer (dokunmayı engellemez)
-  kedi:   { price: 6, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
+  kedi:   { price: 8, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
             dtr: "Topkapı'nın tekir kedisi ara sıra Divan'dan ve ana menüden geçer. Günlük hediyeni bir gün kaçırsan bile (ayda bir) serini bozmaz — kedi uğur getirir.", den: "Topkapı's tabby cat strolls through the Divan and the main menu now and then. If you miss one daily gift (once a month), your streak holds — the cat brings luck.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // K1-B (12 Kasım 2026): güç barı takımı — dört bar sedef kakma olur; yalnız görüntü (kriz/uyarı renkleri aynen)
-  bar:    { price: 8, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
+  bar:    { price: 12, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
             dtr: "Dört güç barın ceviz yuvada sedef kakma olur. Kritik An eşiğin 20'den 23'e yükselir — biraz daha erken uyarır.", den: "Your four power bars become mother-of-pearl inlaid in walnut. Your Critical Moment threshold rises from 20 to 23 — a little more warning.",
             opts: [["on", "Takılı", "On"], ["off", "Sade", "Plain"]] },
   // K2-C (12 Kasım 2026): karar tozu — kart kaydırılırken ardında altın tozu bırakır
-  toz:    { price: 6, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
+  toz:    { price: 8, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
             dtr: "Her kararında kartın ardında altın tozu savrulur. Küçük bir ihtimalle bu toz bir akçeye dönüşür.", den: "Every decision leaves a trail of gold dust behind the card. Now and then that dust turns into an akce.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // 6 Kasım 2026: Market'te KENDİ satırında çizilir (renderMarketCosmetics) — burada yalnız
   // showCosmVariantPreview'ün opts/fiyat okuyabilmesi için tanımlı; renderCosmeticRows'ta atlanır.
   muhur:  { icon: "assets/icons/item-muhur-klasik.png", tr: "Kişisel Mühür", en: "Personal Seal",
             dtr: "", den: "",
-            opts: [["klasik", "Klasik", "Classic", 6], ["bronz", "Bronz Madalyon", "Bronze Medallion", 6], ["baski", "Mühür Baskısı", "Ink Stamp", 6], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 9]] },
+            opts: [["klasik", "Klasik", "Classic", 8], ["bronz", "Bronz Madalyon", "Bronze Medallion", 8], ["baski", "Mühür Baskısı", "Ink Stamp", 8], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 12]] },
 };
 function _cosmGet() { try { const o = JSON.parse(localStorage.getItem(COSM_KEY) || "{}"); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; } }
 function _cosmSet(o) { try { localStorage.setItem(COSM_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -12578,22 +12747,27 @@ function advanceYear() {
   try { _advanceYearInner(); } finally { _ysFinish(); }
 }
 function _advanceYearInner() {
-  _fermanCloseYear(); // biten yılın fermanı — paywall/sınır kontrollerinden önce
-  _endYearClose();    // kader yolu durakları + son kontrolü (aynı sebeple önce)
-  _eraYearClose();
-  _asirYearClose(); // Asırlar: Yıl Sonu'na düğüm hazırlığı satırı
+  // Paywall/sınırdan sonra (satın alma ya da mühür açılınca) advanceYear aynı yıl için ikinci kez çağrılır:
+  // kapanışlar yalnız bir kez (eskiden _endYearClose huzur sayacını iki kez işleyebiliyordu).
+  if (_yearClosedFor !== year) {
+    _fermanCloseYear(); // biten yılın fermanı — paywall/sınır kontrollerinden önce
+    _endYearClose();    // kader yolu durakları + son kontrolü (aynı sebeple önce)
+    _eraYearClose();
+    _asirYearClose(); // Asırlar: Yıl Sonu'na düğüm hazırlığı satırı
+    _yearClosedFor = year;
+  }
   // Paywall daha önce reddedildiyse: bir daha hiç paywall çıkmaz — bunun yerine
   // her oyun 2. yılın sonunda "ölümle" biter (Tam Sürüm alınana kadar kalıcı).
   // Bu ölüm kesin olmalı: normal triggerGameOver() İkinci Şans (reklam/akçe) teklifi
   // sunar ve bu, satın almadan sınırı atlatmaya yarar — burada bilerek atlanıyor.
   if (FREEMIUM_ENABLED && !isFullVersionUnlocked()
       && localStorage.getItem('sadrazam_paywall_declined') === '1'
-      && (year + 1) > DECLINED_YEAR_LIMIT) {
+      && (year + 1) > DECLINED_YEAR_LIMIT + (_sealBonus ? 1 : 0)) {
     isPaywalled = true;
     _ysAfter(showFreeLimitPopup);
     return;
   }
-  if (FREEMIUM_ENABLED && !isPaywalled && (year + 1) > FREE_YEAR_LIMIT && !isFullVersionUnlocked()) {
+  if (FREEMIUM_ENABLED && !isPaywalled && (year + 1) > _freeLimitY() && !isFullVersionUnlocked()) {
     isPaywalled = true;
     _ysAfter(() => showPaywallScreen());
     return;

@@ -18,7 +18,15 @@
 //  - Bildirime dokununca uygulama açılır (iOS varsayılanı); hediye bildirimiyse ana menüde hediye penceresi açılır.
 const Notif = (() => {
   const KEY = "sadrazam_notif";            // "on" | "off" | yok (henüz sorulmadı)
-  const ASKED = "sadrazam_notif_asked";    // yumuşak soru gösterildi mi
+  const ASKED = "sadrazam_notif_asked";    // (eski) yumuşak soru gösterildi mi — "1" ise 1 gösterim sayılır
+  // 2 Aralık 2026: "Şimdilik hayır" artık kalıcı değil. Soru EN ÇOK 3 kez gösterilir (ilk + 2 tekrar), iki
+  // gösterim arası en az 20 saat (mühür anı "seal" hariç: en güçlü gerekçe). iOS izni reddedilmişse ya da
+  // oyuncu Ayarlar'dan kapattıysa hiç sorulmaz. Veri: yeni oyuncuların yalnız %19'una soruluyordu.
+  const SHOWN = "sadrazam_notif_shown";    // yumuşak sorunun gösterilme sayısı
+  const LAST = "sadrazam_notif_last";      // son gösterim (ms)
+  const USER_OFF = "sadrazam_notif_user_off"; // Ayarlar'dan kapatıldı
+  const MAX_SHOWN = 3, GAP_MS = 20 * 3600e3;
+  let _perm = null;                        // init'te: "granted" | "denied" | "prompt" | ...
   const ID_BASE = 7100;                    // 7100–7139: bizim bildirimlerimiz (iOS sınırı 64)
   const DAYS = 7;
   const GIFT_HOUR = [10, 0], CALL_HOUR = [19, 30];
@@ -63,6 +71,13 @@ const Notif = (() => {
   // st: { gift: getDailyGiftStatus(), trivia: bugün cevaplandı mı, week: {wk,games,best}, best: rekor yıl }
   function plan(now, st) {
     const out = [], E = en() ? 1 : 0, gift = st.gift;
+    // Mühür açılınca (P3-C): en öncelikli — günde 2 sınırında önce bu sayılır
+    if (st.seal && st.seal.at > now.getTime()) {
+      const sn = st.seal.name || "";
+      out.push({ at: new Date(st.seal.at), extra: { kind: "seal" }, title: ["Divan: Mühür açıldı", "Divan: The seal is open"][E],
+        body: [`${sn ? sn + " · " : ""}Mühürlü saltanatın ${st.seal.year}. yılını bekliyor. Kaldığın yerden devam et.`,
+               sn ? `${sn}'s reign awaits its year ${st.seal.year}. Continue where you left off.` : `Your reign awaits its year ${st.seal.year}. Continue where you left off.`][E] });
+    }
     // Saatler verilen "now"a göre (9 Ekim 2026: eskiden gerçek saatten hesaplanıyordu; oyunda fark yoktu, testte tarih değişince sapıyordu)
     const at = (dayOffset, [h, m]) => { const d = new Date(now.getTime()); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d; };
     const nextDay = gift.claimed ? (gift.day % DAILY_GIFT_DAYS) + 1 : 1; // yarın gelirse serinin günü
@@ -120,7 +135,8 @@ const Notif = (() => {
     let best = 0; try { best = parseInt(localStorage.getItem("sadrazam_best_year") || "0", 10) || 0; } catch (e) {}
     let trivia = true; try { trivia = _triviaAnsweredToday(); } catch (e) {}
     let week = null; try { week = _weekGet(); } catch (e) {}
-    return { gift: getDailyGiftStatus(), trivia, week, best };
+    let seal = null; try { seal = typeof _sealNotifInfo === "function" ? _sealNotifInfo() : null; } catch (e) {}
+    return { gift: getDailyGiftStatus(), trivia, week, best, seal };
   }
 
   async function cancelOurs() {
@@ -148,37 +164,89 @@ const Notif = (() => {
     return _busy;
   }
 
-  // Yumuşak soru: oyun içinde, iOS sorusundan önce. once=true ise yalnız bir kez.
-  function ask(reason) {
-    if (!plugin() || get(ASKED) === "1" || get(KEY)) return false;
-    if (document.querySelector("#notif-ask, #starter-offer, #rating-overlay, #katib-overlay, #resume-ask, #full-owned")) return false;
-    if (reason === "menu" && document.getElementById("daily-gift-overlay")) return false;
-    set(ASKED, "1");
-    const E = en();
-    const ov = document.createElement("div");
-    ov.id = "notif-ask"; ov.className = "info-panel-overlay";
-    ov.innerHTML = `<div class="ip-box na-box">
-        <div class="ip-title">${E ? "SHALL THE DIVAN CALL YOU?" : "DİVAN SENİ ÇAĞIRSIN MI?"}</div><div class="ip-div"></div>
-        <p>${E ? "We will remind you when your daily gift is ready and when the Divan needs you. At most twice a day." : "Günlük hediyen hazır olduğunda ve Divan sana ihtiyaç duyduğunda haber verelim. Günde en fazla iki kez."}</p>
-        <button type="button" class="na-yes">${E ? "YES, NOTIFY ME" : "EVET, HABER VER"}</button>
-        <button type="button" class="na-no">${E ? "Not now" : "Şimdilik hayır"}</button></div>`;
-    document.body.appendChild(ov);
-    requestAnimationFrame(() => ov.classList.add("on"));
-    const close = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 250); };
-    ov.querySelector(".na-yes").onclick = async () => {
-      close();
+  function shownCount() {
+    const n = parseInt(get(SHOWN) || "", 10);
+    return Number.isFinite(n) ? n : (get(ASKED) === "1" ? 1 : 0);
+  }
+  // Şu an yumuşak soru sorulabilir mi (reason: "y1" | "seal" | "menu" | "gift")
+  function canAsk(reason) {
+    if (!plugin()) return false;
+    const k = get(KEY);
+    if (k === "on" || get(USER_OFF) === "1") return false;
+    if (_perm === "denied") return false;            // iOS penceresi bir daha çıkmaz; Ayarlar'dan açılır
+    if (k === "off" && _perm !== "prompt" && _perm !== "prompt-with-rationale") return false; // izin durumu bilinmiyor/verilmiş ama kapalı
+    if (shownCount() >= MAX_SHOWN) return false;
+    const last = parseInt(get(LAST) || "0", 10) || 0;
+    if (reason !== "seal" && last && Date.now() - last < GAP_MS) return false;
+    return true;
+  }
+  // Yumuşak soru: oyun içinde, iOS sorusundan önce. host verilirse o öğenin içine satır içi kutu olarak
+  // (Yıl Sonu töreni B-B, mühür penceresi B-C), verilmezse ayrı pencere olarak açılır.
+  function ask(reason, host, opt) {
+    if (!canAsk(reason)) return false;
+    if (!host) {
+      if (document.querySelector("#notif-ask, #starter-offer, #rating-overlay, #katib-overlay, #resume-ask, #full-owned, #seal-ov, #seal-swap")) return false;
+      if (reason === "menu" && document.getElementById("daily-gift-overlay")) return false;
+    }
+    const n = shownCount() + 1;
+    set(SHOWN, String(n)); set(LAST, String(Date.now())); set(ASKED, "1");
+    try { window._an && _an("notif_ask", { reason: reason || "", n }); } catch (e) {}
+    const E = en(), gift = opt && opt.gift > 0 ? opt.gift : 0;
+    let title, text, yes;
+    if (reason === "y1") {
+      title = gift ? (E ? `TOMORROW IN THE DIVAN · ${gift} AKCE AWAIT YOU` : `YARIN DİVAN'DA · ${gift} AKÇE SENİ BEKLİYOR`) : (E ? "THE DIVAN MEETS AGAIN TOMORROW" : "DİVAN YARIN YİNE TOPLANIYOR");
+      text = E ? "Shall we tell you when your gift is ready and when the Sultan calls?" : "Hediyen hazır olunca ve Sultan seni çağırınca haber verelim mi?";
+      yes = E ? "YES, NOTIFY ME" : "EVET, HABER VER";
+    } else if (reason === "seal") {
+      title = E ? "WHEN THE SEAL OPENS" : "MÜHÜR AÇILINCA";
+      text = E ? "Shall we tell you when the seal opens?" : "Mühür açılınca haber verelim mi?";
+      yes = E ? "YES, NOTIFY ME" : "EVET, HABER VER";
+    } else {
+      title = E ? "SHALL THE DIVAN CALL YOU?" : "DİVAN SENİ ÇAĞIRSIN MI?";
+      text = E ? "We will remind you when your daily gift is ready and when the Divan needs you. At most twice a day." : "Günlük hediyen hazır olduğunda ve Divan sana ihtiyaç duyduğunda haber verelim. Günde en fazla iki kez.";
+      yes = E ? "YES, NOTIFY ME" : "EVET, HABER VER";
+    }
+    const no = E ? "Not now" : "Şimdilik hayır";
+    let box, close;
+    if (host) {
+      box = document.createElement("div");
+      box.className = "na-inline";
+      box.innerHTML = `<div class="na-t">${title}</div><p>${text}</p><div class="na-row"><button type="button" class="na-yes">${yes}</button><button type="button" class="na-no">${no}</button></div>`;
+      host.appendChild(box);
+      close = (msg) => { if (!box.isConnected) return; if (msg) { box.classList.add("done"); box.innerHTML = `<p class="na-msg">${msg}</p>`; } else box.remove(); };
+    } else {
+      box = document.createElement("div");
+      box.id = "notif-ask"; box.className = "info-panel-overlay";
+      box.innerHTML = `<div class="ip-box na-box">
+        <div class="ip-title">${title}</div><div class="ip-div"></div>
+        <p>${text}</p>
+        <button type="button" class="na-yes">${yes}</button>
+        <button type="button" class="na-no">${no}</button></div>`;
+      document.body.appendChild(box);
+      requestAnimationFrame(() => box.classList.add("on"));
+      close = () => { box.classList.remove("on"); setTimeout(() => box.remove(), 250); };
+    }
+    box.querySelector(".na-yes").onclick = async (e) => {
+      e.stopPropagation();
       const ok = await request();
       set(KEY, ok ? "on" : "off");
-      try { window._an && _an("notif_permission", { ok: ok ? 1 : 0, reason: reason || "" }); } catch (e) {}
+      _perm = ok ? "granted" : "denied";
+      close(host ? (ok ? (E ? "We will let you know." : "Haber vereceğiz.") : (E ? "Notifications are off in Settings." : "Bildirimler cihaz Ayarları'nda kapalı.")) : null);
+      try { window._an && _an("notif_permission", { ok: ok ? 1 : 0, reason: reason || "", n }); } catch (e2) {}
       if (ok) reschedule();
-      try { if (typeof _settUpdateUI === "function") _settUpdateUI(); } catch (e) {}
+      try { if (typeof _settUpdateUI === "function") _settUpdateUI(); } catch (e2) {}
     };
-    ov.querySelector(".na-no").onclick = () => { set(KEY, "off"); close(); try { window._an && _an("notif_permission", { ok: 0, soft: 1, reason: reason || "" }); } catch (e) {} };
+    box.querySelector(".na-no").onclick = (e) => {
+      e.stopPropagation();
+      close(null);
+      try { window._an && _an("notif_permission", { ok: 0, soft: 1, reason: reason || "", n }); } catch (e2) {}
+    };
     return true;
   }
 
   // Ayarlar anahtarı
   async function setEnabled(on) {
+    set(USER_OFF, on ? "" : "1");
     if (!plugin()) { set(KEY, on ? "on" : "off"); return on; }
     if (on) {
       // Doğrudan requestPermissions çağır: zaten izin verilmişse anında "granted" döner (soru
@@ -189,6 +257,7 @@ const Notif = (() => {
       // "denied" kabul edip Ayarlar'a yönlendiriyordu — kullanıcı bildirimi Ayarlar'dan hiç
       // açamıyor gibi görünüyordu. requestPermissions zaten her durumda güvenli/idempotent.
       const perm = (await request()) ? "granted" : "denied";
+      _perm = perm;
       if (perm !== "granted") {
         set(KEY, "off");
         try { showItemToast(en() ? "Notifications are turned off in Settings › Divan: Sadrazam." : "Bildirimler cihazın Ayarlar'ında, Divan: Sadrazam bölümünde kapalı."); } catch (e) {}
@@ -205,6 +274,7 @@ const Notif = (() => {
   function onTap(action) {
     const kind = action?.notification?.extra?.kind;
     try { window._an && _an("notif_open", { kind: kind || "" }); } catch (e) {}
+    if (kind === "seal") { setTimeout(() => { try { _sealMenuRefresh(); } catch (e) {} }, 600); return; }
     if (!["gift", "streak", "trivia", "both"].includes(kind)) return;
     const tryOpen = (n) => {
       try {
@@ -225,12 +295,13 @@ const Notif = (() => {
   function init() {
     const p = plugin(); if (!p) return;
     try { p.addListener("localNotificationActionPerformed", onTap); } catch (e) {}
+    permission().then(r => { _perm = r; }).catch(() => {});
     reschedule();
     // Öne gelince ve arka plana geçerken planı tazele (o gün oynandı / hediye alındı bilgisi işlensin)
     document.addEventListener("visibilitychange", () => { reschedule(); });
   }
 
-  return { init, ask, reschedule, setEnabled, enabled, permission, plan, state, CALLS, MISSED, _tap: onTap }; // _tap: test için
+  return { init, ask, canAsk, reschedule, setEnabled, enabled, permission, plan, state, CALLS, MISSED, _tap: onTap }; // _tap: test için
 })();
 window.Notif = Notif;
 Notif.init();
