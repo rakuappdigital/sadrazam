@@ -45,7 +45,15 @@ Güncellenmiş öncelik: (a) bildirim iznini ÇOK daha fazla kişiye sor (1. sal
 şu an %81'ine hiç sorulmuyor. Sebep kodda: `Notif.ask` yalnız saltanat bitip ana menüye dönünce
 (game.js ~13773) ya da günlük hediye sonrası (notifications.js:303) çağrılıyor; paywall'da sessizce
 çıkan %61 o menüyü hiç görmüyor → soru paywall ekranına/yıl 1 mührüne taşınmalı; (b) paywall'da %61 sessiz çıkış → üçüncü yumuşak seçenek; (c) yıl 1'de
-7-12. kart çukuru + EN ilk yıl; (d) ✅ 2 Aralık: `last_exit` olayı eklendi
+7-12. kart çukuru + EN ilk yıl; (c) 6 Aralık: öneri sayfası https://claude.ai/artifact/89YSERaz2NLfbWmDiN3wEe "İlk Yılın Ortası" —
+**seçim bekleniyor**. Bulgu: yeni oyuncunun ilk yılında 10–14. kartlarda dört yeni biçim üst üste (Tarih Düğümü 10,
+Divan Oturumu 13 + aynı anda Tahkik ipucu, Sultan mektubu 14); terk zirvesi 7–12. Seçenekler: Ç-A sakin ilk yarı
+(önerim; biçimler 14/18/23'e, Pargalı 2. yıla, NUX Divan Oturumu tanıdık karakterle) · Ç-B kâtip notu · Ç-C 12. kartta
+yarım yıl +1 akçe + ilk kararın dönüşü. EN: çeviri eksik DEĞİL (560 kartın hepsi var); EN-A AD yılı + terim notu ·
+EN-B ilk kâtip kartı sahne kurar (önerim) · EN-C önce ölç. Ayrıca: EN başlıkta ay+mevsim kesiliyor ("MUHARRAM 927 ·
+WINT…") — düzeltilecek. Simülasyon betikleri oturum scratchpad nux2.js/copt.js. Yakın tekrar hatası bulundu ve
+düzeltildi (38868d7).
+(d) ✅ 2 Aralık: `last_exit` olayı eklendi
 (her kararda cihaza yazılır, sonraki açılışta gönderilir; CLAUDE.md §3o). Aşağıdaki 12 Kasım notları tarihsel.
 
 **(Eski, 12 Kasım)** Huni (219 oyuncu, 1.7.0-1.7.3): 156 yeni → 105 (%67) yıl 1 bitirdi → 89 yıl 2 bitirdi → 79 "Görev
@@ -73,7 +81,8 @@ ekranlarıyla. Paywall 3. seçenek: P3-A reklamla bir yıl · P3-B 10 akçeyle b
 devam (önerim). Bildirim izni: B-A 5. kartta Sultan'ın hattı · B-B 1. yıl sonu töreninde satır içi "yarın 2 akçe"
 (önerim) · B-C P3-C mühür açılınca. Ortak kural: "Şimdilik hayır" kalıcı olmasın (şu an notifications.js:156
 ASKED=1 → bir daha asla sorulmuyor), en çok 2 kez daha farklı anda sor. **SEÇİM: P3-C B-B B-C — 2 Aralık UYGULANDI ve test edildi** (CLAUDE.md §3o; t_seal.js 41/41
-Chromium+WebKit). Commit/build YOK — kullanıcı onayı bekliyor; 1.7.5 build 56 bunu İÇERMİYOR (yeni build gerekir). Ekran betikleri: oturum scratchpad shot2.js/shot3.js
+Chromium+WebKit). 3 Aralık: commit `4eb228c` + sdgame-k7q2.vercel.app deploy (canlı dosyalar yerelle aynı). Push/build YOK;
+1.7.5 build 56 bunu İÇERMİYOR (yeni build gerekir). Ekran betikleri: oturum scratchpad shot2.js/shot3.js
 (lib.js + DOM enjeksiyonu, sunucu 8791).
 
 ### 2. Günlük geri dönüş fikirleri (benzer oyunlardan ilham)
