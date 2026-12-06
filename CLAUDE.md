@@ -692,6 +692,13 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
 - **Test** `testler/t_seal.js` (iOS bildirim eklentisi taklitli, `ENGINE=webkit` destekli): 41/41 Chromium + WebKit. Paket
   regresyonu: fuzz/ys/ot/geo temiz; t_sa/t_go/t_feat'teki FAIL'ler yalnız eski akçe fiyatı varsayımı (3→5) — HEAD'de de aynı.
 
+- **Yakın tekrar düzeltmesi (5 Aralık 2026):** ilk yılda aynı kart 13 kart arayla yeniden gelebiliyordu (havuzda
+  oynanmış kartın ağırlığı yalnız yarıya iniyordu; Ramazan kartı hem zorunlu hem havuzdaydı). `getNextCard` artık
+  `_getNextCardInner` sarmalayıcısı: dağıtılan her kart `_cardLastAt[id] = cardsPlayed` (kayıtta `lpa`); havuz ve
+  sultana özgü yıllık kart `CARD_RECENT_GAP` (30) içinde oynananı almaz (havuz < 8 kalırsa eski davranış).
+  `ramazan_ayi_1` havuzdan çıkarıldı (yalnız Ramazan ayında zorunlu). Ölçüm `testler/t_repeat.js` (port parametreli;
+  lib.js `opts.port`): eski 5 saltanatta 3 yakın tekrar → yeni 10 saltanatta 0.
+
 ## 3g. 4 Ekim 2026 (3. tur) sistemleri
 
 - **Dönemler** `ERA_DEFS`, `_eraState` (kayıtta `era`), `_eraPick` (getNextCard'da, %30, ayrı kanal;

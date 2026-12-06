@@ -2536,6 +2536,11 @@ function buildChallengePanel() {
 let activeFlags = {};
 let isGameOver = false;
 let playCounts = {};
+// Yakın tekrar (5 Aralık 2026): aynı kart ilk yılda 13 kart arayla yeniden geliyordu (ağırlık yalnız yarıya
+// iniyordu). Havuzdan seçilen kartın kaçıncı kartta çıktığı tutulur; CARD_RECENT_GAP kart boyunca yeniden
+// çekilmez (havuz çok daralırsa eski davranış). Kayıtta lpa.
+const CARD_RECENT_GAP = 30;
+let _cardLastAt = {};
 let forcedQueue = [];
 let scheduledCards = [];
 let characterMemory = {};
@@ -4359,6 +4364,7 @@ function startGame() {
   activeFlags = {};
   isGameOver = false;
   playCounts = {};
+  _cardLastAt = {};
   forcedQueue = [];
   if (_nuxGame) forcedQueue.push(..._nuxCards()); // Y1-A: ilk 3 kart Divan Kâtibi anlatır
   scheduledCards = [];
@@ -4907,7 +4913,7 @@ function saveGameState() {
       playerItems, playerItemExpiry, selectedSultanId: selectedSultan?.id,
       selectedAdvisorIds: selectedAdvisors.map(a => a.id),
       characterMemory, factionFavors, factionPressureSent,
-      playCounts, cursedEver, traitorInvestigated, hiddenTraitor,
+      playCounts, lpa: _cardLastAt, cursedEver, traitorInvestigated, hiddenTraitor,
       scheduledCards, forcedQueueIds: forcedQueue.map(c => c.id),
       provinceLoyalty, savasSonucSchedule: _savasSonucSchedule, eyaletIsyanSchedule: _eyaletIsyanSchedule,
       sultanFavorSchedule: _sultanFavorSchedule, sultanFavorTurns: _sultanFavorTurns,
@@ -5026,6 +5032,7 @@ function loadGameState(s) {
   factionFavors = s.factionFavors || {saray:0,ordu:0,din:0,halk:0};
   factionPressureSent = s.factionPressureSent || {saray:false,ordu:false,din:false,halk:false};
   playCounts = s.playCounts || {};
+  _cardLastAt = (s.lpa && typeof s.lpa === "object") ? s.lpa : {};
   cursedEver = s.cursedEver;
   traitorInvestigated = s.traitorInvestigated;
   // Eski kayıtlarda bozuk biçimli hain anahtarı olabilir (27 Eylül 2026 öncesi)
@@ -5354,7 +5361,13 @@ function getEventCards() {
   return allCards.filter(c => c.is_event);
 }
 
+// Hangi yoldan gelirse gelsin (zorunlu kuyruk, arc, dönem, havuz) dağıtılan kartın anı yakın tekrar için kaydedilir
 function getNextCard() {
+  const c = _getNextCardInner();
+  if (c && c.id) _cardLastAt[c.id] = cardsPlayed;
+  return c;
+}
+function _getNextCardInner() {
   checkScheduledCards();
   _ysReleaseDeferred();
   if (forcedQueue.length) return forcedQueue.shift();
@@ -5377,6 +5390,8 @@ function getNextCard() {
   let eligible = getEligible();
   if (!eligible.length) { playCounts = {}; eligible = getEligible(); }
   if (!eligible.length) return null;
+  const notRecent = eligible.filter(c => _cardLastAt[c.id] === undefined || cardsPlayed - _cardLastAt[c.id] >= CARD_RECENT_GAP);
+  if (notRecent.length >= 8) eligible = notRecent;
   return weightedPick(eligible);
 }
 
@@ -5529,6 +5544,7 @@ function getEligible() {
     if (c.oteki) return false; // Öteki Oda tuzakları yalnız gece kurulunca gelir
     if (c.character === "8-rakip-vezir" && _nisan("rakip") === 1) return false; // Boş Koltuk
     if (c.is_event) return false;
+    if (c.id === "ramazan_ayi_1") return false; // yalnız Ramazan ayında, zorunlu kart olarak (advanceHicriMonth)
     if (c.era) return false; // dönem kartları _eraPick ile gelir
     if (c.arc_id) return false;
     if (c.is_traitor_reveal) return false;
@@ -12818,7 +12834,8 @@ function _advanceYearInner() {
       (c.max_year || 999) >= year &&
       (c.required_flags || []).every(f => activeFlags[f]) &&
       (c.excluded_flags || []).every(f => !activeFlags[f]) &&
-      !(playCounts[c.id] && playCounts[c.id] > 1)
+      !(playCounts[c.id] && playCounts[c.id] > 1) &&
+      !(_cardLastAt[c.id] !== undefined && cardsPlayed - _cardLastAt[c.id] < CARD_RECENT_GAP)
     );
     if (sultanSpecific.length > 0) {
       const pick = sultanSpecific[Math.floor(Math.random() * sultanSpecific.length)];
