@@ -42,7 +42,7 @@ const AKCE_PACKS = [
   { amount: 200, productId: "com.rakuappdigital.sadrazam.akce200" },
   { amount: 30,  productId: STARTER_PRODUCT_ID, starter: true },
 ];
-const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺19,99", 50: "₺39,99", 100: "₺59,99", 200: "₺99,99", 30: "₺39,99" }; // FREEMIUM_ENABLED=false test modunda
+const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺17,99", 50: "₺39,99", 100: "₺59,99", 200: "₺99,99", 30: "₺39,99" }; // FREEMIUM_ENABLED=false test modunda
 // Reklamsız: tek seferlik (non-consumable) satın alma, geçiş reklamlarını kalıcı kapatır.
 // İkinci Şans'taki ödüllü reklam isteğe bağlı olduğu için etkilenmez.
 const NOADS_PRODUCT_ID = "com.rakuappdigital.sadrazam.noads";
@@ -1220,6 +1220,7 @@ let _casusAgiShownThisGame = false;
 //    sabit sayı kullanılırsa kartlar her oyunda tam olarak aynı sırada gelir.
 let _mektup1Shown = false, _mektup2Shown = false, _mektup3Shown = false, _mektup4Shown = false;
 let _mektup1Threshold = 6, _mektup2Threshold = 15, _mektup3Threshold = 9, _mektup4Threshold = 25;
+const NUX_MEKTUP1_AT = 22; // Ç-A (6 Aralık 2026) — kaçıncı kartta çıktığı testte ölçüldü (t_nuxy1.js)
 let _mirasThreshold = 15;
 
 // ── Eyalet Divanı Uzun Vadeli Hafıza — ihmal edilen eyalet çok sonra isyan eder ──
@@ -3086,19 +3087,68 @@ function updateAkcePriceUI() {
     }
     // 8 Ekim 2026: "N İkinci Şans" karşılığı kaldırıldı (kullanıcı: akçe yalnız hak almak içinmiş gibi
     // görünüyordu). Gerçek fiyattan hesaplanan değer rozeti duruyor.
+    // M-A (6 Aralık 2026): her kesede akçe başına fiyat (gerçek fiyattan), değer rozeti kısa ("+%25")
+    const p = _packPriceNum(amount);
     const per = btn.querySelector('.pack-per');
-    if (per) per.textContent = "";
+    if (per) { const u = p && p.cur ? _fmtMoney(p.v / amount, p.cur) : ""; per.textContent = u ? (en ? `${u}/akce` : `${u}/akçe`) : ""; }
     const val = btn.querySelector('.pack-value');
     if (val) {
-      const p = _packPriceNum(amount);
       let pct = 0;
       if (base && p && base.v > 0 && p.v > 0 && base.cur === p.cur) pct = Math.round(((base.v / 10) / (p.v / amount) - 1) * 100);
-      val.textContent = pct >= 10 ? (en ? `+${pct}% VALUE` : `+%${pct} DEĞER`) : "";
+      val.textContent = pct >= 10 ? (en ? `+${pct}%` : `+%${pct}`) : "";
+      btn.dataset.pct = String(pct);
       // 13 Kasım 2026: en avantajlı rozeti artık en büyük (200'lük) kesede; 10'luk taban fiyattan hesaplanır.
-      btn.classList.toggle("best", amount === 200 && pct >= 10);
+      // 6 Aralık 2026 (M-A): fiyat henüz gelmediyse de (web, simülatör, mağaza geç yanıt) 200 öne çıkar — tasarım
+      // fiyata bağlı kalmasın; fiyat gelip 200 gerçekten avantajlı DEĞİLSE (hatalı fiyat) öne çıkmaz.
+      const known = !!(base && p && base.v > 0 && p.v > 0 && base.cur === p.cur);
+      btn.classList.toggle("best", amount === 200 && (known ? pct >= 10 : true));
     }
   });
   _marketFeaturePack();
+  _akceHeroFill(base);
+}
+// Para biçimi (mağaza para birimiyle): TRY → "₺199,80", USD → "$19.80"; 0,1'in altı 3 basamak
+function _fmtMoney(v, cur) {
+  if (!cur || !(v > 0)) return "";
+  try {
+    const loc = cur === "TRY" ? "tr-TR" : (window.LANG === 'en' ? "en-US" : "tr-TR");
+    const d = v < 0.1 ? 3 : 2;
+    return new Intl.NumberFormat(loc, { style: "currency", currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  } catch (e) { return ""; }
+}
+// M-A "Hazine Kesesi" (6 Aralık 2026, kullanıcı seçimi): öne çıkan 200'lük kese büyük kart — üç mühür, başlık,
+// 10'lukla kıyas (gerçek fiyattan: 20 × 10'luk fiyatı, üstü çizili), "fiyat · SATIN AL", akçe başına fiyat.
+// Yalnız .mkt-featured iken (gerçek fiyat geldiyse) görünür; fiyat yoksa eski 2×2 düzen aynen kalır.
+function _akceHeroFill(base) {
+  const btn = document.querySelector('#akce-pack-grid .akce-pack-btn[data-amount="200"]');
+  if (!btn) return;
+  const en = window.LANG === 'en';
+  let hero = btn.querySelector('.hero-body');
+  if (!hero) {
+    const fer = btn.querySelector('.ferman');
+    const stack = document.createElement('div'); stack.className = 'hero-stack';
+    stack.innerHTML = '<span class="hs hs1"></span><span class="hs hs2"></span>';
+    if (fer) { fer.parentNode.insertBefore(stack, fer); stack.appendChild(fer); }
+    hero = document.createElement('div'); hero.className = 'hero-body';
+    hero.innerHTML = '<div class="hero-title"></div><div class="hero-cmp"></div>';
+    stack.insertAdjacentElement('afterend', hero);
+    const perl = document.createElement('div'); perl.className = 'hero-per';
+    btn.appendChild(perl);
+  }
+  const p = _packPriceNum(200), pack = AKCE_PACKS.find(x => x.amount === 200);
+  const priceStr = (pack && _akceProducts[pack.productId]?.priceString) || (!FREEMIUM_ENABLED ? AKCE_FALLBACK_PRICES[200] : "");
+  const same = base && p && base.cur && base.cur === p.cur && base.v > 0 && p.v > 0;
+  const pct = parseInt(btn.dataset.pct || "0", 10);
+  hero.querySelector('.hero-title').textContent = en ? "TREASURY PURSE" : "HAZİNE KESESİ";
+  const anchor = same ? _fmtMoney(base.v * 20, base.cur) : "";
+  hero.querySelector('.hero-cmp').innerHTML = anchor && priceStr && base.v * 20 > p.v
+    ? (en ? `With 10-akce purses <s>${anchor}</s> · here <b>${priceStr}</b>` : `10'luk keselerle <s>${anchor}</s> · burada <b>${priceStr}</b>`) : "";
+  const u200 = p && p.cur ? _fmtMoney(p.v / 200, p.cur) : "", u10 = same ? _fmtMoney(base.v / 10, base.cur) : "";
+  btn.querySelector('.hero-per').innerHTML = u200 ? (en ? `<b>${u200}</b> per akce` : `akçe başına <b>${u200}</b>`) + (u10 ? (en ? ` · ${u10} in the 10 purse` : ` · 10'luk kesede ${u10}`) : "") : "";
+  const priceEl = btn.querySelector('.price-in');
+  if (priceEl && priceStr && btn.classList.contains('best')) priceEl.textContent = `${priceStr} · ${en ? "BUY" : "SATIN AL"}`; // yalnız öne çıkan kesede
+  const rib = btn.querySelector('.best-ribbon');
+  if (rib) rib.textContent = pct >= 90 ? (en ? "BEST VALUE · HALF-PRICE AKCE" : "EN AVANTAJLI · YARI FİYATINA AKÇE") : (en ? "BEST VALUE" : "EN AVANTAJLI");
 }
 
 // "Tek Öne Çıkan Paket" (6 Kasım 2026): en avantajlı paket (.best — yalnız gerçek fiyattan
@@ -3112,8 +3162,16 @@ function _marketFeaturePack() {
   if (!grid) return;
   const bestBtn = grid.querySelector('.akce-pack-btn.best');
   let restWrap = document.getElementById('akce-pack-grid-rest');
+  const en = window.LANG === 'en';
+  document.getElementById('akce-panel')?.classList.toggle('mkt-a', !!bestBtn);
   if (bestBtn) {
     grid.classList.add('mkt-featured');
+    let rh = document.getElementById('akce-rest-head');
+    if (!rh) { rh = document.createElement('div'); rh.id = 'akce-rest-head'; }
+    rh.textContent = en ? "OTHER PURSES" : "DİĞER KESELER";
+    let ft = document.getElementById('akce-foot');
+    if (!ft) { ft = document.createElement('div'); ft.id = 'akce-foot'; }
+    ft.textContent = en ? "Akce buys cosmetics, items, Divan rooms and a Second Chance in hard times." : "Akçe; kozmetik, eşya, Divan odaları ve zor anda İkinci Şans içindir.";
     if (grid.firstElementChild !== bestBtn) grid.insertBefore(bestBtn, grid.firstElementChild);
     if (!restWrap) {
       restWrap = document.createElement('div');
@@ -3123,6 +3181,10 @@ function _marketFeaturePack() {
     grid.querySelectorAll('.akce-pack-btn:not(.best)').forEach(btn => {
       if (btn.parentElement !== restWrap) restWrap.appendChild(btn);
     });
+    // 10 · 20 · 50 · 100 sırası (kullanıcı isteği) — taşınan düğmeler sayıya göre dizilir
+    Array.prototype.slice.call(restWrap.querySelectorAll('.akce-pack-btn')).sort((a, b) => parseInt(a.dataset.amount, 10) - parseInt(b.dataset.amount, 10)).forEach(b => restWrap.appendChild(b));
+    if (rh.nextElementSibling !== restWrap) grid.insertBefore(rh, restWrap);
+    if (restWrap.nextElementSibling !== ft) restWrap.insertAdjacentElement('afterend', ft);
   } else if (restWrap) {
     grid.classList.remove('mkt-featured');
     // Daha önce öne çıkmış paket de dahil TÜM paketleri gerçek sırasına (10/20/50/100) göre geri koy.
@@ -3130,6 +3192,8 @@ function _marketFeaturePack() {
       .sort((a, b) => parseInt(a.dataset.amount, 10) - parseInt(b.dataset.amount, 10));
     items.forEach(btn => grid.appendChild(btn));
     restWrap.remove();
+    document.getElementById('akce-rest-head')?.remove();
+    document.getElementById('akce-foot')?.remove();
   }
 }
 
@@ -4447,6 +4511,7 @@ function startGame() {
   _mektup3Threshold  = _rndBetween(CARDS_PER_YEAR * 3 - 6,  CARDS_PER_YEAR * 3 + 6);
   _mektup2Threshold  = _rndBetween(CARDS_PER_YEAR * 6 - 8,  CARDS_PER_YEAR * 6 + 8);
   _mektup4Threshold  = _rndBetween(CARDS_PER_YEAR * 9 - 8,  CARDS_PER_YEAR * 9 + 8);
+  if (_nuxGame) _mektup1Threshold = NUX_MEKTUP1_AT; // Ç-A: yeni oyuncuda Sultan'ın ilk mektubu yılın sonuna (23. kart)
   _mirasThreshold    = _rndBetween(12, 18);
   isNight = false;
   nightCardCount = 0;
@@ -5136,14 +5201,39 @@ function updateYearLabel() {
 }
 // K3-A (12 Kasım 2026): kaftan köşesi solda yer aldığı için uzun ay adları ("Cemaziyelevvel … · Sonbahar")
 // kesilmesin diye tarih yazısı sığana kadar kademeli küçülür (en az 12px). Kısa adlarda hiçbir şey değişmez.
+// 6 Aralık 2026: 11px kademesi + İngilizcede kısa ay adı yedeği ("Jumada al-Awwal" 320px'te 12px'te bile 51px
+// taşıyordu). Oyun ekranı gizliyken ölçülemez — dealNext'te de çağrılır (ilk kartta hiç sığdırılmıyordu).
+window.addEventListener("resize", () => { try { _fitYearLabel(); } catch (e) {} });
+const EN_HICRI_SHORT = ["Muharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "Jumada II", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul-Qidah", "Dhul-Hijjah"];
 function _fitYearLabel() {
   if (!yearLabel) return;
-  yearLabel.style.fontSize = ""; yearLabel.style.letterSpacing = "";
   if (!yearLabel.clientWidth) return; // oyun ekranı gizli
-  for (const [fs, ls] of [[15, 1.5], [14, 1.2], [13, 1], [12, 0.8]]) {
-    if (yearLabel.scrollWidth <= yearLabel.clientWidth + 1) break;
-    yearLabel.style.fontSize = fs + "px"; yearLabel.style.letterSpacing = ls + "px";
-  }
+  const fits = () => yearLabel.scrollWidth <= yearLabel.clientWidth + 1;
+  const fit = () => {
+    yearLabel.style.fontSize = ""; yearLabel.style.letterSpacing = "";
+    for (const [fs, ls] of [[15, 1.5], [14, 1.2], [13, 1], [12, 0.8], [11, 0.6]]) {
+      if (fits()) return true;
+      yearLabel.style.fontSize = fs + "px"; yearLabel.style.letterSpacing = ls + "px";
+    }
+    return fits();
+  };
+  const full = yearLabel.textContent;
+  yearLabel.removeAttribute("aria-label");
+  if (fit()) return;
+  // 1) kısa ad: EN'de ay (Jumada I), TR'de mevsim (Bahar / Güz — İlkbahar/Sonbahar'ın doğal karşılığı)
+  // 2) hâlâ sığmıyorsa (320px, ör. "Cemaziyelevvel 927 · İlkbahar") mevsim düşer; tam metin aria-label'da kalır
+  let month, season;
+  try {
+    const en = window.LANG === 'en';
+    month = en ? EN_HICRI_SHORT[hicriMonth % 12] : HICRI_MONTHS[hicriMonth % 12];
+    season = getSeasonLabel();
+    if (!en) season = season.replace(/^İlkbahar$/, "Bahar").replace(/^Sonbahar$/, "Güz");
+  } catch (e) { return; }
+  yearLabel.textContent = `${month} ${hicriYear} · ${season}`;
+  if (fit()) { yearLabel.setAttribute("aria-label", full); return; }
+  yearLabel.textContent = `${month} ${hicriYear}`;
+  yearLabel.setAttribute("aria-label", full);
+  fit();
 }
 
 function advanceHicriMonth() {
@@ -5767,6 +5857,7 @@ function getCharacterImageName(key) {
 }
 
 function dealNext() {
+  try { _fitYearLabel(); } catch (e) {}
   if (isGameOver) return;
   // Değişmez kural: Tam Sürüm yoksa 3. yıl ASLA oynanmaz. advanceYear zaten
   // 2. yıl sonunda durduruyor; bu ikinci kilit eski kayıtları (1.5.0'da sınır 3
@@ -7498,6 +7589,7 @@ function _pargaliFinaleCards() {
 // Her karardan / özel kart seçiminden sonra çağrılır; en fazla bir sayfa verir
 function checkPargaliSecret() {
   if (isGameOver || isPaywalled) return;
+  if (_nuxGame && year < 2) return; // Ç-A (6 Aralık 2026): yeni oyuncunun ilk yılında Pargalı sayfası yok, 2. yılda başlar
   if (getPargaliEnding()) return; // sır çözüldü
   const pages = getPargaliPages();
   if (pages.length >= 7) return;
@@ -8717,12 +8809,17 @@ const DIVAN_ISSUES = [
 ];
 let _divanYear = 0;
 let _divanUsed = [];
+// Ç-A (6 Aralık 2026): yeni oyuncunun ilk yılında Divan Oturumu 18. karta kayar (13. kartta Tarih Düğümü,
+// Tahkik ipucu ve Sultan mektubuyla üst üste geliyordu; terk zirvesi 7–12) ve konu tanıdık dört güçten
+// seçilir (NUX_DIVAN_ISSUE: Şeyhülislam / Yeniçeri Ağası / Defterdar — Rakip Vezir, Valide değil).
+const NUX_DIVAN_AT = 17, NUX_DIVAN_ISSUE = 3;
 function _maybeQueueDivan() {
-  if (_divanYear === year || cardsPlayed % CARDS_PER_YEAR !== 12) return;
+  const nuxY1 = _nuxGame && year === 1;
+  if (_divanYear === year || cardsPlayed % CARDS_PER_YEAR !== (nuxY1 ? NUX_DIVAN_AT : 12)) return;
   _divanYear = year;
   let pool = DIVAN_ISSUES.map((_, i) => i).filter(i => !_divanUsed.includes(i));
   if (!pool.length) { _divanUsed = []; pool = DIVAN_ISSUES.map((_, i) => i); }
-  const idx = pool[Math.floor(Math.random() * pool.length)];
+  const idx = nuxY1 && pool.includes(NUX_DIVAN_ISSUE) ? NUX_DIVAN_ISSUE : pool[Math.floor(Math.random() * pool.length)];
   _divanUsed.push(idx);
   forcedQueue.push({ id: "divan_oturumu_" + year, type: "divan", _issue: idx });
 }
@@ -11200,7 +11297,7 @@ function _nuxLock(f) {
   if (!_nuxGame) return false;
   switch (f) {
     case "tahkik": return cardsPlayed < 6;   // 7. kart
-    case "asir":   return cardsPlayed < 8;
+    case "asir":   return cardsPlayed < 13;  // Ç-A (6 Aralık 2026): Tarih Düğümü girişi 14. karta (eskiden 10.)
     case "arz":    return cardsPlayed < 15;  // 16. kart
     case "ferman": case "kayirma": case "rel": case "soothe": case "investigate":
     case "kritik": case "fuse": case "memory": return year < 2;
@@ -11218,7 +11315,9 @@ function _nuxCards() {
     left_flags_set: [], right_flags_set: [], required_flags: [], excluded_flags: [], weight: 1, min_year: 1, category: "nux", _noCurse: true, _nux: true });
   return [
     mk(1, "Hoş geldiniz, Paşam. Ben Divan kâtibiyim. Buraya gelen her iş dört gücü oynatır: Saray, Ordu, Ulema, Hazine. Kartı sağa ya da sola kaydırarak karar verirsiniz. İlk iş: Yeniçeri kışlasının çatısı akıyor.",
-      "Welcome, my Pasha. I am the scribe of the Divan. Every matter brought here moves four powers: Palace, Army, Clergy, Treasury. Swipe the card right or left to decide. First matter: the Janissary barracks roof is leaking.",
+      // EN-B (6 Aralık 2026): İngilizce oyuncu bağlamı bilmiyor (ilk yılı bitiren %32, TR %70) — önce sahne ve rol
+      // 320px ekranda metin kutusu kaydırmalı — talimat öne alındı, eski metinden kısa tutuldu (≤ 219 karakter)
+      "Istanbul, 1520. Suleiman has just taken the throne; you are his Grand Vizier. Swipe the card right or left to decide. Each choice moves four powers: Palace, Army, Clergy, Treasury. First matter: the barracks roof leaks.",
       ["Beklesinler", "Let them wait", { "yeniçeri": -5, hazine: 3 }], ["Tamir ettirin", "Have it repaired", { "yeniçeri": 5, hazine: -4 }]),
     mk(2, "Üstteki dört çubuğa dikkat edin. Biri boşalırsa ya da tamamen dolarsa görevden düşersiniz; fazla güç de tehlikelidir. Medrese yeni bir vakıf istiyor.",
       "Watch the four bars at the top. If one empties or fills completely, you fall from office; too much power is dangerous too. The madrasa asks for a new endowment.",
@@ -11247,6 +11346,7 @@ function _nuxOnDeal() {
   if (!(_nuxGame && year === 1)) { bar?.remove(); return; }
   if (!bar) { bar = document.createElement("div"); bar.id = "year-prog"; bar.innerHTML = "<i></i><b></b>"; document.getElementById("header-left")?.appendChild(bar); }
   const done = cardsPlayed % CARDS_PER_YEAR;
+  try { _fitYearLabel(); } catch (e) {} // yıl çubuğu başlık alanını daraltır — ilk kartta başlık kesiliyordu
   bar.firstChild.style.width = Math.round(done / CARDS_PER_YEAR * 100) + "%";
   bar.setAttribute("aria-label", window.LANG === 'en' ? `Year: ${done} of ${CARDS_PER_YEAR} cards` : `Yıl: ${CARDS_PER_YEAR} kartın ${done}'i`);
   if (!_nuxFirstCardSent && _nuxT0) { _nuxFirstCardSent = true; _an("nux_first_card", { sec: Math.round((Date.now() - _nuxT0) / 1000) }); }

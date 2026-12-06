@@ -10,7 +10,9 @@ const L = require('./lib.js');
   await L.begin(page);
   const em0 = await G(() => _emanet && { ..._emanet });
   L.ok(!!em0, 'saltanat başında emanet verildi', em0);
-  const applied = await G(() => _emanet.t === 'bar' ? document.getElementById('game').classList.contains('bar-sedef') : _emanet.t === 'toz' ? _tozOn() : document.getElementById('card').classList.contains('frame-' + _emanet.k));
+  // tam boy çiniler (CINI_FULLART_KEYS) kart yüzüne değil kart ARKASINA uygulanır — orada ara (6 Aralık 2026)
+  const applied = await G(() => _emanet.t === 'bar' ? document.getElementById('game').classList.contains('bar-sedef') : _emanet.t === 'toz' ? _tozOn()
+    : CINI_FULLART_KEYS.includes(_emanet.k) ? document.getElementById('card-back').classList.contains('frame-' + _emanet.k) : document.getElementById('card').classList.contains('frame-' + _emanet.k));
   L.ok(applied, 'emanet oyun ekranına uygulandı');
   const owned0 = await G(() => JSON.stringify(_cosmGet()));
   L.ok(!/"bar":true|"toz":true|ciniOwn/.test(owned0), 'emanet kalıcı kayda yazılmadı (yalnız ödünç)', owned0);
@@ -34,10 +36,12 @@ const L = require('./lib.js');
   const hasOffer = await G(() => !!document.querySelector('#sx-emanet .em-buy'));
   L.ok(hasOffer, 'özet ekranında emanet teklifi var');
   if (hasOffer) {
+    const EP = await G(() => EMANET_PRICE);
+    await G((ep) => { const b = getAkceBalance(); if (b < ep + 1) { addAkce(ep + 1 - b); updateAkceUI(); } }, EP); // oyun içinde harcanmış olabilir — teklifi alacak kadar akçe
     const a0 = await G(() => getAkceBalance());
     await page.click('#sx-emanet .em-buy'); await page.waitForTimeout(300);
     const after = await G(() => ({ a: getAkceBalance(), own: _emanetOwned(), btn: !!document.querySelector('#sx-emanet .em-buy'), msg: document.querySelector('#sx-emanet .em-msg').textContent, c: _cosmGet() }));
-    L.ok(after.a === a0 - 3 && after.own && !after.btn, 'emanet 3 akçeye kalıcı alındı (akçe düştü, düğme kalktı)', [a0, after]);
+    L.ok(after.a === a0 - EP && after.own && !after.btn, `emanet ${EP} akçeye kalıcı alındı (akçe düştü, düğme kalktı)`, [a0, after]);
   }
   // Tam Sürüm → ödeme ekranı → vazgeç → özet geri gelir, saltanat bitmez
   await G(() => document.getElementById('free-limit-full-btn').scrollIntoView());

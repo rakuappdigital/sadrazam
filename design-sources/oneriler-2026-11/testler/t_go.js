@@ -21,14 +21,15 @@ const L = require('./lib.js');
   await G(() => document.getElementById('gameover-cosm').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
   await page.screenshot({ path: `out/go_emanet_${engine}_${lang}.png` });
   L.ok(await tapEl('#gameover-cosm .em-buy'), 'teklif düğmesine dokunulabiliyor'); await page.waitForTimeout(900);
+  const EP = await G(() => EMANET_PRICE); // emanet bedeli oyundan (sabit yazma)
   const poor = await G(() => ({ a: getAkceBalance(), own: _emanetOwned(), msg: document.querySelector('#gameover-cosm .em-msg').textContent, market: document.getElementById('akce-screen').classList.contains('visible') }));
-  L.ok(poor.a === 1 && !poor.own && /3/.test(poor.msg) && poor.market, 'akçe yetmeyince: akçe düşmedi, uyarı yazıldı, Market açıldı', poor);
+  L.ok(poor.a === 1 && !poor.own && new RegExp(String(EP)).test(poor.msg) && poor.market, 'akçe yetmeyince: akçe düşmedi, uyarı yazıldı, Market açıldı', poor);
   await G(() => { addAkce(5); updateAkceUI(); const x = document.querySelector('#akce-screen .market-close, #akce-close, #akce-screen button[aria-label]'); try { hideAkceScreen(); } catch (e) { document.getElementById('akce-screen').classList.remove('visible'); } }); await page.waitForTimeout(500);
   const mk = await G(() => document.getElementById('akce-screen').classList.contains('visible'));
   if (mk) await G(() => { [...document.querySelectorAll('#akce-screen button')].filter(b => b.getClientRects().length && /kapat|close/i.test(b.textContent))[0]?.click(); }); await page.waitForTimeout(500);
   L.ok(await tapEl('#gameover-cosm .em-buy'), 'Market kapandıktan sonra teklif düğmesine yeniden dokunulabiliyor'); await page.waitForTimeout(400);
   const rich = await G(() => ({ a: getAkceBalance(), own: _emanetOwned(), btn: !!document.querySelector('#gameover-cosm .em-buy'), c: _cosmGet() }));
-  L.ok(rich.a === 3 && rich.own && !rich.btn, 'akçe gelince emanet 3 akçeye kalıcı alındı', rich);
+  L.ok(rich.a === 6 - EP && rich.own && !rich.btn, `akçe gelince emanet ${EP} akçeye kalıcı alındı`, rich);
   // ── Tam Sürüm oyuncusu: her kozmetik türünden bir şeyi var → emanet yok; 2. yıl sonunda ücretsiz pencere yok, ödül Yıl Sonu'nda
   await G(() => { try { restartGame(); } catch (e) {} }); await page.waitForTimeout(1200);
   await G(() => { document.querySelectorAll('#starter-offer button, .ip-box button, #rating-prompt button').forEach(b => b.click()); _setFullVersionUnlocked(true); const o = _cosmGet(); o.bar = true; o.barSel = 'off'; o.toz = true; o.tozSel = 'on'; o.ciniOwn = ['iznik']; o.ciniSel = 'off'; o.kaftanOwn = ['hunkar']; o.kaftanSel = 'hunkar'; _cosmSet(o); localStorage.removeItem('sadrazam_earned_y2'); });
@@ -46,7 +47,12 @@ const L = require('./lib.js');
     const s = await G(() => ({ cp: cardsPlayed, year, over: isGameOver, limit: !!document.getElementById('free-limit-overlay') || document.getElementById('paywall-screen').classList.contains('visible'), ys: document.getElementById('yil-sonu') ? document.getElementById('yil-sonu').innerText : null }));
     if (s.limit) sawLimit = true;
     if (s.ys && s.year >= 2 && /İKİ YIL|TWO YEARS/.test(s.ys)) { ys2 = s.ys; await page.screenshot({ path: `out/ys2_${engine}_${lang}.png` }); }
-    if (s.over || s.year >= 3) break;
+    if (s.over) break;
+    if (s.year >= 3) {
+      // Yıl Sonu ekranı yıl ilerledikten ~350ms sonra açılır (_fermanKick) — yarışı önlemek için bekle (6 Aralık 2026)
+      if (!ys2) for (let k = 0; k < 15; k++) { const t = await G(() => document.getElementById('yil-sonu') ? document.getElementById('yil-sonu').innerText : null); if (t && /İKİ YIL|TWO YEARS/.test(t)) { ys2 = t; break; } await page.waitForTimeout(200); }
+      break;
+    }
     await L.step(page); await page.waitForTimeout(300);
   }
   const end = await G(() => ({ year, over: isGameOver, c: _cosmGet(), key: localStorage.getItem('sadrazam_earned_y2'), kaft: _kaftanKey() }));

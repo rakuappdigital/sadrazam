@@ -699,6 +699,23 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
   `ramazan_ayi_1` havuzdan çıkarıldı (yalnız Ramazan ayında zorunlu). Ölçüm `testler/t_repeat.js` (port parametreli;
   lib.js `opts.port`): eski 5 saltanatta 3 yakın tekrar → yeni 10 saltanatta 0.
 
+## 3p. 6 Aralık 2026 — Ç-A + EN-B + M-A "Hazine Kesesi" + başlık sığdırma
+
+- **Ç-A (yeni oyuncunun ilk yılı):** `_nuxLock("asir")` < 13 → Tarih Düğümü 14. kart; `NUX_DIVAN_AT` 17 → Divan Oturumu
+  18. kart, konu `NUX_DIVAN_ISSUE` 3 (vakıf: Şeyhülislam/Yeniçeri/Defterdar); `NUX_MEKTUP1_AT` 22 → mektup 23. (kuyruk
+  doluysa 24.); `checkPargaliSecret` NUX'ta 1. yılda dönmez. Deneyimli oyuncu takvimi değişmedi. Test `testler/t_nuxy1.js`.
+- **EN-B:** `nux_katip_1` İngilizce metni sahneyi kurar ("Istanbul, 1520…"), kaydırma talimatı 2. cümlede, ≤219 karakter
+  (320px'te #card-text kaydırmalı).
+- **Başlık:** `_fitYearLabel` 11px kademesi, sığmazsa EN'de `EN_HICRI_SHORT`, TR'de mevsim Bahar/Güz, en son mevsim düşer
+  (aria-label tam metin). dealNext, `_nuxOnDeal` (yıl çubuğu başlığı daraltır) ve resize'da da çağrılır.
+- **M-A Hazine Kesesi (Market › Akçe):** `_akceHeroFill` 200'lük keseyi büyük karta çevirir (üç mühür, kıyas "10'luk keselerle
+  ~~20×fiyat10~~ · burada fiyat200", "fiyat · SATIN AL", akçe başına satırı); `_fmtMoney` mağaza para biriminde. Kalan dört
+  kese `#akce-pack-grid-rest`'te 4 sütun, 10·20·50·100 sırasıyla, akçe başı fiyat. **Fiyat gelmese de** 200 öne çıkar (fiyat
+  "…", kıyas gizli); fiyat gelip 200 avantajlı değilse çıkmaz. HTML'de 200 sonda (yedek düzen). Test `testler/t_akce.js`.
+  Yerel yedek fiyat: 20 akçe ₺17,99 (`AKCE_FALLBACK_PRICES`).
+- **Test düzeltmeleri:** t_go 2. yıl Yıl Sonu yarışı (ekran ~350ms gecikir), fiyat varsayımları oyundaki sabitlerden
+  (EMANET_PRICE, COSMETICS), t_sa tam boy çini emanet kart ARKASINDA (CINI_FULLART_KEYS).
+
 ## 3g. 4 Ekim 2026 (3. tur) sistemleri
 
 - **Dönemler** `ERA_DEFS`, `_eraState` (kayıtta `era`), `_eraPick` (getNextCard'da, %30, ayrı kanal;
