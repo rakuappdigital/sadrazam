@@ -1,5 +1,14 @@
 # Sadrazam — TODO
 
+## ⏳ 9 Aralık 2026 — durum
+- **1.7.5 (57)** ASC'ye yüklendi, VALID, 1.7.5 sürümüne bağlandı. İncelemeye GÖNDERİLMEDİ — kullanıcı onayı bekleniyor
+  (200 akçe IAP APPROVED; fullnoads/akce30start gönderilmeyecek).
+- **Yurt dışı akçe fiyatları düzeltildi (ASC, canlı):** 10/20/50/100/200 akçe taban ülke USA; ABD $0,99/1,49/2,99/4,99/7,99,
+  TR aynen ₺9,99/17,99/39,99/59,99/99,99. Otomatik çeviride merdiveni bozan 20/50/100 paketleri 74/10/30 ülkede elle
+  sabitlendi; 175 ülkenin hepsinde "her paket öncekinden pahalı, akçe başına ucuz" doğrulandı. Yedekler scratchpad asc/yedek2_*.json.
+- **Af Fermanı (pass) önerisi** sunuldu: https://claude.ai/artifact/6itBvF5zt6aTAcSmkjpoR2 — kodlar İ/Ö/AM/MK/F/KF;
+  kullanıcı seçimi bekleniyor. Yeni IAP olduğu için 1.7.6'da çıkmalı. Kozmetik fiyatları 2 Aralık'ta bir kez artırılmıştı.
+
 ## ✅ TAMAMLANDI — Akçe fiyat güncellemeleri (2 Aralık 2026)
 
 **ASC (App Store Connect, canlı):**
