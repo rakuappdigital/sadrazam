@@ -66,6 +66,7 @@ versiyon+build ASC'de zaten varsa upload reddedilir).
 
 ```bash
 # 0) ZORUNLU denetimler — biri hata verirse build ALMA
+tools/test_hepsi.sh             # TÜM otomatik testler (Chromium+WebKit, ~30 dk; "hizli" = yalnız Chromium). Çıkış 1 = build alma
 python3 tools/denge.py          # kart dengesi (baskın/bedelsiz/etkisiz kart, biçim) — çıkış kodu 1 = hata
 node --check game.js && node --check analytics.js
 
@@ -716,7 +717,46 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
 - **Test düzeltmeleri:** t_go 2. yıl Yıl Sonu yarışı (ekran ~350ms gecikir), fiyat varsayımları oyundaki sabitlerden
   (EMANET_PRICE, COSMETICS), t_sa tam boy çini emanet kart ARKASINDA (CINI_FULLART_KEYS).
 
-## 3g. 4 Ekim 2026 (3. tur) sistemleri
+## 3q. 7 Aralık 2026 — Kalıcı yedek (vault), fiyatlar, tek komut test
+
+- **Kalıcı yedek** (`vault.js` + `ios/App/App/VaultPlugin.swift`, MainViewController'da kayıtlı): "sadrazam_" ile başlayan TÜM
+  localStorage kayıtları iOS Anahtar Zinciri'ne (Keychain) yedeklenir — `sadrazam_vault_full` (yalnız cihaz, tam) ve
+  `sadrazam_vault_sync` (iCloud Anahtar Zinciri, süren saltanat `sadrazam_save` hariç, ≤96KB). Anahtar zinciri uygulama
+  silinse de kalır; ek yetki/profil gerekmez. **Kural:** yalnız BOŞ kurulumda (oyun verisi yok) en yeni yedekten geri yükler
+  ve sayfayı bir kez yeniler; verisi olan kurulumun üstüne başka cihazın yedeği yazılmaz. Okuma başarısız/zaman aşımı → yedeğe
+  DOKUNULMAZ, yeniden denenir (kilitli anahtar zinciri yedeği ezmesin). Yedeğe girmeyenler: bildirim izni anahtarları,
+  `*_pending`, web/test anahtarları, `sadrazam_vault_t`, `sadrazam_vault_sync_due`.
+  **Satın alma defteri** `sadrazam_akce_ledger` {işlemNo: miktar} (`_akceLedgerAdd`, processAkceTransactions'ta): geri yüklemede
+  birleştirilir; `_akceLedgerHas` ile aynı işlem iki kez eklenmez. Geri yüklemeden sonra `sadrazam_vault_sync_due` → RevenueCat
+  `syncPurchases()` (Tam Sürüm/Reklamsız sessizce geri gelir; başarana kadar her açılışta). `data/cards.json` yüklemesine hata
+  yakalayıcı + 2 yeniden deneme eklendi (geri yükleme yenilemesi sırasında "Load failed" veriyordu).
+  Test: `testler/t_vault.js` (taklit eklenti; sil-yükle, güncelleme, iki cihaz, defter birleşmesi, iCloud, kilitli anahtar
+  zinciri) + **gerçek simülatörde** sil/yeniden kur: WebView localStorage sqlite'ına değer yazıp silme sonrası aynen döndüğü
+  doğrulandı (7 Aralık 2026). Yeni anahtar eklerken: "sadrazam_" öneki şart, yoksa yedeğe girmez.
+- **Fiyatlar (ASC, 7 Aralık 2026):** Tam Sürüm TR ₺29,99 → **₺39,99** (temel ülke ABD, $2,99 aynı); Hoşgeldin TR ₺39,99 →
+  **₺44,99**; 20 akçe TR ₺19,99 → **₺17,99**. Hoşgeldin ve 20 akçenin temel ülkesi TR olduğu için diğer 174 ülke fiyatı bugünkü
+  değerinde elle sabitlendi (yalnız TR değişti; geri alma yedeği scratchpad `yedek_<iapId>.json`). Tek başına Reklamsız
+  Market'te gizli (`#market-noads` hep `.gone`), fiyatına dokunulmadı.
+- **L-B ilk açılış dil seçimi** (`langpick.js`, index.html'de notifications.js'ten sonra): translations.js yeni kurulumda
+  (veteran değilse) `sadrazam_lang_pick`=1 yazar; index.html açılış bitince `sadrazam:splash-end` olayı yayar (+
+  `window.__sadrazamSplashEnded`). Akış: 0,5 sn kararma (`#lp-fade`) → `#lang-pick` (üst Arz Odası TÜRKÇE, alt Boğaz Köşkü
+  ENGLISH, ortada tuğra; cihaz dili `.on`) → dokunuş `playButtonTap` → kararma → `setLang` + `_settUpdateUI` → işaret silinir.
+  Seçilmeden kapatılırsa her açılışta yeniden sorulur; seçilmezse de translations.js'in cihaz dili geçerli. Test `testler/t_lang.js`
+  (lib.open `noSeed` + `locale` seçenekleri: lib normalde sfx/müzik yazar → oyun "eski oyuncu" sanır). iOS simülatörde temiz
+  kurulumda görüldü (7 Aralık); ATT sistem penceresi aynı anda üstte açılabiliyor — ATT zamanlamasına bilerek dokunulmadı.
+  Dil tespiti iOS'ta doğrulandı: de/fr/ar/ja/en telefon → en, tr → tr (uygulama varsayılan bölgesi en).
+- **R-C Bordo Sancak**: küçük keselerin `.pack-value` rozeti bordo flama (altın yazı, Alegreya SC); 200'ün kartında
+  `.hero-flag` "N KAT AKÇE" (`_akceHeroFill`, gerçek fiyattan: (10'luk akçe başı)/(200'lük akçe başı), aşağı yuvarlanır;
+  < 1,5 kat ya da fiyat yoksa boş/gizli). ≤360px'te küçülür.
+- **Sınır ekranı düzeltmeleri (8 Aralık 2026):** (1) `dealNext` başında `if (isPaywalled) return;` — 2. yıl sınırında ödeme
+  ekranı / Hüküm Fermanı özeti açıkken arkada kart dağıtılmaz (kendi penceresi olan olay kartları özetin üstüne çıkabiliyordu);
+  sınırdan çıkan her yol (satın alma, ret, mühür, yükleme) isPaywalled'ı kapatıp dealNext'i kendisi çağırıyor. (2) Kritik An
+  kutusu (`#critical-offer`, z 700) `body:has(#paywall-screen.visible|#free-limit-overlay|#seal-ov)` iken gizlenir (düğmeleri
+  örtüyordu; eski sürümde t_limit ile kanıtlandı). Test `testler/t_limit.js`. t_feat kayırma testi deterministik yapıldı
+  (ready() rastgele kart oynatıp kayırma geçmişini bozuyordu; geçmiş kaydırmadan önce sabitlenir).
+- **`tools/test_hepsi.sh`**: tüm testler tek komut, sunucuyu kendi açar; FAIL / sayfa hatası / yerleşim farkı → çıkış 1.
+
+
 
 - **Dönemler** `ERA_DEFS`, `_eraState` (kayıtta `era`), `_eraPick` (getNextCard'da, %30, ayrı kanal;
   cards.json `era` alanlı kartlar getEligible'dan HARİÇ), `_eraAdjustEffects`/`_eraOnDecision` (decide),

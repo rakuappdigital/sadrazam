@@ -28,7 +28,7 @@ function _freeLimitY() { return FREE_YEAR_LIMIT + (_sealBonus ? 1 : 0); }
 // ── Akçe & İkinci Şans ─────────────────────────────────────────────
 const SECOND_CHANCE_DAILY_AD_LIMIT = 5;
 const SECOND_CHANCE_AKCE_COST = 3;
-// Hoşgeldin Kesesi (29 Eylül 2026): Tam Sürüm + 30 akçe, tek seferlik, ₺39,99.
+// Hoşgeldin Kesesi (29 Eylül 2026): Tam Sürüm + 30 akçe, tek seferlik, ₺44,99 (7 Aralık 2026; önce ₺39,99).
 // NON-CONSUMABLE (geri yüklenebilir): Tam Sürüm'ü kalıcı açtığı için tüketilebilir
 // olamaz. Eski tüketilebilir akce30start (hiç yayına çıkmadı) artık kullanılmıyor.
 const STARTER_PRODUCT_ID = "com.rakuappdigital.sadrazam.welcome";
@@ -42,7 +42,7 @@ const AKCE_PACKS = [
   { amount: 200, productId: "com.rakuappdigital.sadrazam.akce200" },
   { amount: 30,  productId: STARTER_PRODUCT_ID, starter: true },
 ];
-const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺17,99", 50: "₺39,99", 100: "₺59,99", 200: "₺99,99", 30: "₺39,99" }; // FREEMIUM_ENABLED=false test modunda
+const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺17,99", 50: "₺39,99", 100: "₺59,99", 200: "₺99,99", 30: "₺44,99" }; // FREEMIUM_ENABLED=false test modunda
 // Reklamsız: tek seferlik (non-consumable) satın alma, geçiş reklamlarını kalıcı kapatır.
 // İkinci Şans'taki ödüllü reklam isteğe bağlı olduğu için etkilenmez.
 const NOADS_PRODUCT_ID = "com.rakuappdigital.sadrazam.noads";
@@ -159,6 +159,19 @@ function _markAkceTxProcessed(id) {
   const arr = [...set];
   localStorage.setItem("sadrazam_akce_tx_processed", JSON.stringify(arr.slice(-200)));
 }
+// Satın alma defteri { işlemNo: miktar } (6 Aralık 2026): vault.js geri yüklemede bunu birleştirir — yedekte olmayan
+// bir satın alma bakiyeye eklenir, işlem numarasıyla tekilleştirildiği için iki kez sayılmaz. Son 500 işlem tutulur.
+function _akceLedgerAdd(txId, amount) {
+  try {
+    const l = JSON.parse(localStorage.getItem("sadrazam_akce_ledger") || "{}") || {};
+    l[txId] = amount;
+    const ks = Object.keys(l); if (ks.length > 500) ks.slice(0, ks.length - 500).forEach(k => delete l[k]);
+    localStorage.setItem("sadrazam_akce_ledger", JSON.stringify(l));
+  } catch (e) {}
+}
+function _akceLedgerHas(txId) {
+  try { return Object.prototype.hasOwnProperty.call(JSON.parse(localStorage.getItem("sadrazam_akce_ledger") || "{}") || {}, txId); } catch (e) { return false; }
+}
 function processAkceTransactions(customerInfo) {
   const txs = customerInfo?.nonSubscriptionTransactions;
   if (!Array.isArray(txs) || !txs.length) return;
@@ -166,9 +179,10 @@ function processAkceTransactions(customerInfo) {
   for (const tx of txs) {
     // Başlangıç Kesesi bir kez alındıysa (geri yüklemede de) bir daha teklif edilmez
     if (tx && tx.productIdentifier === STARTER_PRODUCT_ID) _markStarterBought();
-    if (!tx || !tx.transactionIdentifier || processed.has(tx.transactionIdentifier)) continue;
+    if (!tx || !tx.transactionIdentifier || processed.has(tx.transactionIdentifier) || _akceLedgerHas(tx.transactionIdentifier)) continue;
     const pack = AKCE_PACKS.find(p => p.productId === tx.productIdentifier);
     if (!pack) continue;
+    _akceLedgerAdd(tx.transactionIdentifier, pack.amount); // kalıcı yedeğin satın alma defteri (vault.js) — bakiyeden ÖNCE
     addAkce(pack.amount);
     _markAkceTxProcessed(tx.transactionIdentifier);
   }
@@ -2870,6 +2884,14 @@ async function initRevenueCat() {
   try {
     await RC.configure({ apiKey: REVENUECAT_API_KEY });
     _rcReady = true;
+    // Kalıcı yedekten geri yüklendiyse (vault.js): RevenueCat yeni kurulumu tanımaz ve Tam Sürüm'ü kapalı sayar —
+    // satın almalar App Store'dan sessizce eşitlenir (şifre sormaz). Başarana kadar her açılışta denenir.
+    try {
+      if (localStorage.getItem("sadrazam_vault_sync_due") === "1" && typeof RC.syncPurchases === "function") {
+        await RC.syncPurchases();
+        localStorage.removeItem("sadrazam_vault_sync_due");
+      }
+    } catch (e) { console.warn("[vault] satın alma eşitlemesi sonraya kaldı", e); }
     const { customerInfo } = await RC.getCustomerInfo();
     _applyCustomerInfo(customerInfo);
     processAkceTransactions(customerInfo); // uygulama kapalıyken redeem edilmiş promosyon kodu varsa hemen işle
@@ -2960,7 +2982,7 @@ function _starterNormalPrice() {
     try { return new Intl.NumberFormat(window.LANG === 'en' ? 'en-US' : 'tr-TR', { style: 'currency', currency: c.currency, currencyDisplay: 'narrowSymbol' }).format(c.normal / 100); } catch (e) {}
     return "";
   }
-  return FREEMIUM_ENABLED ? "" : "₺59,98"; // test modu: ₺29,99 + ₺29,99
+  return FREEMIUM_ENABLED ? "" : "₺66,97"; // test modu: Tam Sürüm ₺39,99 + 20 akçe ₺17,99 × 1,5
 }
 // İndirim yüzdesi (ör. 33); hesaplanamazsa 0
 function _starterDiscountPct() {
@@ -3134,6 +3156,8 @@ function _akceHeroFill(base) {
     stack.insertAdjacentElement('afterend', hero);
     const perl = document.createElement('div'); perl.className = 'hero-per';
     btn.appendChild(perl);
+    const flag = document.createElement('div'); flag.className = 'hero-flag'; flag.setAttribute('aria-hidden', 'true'); // R-C bordo flama
+    btn.appendChild(flag);
   }
   const p = _packPriceNum(200), pack = AKCE_PACKS.find(x => x.amount === 200);
   const priceStr = (pack && _akceProducts[pack.productId]?.priceString) || (!FREEMIUM_ENABLED ? AKCE_FALLBACK_PRICES[200] : "");
@@ -3147,6 +3171,20 @@ function _akceHeroFill(base) {
   btn.querySelector('.hero-per').innerHTML = u200 ? (en ? `<b>${u200}</b> per akce` : `akçe başına <b>${u200}</b>`) + (u10 ? (en ? ` · ${u10} in the 10 purse` : ` · 10'luk kesede ${u10}`) : "") : "";
   const priceEl = btn.querySelector('.price-in');
   if (priceEl && priceStr && btn.classList.contains('best')) priceEl.textContent = `${priceStr} · ${en ? "BUY" : "SATIN AL"}`; // yalnız öne çıkan kesede
+  // R-C (7 Aralık 2026): "2 KAT AKÇE" flaması — gerçek fiyattan (10'luk akçe başı / 200'lük akçe başı); fiyat yoksa ya da
+  // kazanç 1,5 katın altındaysa boş kalır (gizlenir) — uydurma iddia yok
+  const flagEl = btn.querySelector('.hero-flag');
+  if (flagEl) {
+    let html = "";
+    if (same && btn.classList.contains('best')) {
+      const kat = (base.v / 10) / (p.v / 200);
+      if (kat >= 1.5) {
+        const r = Math.abs(kat - Math.round(kat)) < 0.05 ? String(Math.round(kat)) : (Math.floor(kat * 10) / 10).toFixed(1);
+        html = en ? `<b>${r}×</b><i>MORE</i><i>AKCE</i>` : `<b>${r.replace(".", ",")}</b><i>KAT</i><i>AKÇE</i>`;
+      }
+    }
+    flagEl.innerHTML = html;
+  }
   const rib = btn.querySelector('.best-ribbon');
   if (rib) rib.textContent = pct >= 90 ? (en ? "BEST VALUE · HALF-PRICE AKCE" : "EN AVANTAJLI · YARI FİYATINA AKÇE") : (en ? "BEST VALUE" : "EN AVANTAJLI");
 }
@@ -3581,7 +3619,7 @@ function updatePaywallPriceUI() {
     // gerçek fiyatı önizleme amaçlı gösteriyoruz. Gerçek entegrasyonda
     // bu satır devreye girmez, gerçek priceString kullanılır.
     const isEN = window.LANG === 'en';
-    el.textContent = isEN ? '$2.99' : '₺29,99';
+    el.textContent = isEN ? '$2.99' : '₺39,99'; // 7 Aralık 2026: Tam Sürüm TR ₺29,99 → ₺39,99
   } else {
     el.textContent = '…';
   }
@@ -4958,13 +4996,18 @@ function stopAmbientMusic() {
 }
 
 // ── Boot ──────────────────────────────────────────────────────────
-fetch("data/cards.json")
-  .then(r => r.json())
-  .then(data => {
-    allCards = data.cards;
-    checkResumeAvailable();
-    try { _sealMenuRefresh(); } catch (e) {}
-  });
+// Kart verisi. 7 Aralık 2026: zincirde hata yakalayıcı yoktu — sayfa yüklenirken yenilenirse (ör. vault.js yedekten
+// geri yükleyip sayfayı yeniden açınca) "Load failed" yakalanmamış hata veriyordu; yakalanır ve iki kez yeniden denenir.
+(function _loadCards(n) {
+  fetch("data/cards.json")
+    .then(r => r.json())
+    .then(data => {
+      allCards = data.cards;
+      checkResumeAvailable();
+      try { _sealMenuRefresh(); } catch (e) {}
+    })
+    .catch(e => { if (n < 2) setTimeout(() => _loadCards(n + 1), 400); else console.warn("[kartlar] yüklenemedi", e); });
+})(0);
 
 // ── SAVE / RESUME ─────────────────────────────────────────────────
 function saveGameState() {
@@ -5863,6 +5906,11 @@ function dealNext() {
   // 2. yıl sonunda durduruyor; bu ikinci kilit eski kayıtları (1.5.0'da sınır 3
   // yıldı, 3. yılda kaydedilmiş oyun) ve gözden kaçan her yolu yakalar.
   if (_freeYearLimitReached()) { _enforceFreeYearLimit(); return; }
+  // 8 Aralık 2026: 2. yıl sınırında ödeme ekranı / Hüküm Fermanı özeti açıkken (isPaywalled) arkada kart dağıtılmaz.
+  // Eskiden sıradaki kart dağıtılıyordu; kendi penceresi olan olay kartları (ör. Şehzade Meydanı) özetin ÜSTÜNE
+  // çıkıp düğmeleri örtüyordu (t_sa'da yakalandı). Sınırdan çıkan her yol (satın alma, ret, mühür, yükleme)
+  // isPaywalled'ı kapatıp dealNext'i kendisi çağırıyor.
+  if (isPaywalled) return;
   _effectShimmer(null);
   _stopFuse();
   if (!_ferman && !isPaywalled && selectedSultan) _fermanNew(true); // yılın fermanı (ilk kart / yeni yıl)

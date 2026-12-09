@@ -954,6 +954,9 @@ window.LANG = (() => {
     const first = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
     const lang = veteran ? 'tr' : (first.startsWith('tr') ? 'tr' : 'en');
     localStorage.setItem('sadrazam_lang', lang);
+    // L-B (7 Aralık 2026): yeni kurulumda açılıştan sonra dil seçim ekranı (langpick.js). Seçilene kadar işaret kalır;
+    // eski oyuncular (veteran) hiç görmez. Seçim yapılmasa da yukarıdaki cihaz dili geçerli kalır.
+    if (!veteran) localStorage.setItem('sadrazam_lang_pick', '1');
     return lang;
   } catch (e) { return 'tr'; }
 })();

@@ -5291,6 +5291,9 @@ body[data-manzara="bayram"] .manzara-wash { opacity: 1; background: linear-gradi
 }
 @keyframes coMiniIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 body:has(#game.hidden) #critical-offer { display: none; }
+/* 8 Aralık 2026: 2. yıl sınırında ödeme ekranı / Hüküm Fermanı özeti / mühür penceresi açıkken Kritik An kutusu (z 700)
+   onların ÜSTÜNDE kalıp düğmeleri örtüyordu (t_sa'da yakalandı) — gizlenir; durum korunur, oyun sürerse yine görünür. */
+body:has(#paywall-screen.visible) #critical-offer, body:has(#free-limit-overlay) #critical-offer, body:has(#seal-ov) #critical-offer { display: none; }
 .stat.critical-focus .stat-track { animation: criticalPulse 1s ease-in-out infinite; }
 @keyframes criticalPulse { 50% { box-shadow: 0 0 0 2px rgba(216,72,60,.8), 0 0 12px rgba(216,72,60,.7); } }
 .item-slot.critical-hint, [id^="item-slot-"].critical-hint { animation: criticalHint .8s ease-in-out 4; }
@@ -7317,3 +7320,43 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
   #akce-pack-grid.mkt-featured #akce-pack-grid-rest .ferman { width: 48px; height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { #akce-pack-grid.mkt-featured .akce-pack-btn.best .price-in { animation: none; } }
+
+/* ── L-B "İki Kapı" ilk açılış dil seçimi (7 Aralık 2026) — langpick.js ── */
+#lp-fade { position: fixed; inset: 0; z-index: 10060; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+#lp-fade.on { opacity: 1; pointer-events: auto; }
+#lang-pick { position: fixed; inset: 0; z-index: 10050; display: flex; flex-direction: column; background: #06050a; }
+#lang-pick .lp-half { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 20px;
+  border: 0; margin: 0; cursor: pointer; background: #06050a center / cover no-repeat; color: inherit; -webkit-tap-highlight-color: transparent; font: inherit; }
+#lang-pick .lp-tr { background-image: url("assets/oda/oda-arz-on.jpg"); padding-top: env(safe-area-inset-top, 0px); }
+#lang-pick .lp-en { background-image: url("assets/oda/oda-bogaz-on.jpg"); padding-bottom: env(safe-area-inset-bottom, 0px); }
+#lang-pick .lp-half::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,5,10,.55), rgba(6,5,10,.75)); transition: background .2s; }
+#lang-pick .lp-half > * { position: relative; }
+#lang-pick .lp-half b { font-family: 'Cinzel Decorative', serif; font-weight: 400; font-size: 34px; letter-spacing: 3px; color: var(--gold-light); text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+#lang-pick .lp-half span { font-family: 'Alegreya', serif; font-style: italic; font-size: 16px; color: rgba(240,230,208,.88); }
+#lang-pick .lp-half.on::before { background: linear-gradient(180deg, rgba(42,29,12,.45), rgba(6,5,10,.6)); }
+#lang-pick .lp-half.on::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--gold-light), inset 0 0 60px rgba(232,200,74,.35); pointer-events: none; }
+#lang-pick .lp-half.press b { transform: scale(.95); }
+#lang-pick .lp-half:focus-visible { outline: 3px solid var(--gold-light); outline-offset: -6px; }
+#lang-pick .lp-mid { position: relative; z-index: 3; height: 0; display: flex; align-items: center; justify-content: center; width: 100%; }
+#lang-pick .lp-mid::before { content: ""; position: absolute; left: 24px; right: 24px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+#lang-pick .lp-mid img { position: relative; width: 74px; height: 74px; border-radius: 50%; background: #0e0b1a; border: 1.5px solid var(--gold); padding: 10px; }
+@media (max-height: 600px) { #lang-pick .lp-half b { font-size: 28px; } #lang-pick .lp-mid img { width: 60px; height: 60px; padding: 8px; } }
+@media (prefers-reduced-motion: reduce) { #lp-fade { transition: none; } }
+
+/* ── R-C "Bordo Sancak" değer rozetleri (7 Aralık 2026) ── */
+#akce-pack-grid.mkt-featured #akce-pack-grid-rest .pack-value { top: -10px; padding: 3px 10px 6px; border-radius: 0; font-family: 'Alegreya SC', serif; font-weight: 700;
+  font-size: 11.5px; letter-spacing: .6px; color: #f2d670; background: linear-gradient(180deg, #9a2219, #5a0f0b); border: 1px solid #c9a227;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); white-space: nowrap; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-per b { color: #f2d670; }
+.akce-pack-btn .hero-flag { display: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag { position: absolute; top: 16px; right: 18px; width: 50px; padding: 10px 0 18px; z-index: 4; display: flex; flex-direction: column;
+  align-items: center; gap: 1px; background: linear-gradient(180deg, #9a2219, #5a0f0b); border: 1px solid #c9a227; border-top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0,0,0,.5); font-family: 'Alegreya SC', serif; font-weight: 700; color: #f2d670; text-align: center; pointer-events: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag:empty { display: none; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag b { font-family: 'Cinzel Decorative', serif; font-size: 22px; line-height: 1; }
+#akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag i { font-style: normal; font-size: 10px; letter-spacing: 1px; }
+@media (max-width: 360px) {
+  #akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag { right: 8px; top: 18px; width: 42px; padding: 8px 0 15px; }
+  #akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag b { font-size: 18px; }
+  #akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag i { font-size: 9px; }
+}

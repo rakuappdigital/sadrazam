@@ -56,7 +56,8 @@ const L = require('./lib.js');
     await L.step(page); await page.waitForTimeout(300);
   }
   const end = await G(() => ({ year, over: isGameOver, c: _cosmGet(), key: localStorage.getItem('sadrazam_earned_y2'), kaft: _kaftanKey() }));
-  if (end.over && end.year < 3) console.log('NOT: Tam Sürüm oyunu 3. yıldan önce bitti (rastgele ölüm) — 2. yıl adımları atlandı', JSON.stringify({ year: end.year }));
+  // rastgele ölüm: 3. yıldan önce YA DA tam 2. yılın son kartında (ölüm yıl sonu töreninden önce işlenir → ödül verilmez, doğru)
+  if (end.over && (end.year < 3 || (!ys2 && end.key === null))) console.log('NOT: Tam Sürüm oyunu 3. yıldan önce ya da 2. yıl sınırında bitti (rastgele ölüm) — 2. yıl adımları atlandı', JSON.stringify({ year: end.year }));
   else {
     L.ok(!sawLimit && end.year >= 3, 'Tam Sürüm oyuncusu 3. yıla geçti; ücretsiz pencere/ödeme ekranı çıkmadı', end);
     L.ok(!!ys2, 'Yıl Sonu ekranında 2. yıl ödül satırı göründü', ys2 && ys2.slice(0, 200));

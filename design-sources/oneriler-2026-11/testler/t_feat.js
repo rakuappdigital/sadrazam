@@ -71,7 +71,7 @@ const L = require('./lib.js');
   const p0 = await pips();
   L.ok(p0.saray === 0 && p0.hazine === 0 && p0.saglik == null, 'başlangıçta baklavalar boş (sıhhat barında yok)', p0);
   const swipe = async (dir) => { const r = await G(() => { const b = document.getElementById('card').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }); const s = dir === 'right' ? 1 : -1; await page.mouse.move(r[0], r[1]); await page.mouse.down(); let dust = 0; for (let i = 1; i <= 14; i++) { await page.mouse.move(r[0] + s * i * 12, r[1]); await page.waitForTimeout(16); dust = Math.max(dust, await G(() => document.querySelectorAll('.km-dust').length)); } await page.mouse.up(); await page.waitForTimeout(120); dust = Math.max(dust, await G(() => document.querySelectorAll('.km-dust').length)); await page.waitForTimeout(1300); return dust; };
-  const ready = async () => { for (let i = 0; i < 25; i++) { if (await G(() => !isAnimating && currentCard && !currentCard.type && !document.getElementById('card').classList.contains('no-swipe') && !_ysModalOpen() && !document.getElementById('coach-overlay'))) return true; await L.step(page); await page.waitForTimeout(350); } return false; };
+  const ready = async () => { for (let i = 0; i < 25; i++) { await G(() => document.getElementById('cv-preview')?.remove()); /* L.step yedek dokunuşu kaftan köşesine basıp önizleme açabiliyor (9 Ara 2026) */ if (await G(() => !document.querySelector('.info-panel-overlay') && !isAnimating && currentCard && !currentCard.type && !document.getElementById('card').classList.contains('no-swipe') && !_ysModalOpen() && !document.getElementById('coach-overlay') && !(document.getElementById('curse-overlay') && !document.getElementById('curse-overlay').classList.contains('hidden')))) return true; await L.step(page); await page.waitForTimeout(350); } return false; };
   // 1. kayırma (gerçek kaydırma, toz zerreleri sayılır)
   await G(() => { forcedQueue.length = 0; }); const id1 = await mk('saray'); await G(() => { const c = forcedQueue.shift(); currentCard = c; }); // ekrandaki kartı bilinen kartla değiştir
   await G(() => { _favHist = []; _favMark(null); });
@@ -83,13 +83,15 @@ const L = require('./lib.js');
   L.ok(p1.saray === 1 && !String(p1.saray).includes('H'), '1. kayırmada Saray altında 1 baklava', [p1, s1.hist]);
   await page.waitForTimeout(1200);
   L.ok(await G(() => document.querySelectorAll('.km-dust').length === 0 && _dustLive === 0), 'zerreler temizlendi (birikme yok)');
-  // 2. kayırma → kızarır
-  await ready(); await G(() => { const c = allCards.find(c => !c.type && !c.arz && !c.era && !c.oteki && c.character !== '1-sultan' && !c.knot_of && _favOf(c.right_effects) === 'saray' && c.id !== currentCard.id && !c.triggers_on_right); currentCard = { ...c }; });
+  // 2. kayırma → kızarır. ready() rastgele kart oynatabilir (L.step) ve o kartlar da kayırma sayılır — geçmiş
+  // kaydırmadan hemen önce beklenen duruma sabitlenir (7 Aralık 2026: WebKit'te ara sıra erken "bölünme" görülüyordu)
+  await ready(); await G(() => { _favHist = ['saray']; });
+  await G(() => { const c = allCards.find(c => !c.type && !c.arz && !c.era && !c.oteki && c.character !== '1-sultan' && !c.knot_of && _favOf(c.right_effects) === 'saray' && c.id !== currentCard.id && !c.triggers_on_right); currentCard = { ...c }; });
   await swipe('right'); const p2 = await pips();
   await page.screenshot({ path: `out/pips_${engine}_${lang}.png`, clip: { x: 0, y: 0, width: 390, height: 110 } });
   L.ok(p2.saray === '2H' && await G(() => document.querySelector('.stat[data-stat="saray"]').classList.contains('fav-warn')), '2. kayırmada 2 baklava ve kırmızı uyarı', p2);
   // 3. kayırma → Divan Bölündü, baklavalar sıfırlanır, sayaç artar
-  await ready(); const sp0 = await G(() => _reignSplit);
+  await ready(); await G(() => { _favHist = ['saray', 'saray']; }); const sp0 = await G(() => _reignSplit);
   await G(() => { const c = allCards.find(c => !c.type && !c.arz && !c.era && !c.oteki && c.character !== '1-sultan' && !c.knot_of && _favOf(c.right_effects) === 'saray' && c.id !== currentCard.id && !c.triggers_on_right); currentCard = { ...c }; });
   await swipe('right'); const p3 = await pips(); const sp1 = await G(() => ({ sp: _reignSplit, hist: _favHist, cursed: cursedEver }));
   L.ok(sp1.sp === sp0 + 1 && sp1.cursed && p3.saray === 0, '3. kayırmada Divan bölündü, baklavalar sıfırlandı, sayaç arttı', [p3, sp1]);

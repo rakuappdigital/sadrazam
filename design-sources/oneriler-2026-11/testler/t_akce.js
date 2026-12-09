@@ -27,6 +27,9 @@ const state = (page) => page.evaluate(() => {
     restPrice: rest.map(x => x.querySelector('.price-in').textContent),
     rib: b.querySelector('.best-ribbon').textContent, title: vis(b.querySelector('.hero-title')) ? b.querySelector('.hero-title').textContent : null,
     cmp: b.querySelector('.hero-cmp') ? b.querySelector('.hero-cmp').textContent : '', per: b.querySelector('.hero-per') ? b.querySelector('.hero-per').textContent : '',
+    flag: (() => { const f = b.querySelector('.hero-flag'); if (!f || !vis(f)) return null; const r = f.getBoundingClientRect(), rb = b.querySelector('.best-ribbon').getBoundingClientRect();
+      return { t: f.innerText.replace(/\s+/g, ' ').trim(), overlapRibbon: r.top < rb.bottom - 1 && r.left < rb.right && r.right > rb.left }; })(),
+    chip: (() => { const c = document.querySelector('#akce-pack-grid-rest [data-amount="100"] .pack-value'); if (!c || !vis(c)) return null; const cs = getComputedStyle(c); return { bg: cs.backgroundImage.includes('gradient'), color: cs.color, font: cs.fontFamily }; })(),
     price: b.querySelector('.price-in').textContent, heroVis: [...b.querySelectorAll('.hero-body, .hero-per, .hs')].some(vis),
     crest: getComputedStyle(document.getElementById('market-crest')).display, text: vis(document.getElementById('akce-text')),
     order: [...g.querySelectorAll('.akce-pack-btn')].map(x => x.dataset.amount), sw: document.documentElement.scrollWidth, iw: innerWidth, clipped,
@@ -48,6 +51,8 @@ const state = (page) => page.evaluate(() => {
     L.ok(JSON.stringify(s.restPer) === '["₺1,00/akçe","₺0,90/akçe","₺0,80/akçe","₺0,60/akçe"]', `TR ${w}: akçe başı fiyatlar`, s.restPer);
     L.ok(JSON.stringify(s.restPrice) === '["₺9,99","₺17,99","₺39,99","₺59,99"]', `TR ${w}: küçük kese fiyatları`, s.restPrice);
     L.ok(s.crest === 'none' && !s.text, `TR ${w}: Market amblemi ve uzun açıklama gizli`, s);
+    L.ok(s.flag && s.flag.t === '2 KAT AKÇE' && !s.flag.overlapRibbon, `TR ${w}: R-C flama "2 KAT AKÇE", şeritle çakışmıyor`, s.flag);
+    L.ok(s.chip && s.chip.bg && s.chip.color === 'rgb(242, 214, 112)' && /Alegreya SC/.test(s.chip.font), `TR ${w}: rozet bordo sancak, altın yazı, Alegreya SC`, s.chip);
     L.ok(s.sw <= s.iw && !s.clipped.length, `TR ${w}: taşma / kesik yazı yok`, { sw: s.sw, clipped: s.clipped });
     // dokununca doğru kese satın alınır (DOM taşındı, dinleyici aynı)
     await page.evaluate(() => { document.querySelector('[data-amount="200"]').click(); document.querySelector('#akce-pack-grid-rest [data-amount="20"]').click(); document.querySelector('#akce-pack-grid-rest [data-amount="100"]').click(); });
@@ -69,6 +74,7 @@ const state = (page) => page.evaluate(() => {
     const s = await state(page);
     L.ok(s.title === 'TREASURY PURSE' && /BEST VALUE · HALF-PRICE AKCE/.test(s.rib), 'EN: başlık ve şerit', [s.title, s.rib]);
     L.ok(s.cmp === 'With 10-akce purses $19.80 · here $8.49' && s.price === '$8.49 · BUY', 'EN: kıyas ve düğme', [s.cmp, s.price]);
+    L.ok(s.flag && s.flag.t === '2.3× MORE AKCE', 'EN: flama gerçek orandan (aşağı yuvarlanmış 2.3×)', s.flag);
     L.ok(JSON.stringify(s.rest) === '["10","20","50","100"]' && s.restPer[0] === '$0.099/akce', 'EN: sıra ve akçe başı', s);
     L.ok(s.sw <= s.iw && !s.clipped.length && !errs.length, 'EN: taşma / hata yok', { clipped: s.clipped, errs });
     await browser.close();
@@ -79,7 +85,7 @@ const state = (page) => page.evaluate(() => {
     const s = await state(page);
     const seal = await page.evaluate(() => Math.round(document.querySelector('#akce-pack-grid [data-amount="200"] .ferman').getBoundingClientRect().width));
     L.ok(s.feat && s.first === '200' && JSON.stringify(s.rest) === '["10","20","50","100"]', `fiyatsız ${w}: 200 üstte, altta 10 · 20 · 50 · 100`, s);
-    L.ok(s.title === 'HAZİNE KESESİ' && s.rib === 'EN AVANTAJLI' && s.price === '…' && s.cmp === '' && s.per === '', `fiyatsız ${w}: başlık var, fiyat "…", kıyas satırları gizli`, s);
+    L.ok(s.title === 'HAZİNE KESESİ' && s.rib === 'EN AVANTAJLI' && s.price === '…' && s.cmp === '' && s.per === '' && s.flag === null, `fiyatsız ${w}: başlık var, fiyat "…", kıyas satırları ve flama gizli`, s);
     L.ok(seal >= 100, `fiyatsız ${w}: 200'ün mührü büyük (${seal}px)`, seal);
     L.ok(s.sw <= s.iw && !s.clipped.length, `fiyatsız ${w}: taşma yok`, s.clipped);
     L.ok(!errs.length, `fiyatsız ${w}: hata yok`, errs);
@@ -90,7 +96,7 @@ const state = (page) => page.evaluate(() => {
     const P = Object.assign({}, TR, { 200: [199.99, '₺199,99'] });
     const { browser, page, errs } = await open({ prices: P, cur: 'TRY' });
     const s = await state(page);
-    L.ok(!s.feat && !s.heroVis && s.price === '₺199,99', '200 avantajlı değilse öne çıkmaz, kahraman gizli', s);
+    L.ok(!s.feat && !s.heroVis && s.price === '₺199,99' && s.flag === null, '200 avantajlı değilse öne çıkmaz, kahraman ve flama gizli', s);
     L.ok(!errs.length, 'avantajsız: hata yok', errs);
     await browser.close();
   }

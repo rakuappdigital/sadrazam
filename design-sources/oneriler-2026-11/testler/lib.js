@@ -4,7 +4,7 @@ const PW = require(pwPath);
 exports.open = async (opts = {}) => {
   const eng = opts.engine || 'chromium';
   const browser = await PW[eng].launch(eng === 'chromium' ? { args: ['--mute-audio'] } : {});
-  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: eng === 'chromium' });
+  const ctx = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: eng === 'chromium', ...(opts.locale ? { locale: opts.locale } : {}) });
   await ctx.route(/telemetrydeck/, r => r.abort());
   const page = await ctx.newPage();
   page.on('dialog', d => d.dismiss().catch(() => {}));
@@ -12,12 +12,13 @@ exports.open = async (opts = {}) => {
   page.on('pageerror', e => errs.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
-  const ls = Object.assign({ sadrazam_sfx: 'off', sadrazam_music: 'off' }, opts.ls || {});
+  const ls = opts.noSeed ? {} : Object.assign({ sadrazam_sfx: 'off', sadrazam_music: 'off' }, opts.ls || {}); // noSeed: gerçek ilk kurulum (t_lang)
   // yalnız İLK yüklemede yaz (yeniden yüklemede oyunun kendi kaydı ezilmesin)
   await page.addInitScript((ls) => { try { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v); } } catch (e) {}
     // testte ses hoparlöre gitmesin: kazanç sıfır, ses kodu çalışsın
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const o = AC.prototype.createGain; AC.prototype.createGain = function () { const g = o.call(this); try { g.gain.value = 0; Object.defineProperty(g.gain, 'value', { set() {}, get() { return 0; } }); g.gain.setValueAtTime = g.gain.linearRampToValueAtTime = g.gain.exponentialRampToValueAtTime = () => g.gain; } catch (e) {} return g; }; }
       const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; this.volume = 0; return play.call(this); }; } catch (e) {} }, ls);
+  if (opts.initScript) await page.addInitScript(opts.initScript); // ör. yerel eklenti taklidi (t_vault)
   await page.goto('http://localhost:' + (opts.port || 8791) + '/index.html');
   await page.waitForTimeout(8600);
   await page.evaluate(() => { try { localStorage.setItem('sadrazam_coach', JSON.stringify(Object.keys(COACH_TIPS))); } catch (e) {} });

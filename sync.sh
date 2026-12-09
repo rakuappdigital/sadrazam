@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "📦 Web dosyaları kopyalanıyor..."
-cp index.html style.css game.js analytics.js sounds.js haptics.js translations.js gamecenter.js revenuecat.bundle.js rewardedads.js www/
+cp index.html style.css game.js analytics.js sounds.js haptics.js translations.js gamecenter.js revenuecat.bundle.js rewardedads.js interstitialads.js notifications.js oteki.js vault.js langpick.js www/  # 7 Aralık 2026: eksik JS dosyaları eklendi
 cp -r assets data www/
 echo "🔄 Capacitor sync..."
 ./node_modules/.bin/cap sync ios

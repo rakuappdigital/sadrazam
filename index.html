@@ -150,6 +150,9 @@
         setTimeout(function () {
           clearInterval(langTimer);
           wrap.classList.remove('visible');
+          // açılış bitti (0,5 sn solma başlıyor) — ilk açılış dil seçimi bunu dinler (langpick.js)
+          window.__sadrazamSplashEnded = true;
+          try { document.dispatchEvent(new Event('sadrazam:splash-end')); } catch (e) {}
           setTimeout(function () { wrap.remove(); }, 500);
         }, DECK_MS);
       }, START_DELAY);
@@ -809,6 +812,7 @@
     <div id="death-flash"></div>
   </div>
 
+  <script src="vault.js?v=1"></script><!-- kalıcı yedek: oyun betiklerinden ÖNCE -->
   <script src="analytics.js"></script>
   <script src="sounds.js"></script>
   <script src="haptics.js"></script>
@@ -820,6 +824,7 @@
   <script src="game.js?v=18"></script>
   <script src="oteki.js?v=1"></script>
   <script src="notifications.js?v=1"></script>
+  <script src="langpick.js?v=1"></script>
 
   </div><!-- /#real-app -->
 
