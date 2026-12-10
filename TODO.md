@@ -1,5 +1,14 @@
 # Sadrazam — TODO
 
+## 🔲 Çaylaklık öğreticisi — BUILD 58'DEN ÖNCE (kullanıcı, 10 Aralık 2026) · sayfa https://claude.ai/artifact/R6t4XPD6om9r5HirT8zzGW
+- Seçim: HK-2 Boş Kalan Koltuk · ÇK-A Kâtip'in Talimi · RG-B Kâtip konuşuyor · UH-A Market'ten hediye
+- Kullanıcı kuralları: açılıştaki 4 görsel AYNEN; dil seçimi → çizgi roman (4 tek görsellik kare) → 8 kartlık Talim → mühür → ilk saltanat;
+  yalnız yeni oyuncuya, TEK KEZ; gerçek oyuna etki YOK; Usturlap hediyesi tek seferlik, hatasız;
+  hikâyede GERÇEK İSİM VE TARİH YOK (padişah yüzü görünmez); kâtip yönlendirir; bir kartta bilerek yanlış seçtirip sonucu gösterir
+- [ ] Sıradaki: Talim'e özel 8 kartın metinleri (TR/EN) — kullanıcıyla birlikte
+- [ ] 4 çizim: kullanıcı üretecek (tarifler sayfada)
+- [ ] Kodlama + testler (Chromium/WebKit, TR/EN, 320px, yarıda kapatma, sil-yükle, istatistiğe yazmama)
+
 ## 🔲 Af Fermanı (pass) — kullanıcı seçti: İ-A Ö-B AM-B MK-A F-B KF-B (9 Aralık 2026) — 1.7.6'da çıkacak
 - [x] İ-A ad: "Af Fermanı" / EN "Royal Pardon", kısa AF
 - [x] Ö-B ölüm ekranı: İkinci Şans'ta parşömen kart + MÜHÜRLE; reklam/akçe yolları aynen
