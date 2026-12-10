@@ -83,7 +83,7 @@ const L = require('./lib.js');
     }
   }
   // 4. yıl: tam gece aynen (1. kademe, 3 kart, tam açıklama) — durumu ileri sararak
-  const y4 = await G(() => { _setFullVersionUnlocked(true); const keep = { year, cp: cardsPlayed }; year = 4; cardsPlayed = 3 * CARDS_PER_YEAR + 6; const r = { due: OtekiOda.due(), early: OtekiOda._earlyNow(), x: OtekiOda._ctx(), n: OtekiOda._cards(OtekiOda._ctx()).length }; year = keep.year; cardsPlayed = keep.cp; _setFullVersionUnlocked(false); return r; });
+  const y4 = await G(() => { _setFullVersionUnlocked(true); const keep = { year, cp: cardsPlayed, over: isGameOver, traps: OtekiOda._state.traps }; /* 10 Ara 2026: rastgele oyun bitmiş ya da tuzak beklese de yalnız takvim kuralı ölçülür */ isGameOver = false; OtekiOda._state.traps = []; year = 4; cardsPlayed = 3 * CARDS_PER_YEAR + 6; const r = { due: OtekiOda.due(), early: OtekiOda._earlyNow(), x: OtekiOda._ctx(), n: OtekiOda._cards(OtekiOda._ctx()).length, over: isGameOver, q: OtekiOda._queued, traps: OtekiOda._state.traps.map(t => t.id + '@' + t.at), lastYear: OtekiOda._state.lastYear, fq: forcedQueue.map(c => c && (c.id || c.kind)), fk: (typeof _fermanQueue !== 'undefined' ? _fermanQueue.map(q => q.kind) : null) }; year = keep.year; cardsPlayed = keep.cp; isGameOver = keep.over; OtekiOda._state.traps = keep.traps; _setFullVersionUnlocked(false); return r; });
   L.ok(y4.due && !y4.early && y4.x.tier === 1 && y4.n === 3 && !y4.x.early, '4. yıl gecesi yerinde: 1. kademe, 3 kart', y4);
   console.log('errs', JSON.stringify(errs), 'bad', JSON.stringify(bad.slice(0, 5)));
   L.ok(errs.length === 0 && bad.length === 0, 'sayfa hatası / 404 yok', [errs, bad]);

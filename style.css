@@ -7360,3 +7360,50 @@ html[lang="en"] .kodeks-card.new::before { content: 'NEW'; }
   #akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag b { font-size: 18px; }
   #akce-pack-grid.mkt-featured .akce-pack-btn.best .hero-flag i { font-size: 9px; }
 }
+
+/* ── Af Fermanı (9 Aralık 2026 · Ö-B AM-B MK-A) ── */
+.af-ico { display: inline-block; flex: 0 0 auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+/* AM-B: menü cüzdanında Af bölümü ("2 AF | 7 AKÇE +") */
+#intro-wallet .iw-af { display: inline-flex; align-items: center; gap: 5px; }
+#intro-wallet .iw-af[hidden] { display: none; }
+#intro-wallet .iw-af .af-ico { width: 22px; height: 22px; }
+#intro-wallet .iw-af .af-balance-display { color: #F6E7C1; }
+#intro-wallet .iw-sep { width: 1px; height: 22px; background: rgba(201,162,39,.5); margin: 0 4px 0 3px; }
+/* MK-A: dört sekme */
+#market-tabs.tabs4 { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+#market-tabs.tabs4 .market-tab { letter-spacing: .6px; padding: 0 2px; }
+@media (max-width: 360px) { #market-tabs.tabs4 .market-tab { font-size: 10px; letter-spacing: .3px; } }
+#market-af .af-text { margin: 0 0 12px; text-align: center; font-family: 'Alegreya', serif; font-style: italic; font-size: 14px; color: rgba(240,230,208,.82); line-height: 1.45; }
+#af-pack-list { display: flex; flex-direction: column; gap: 12px; }
+.af-pack { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 12px; text-align: left; cursor: pointer;
+  background: linear-gradient(180deg, rgba(234,215,166,.12), rgba(234,215,166,.03)); border: 1px solid rgba(234,215,166,.35); color: var(--text);
+  -webkit-tap-highlight-color: transparent; font: inherit; }
+.af-pack.best { border-color: var(--gold-light); box-shadow: 0 0 18px rgba(232,200,74,.25); margin-top: 6px; }
+.af-pack:active { transform: scale(.985); }
+.af-pack:disabled { opacity: .55; }
+.af-pack .af-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.af-pack .af-name { font-family: 'Alegreya SC', serif; font-size: 16px; color: #F6E7C1; letter-spacing: .04em; line-height: 1.2; }
+.af-pack .af-per { font-family: 'Alegreya', serif; font-style: italic; font-size: 13px; color: #d9cba7; }
+.af-pack .af-per:empty { display: none; }
+.af-pack .af-price { flex: 0 0 auto; min-width: 86px; padding: 9px 10px; border-radius: 9px; text-align: center; white-space: nowrap;
+  background: linear-gradient(180deg, #E8C84A, #C9A227); color: #2a1d05; font-family: 'Alegreya SC', serif; font-size: 15px; font-weight: 700; }
+.af-pack .af-flag { position: absolute; top: -11px; right: 12px; padding: 2px 9px; border-radius: 999px; background: #8E1B14; border: 1px solid var(--gold-light);
+  color: #F6E7C1; font-family: 'Alegreya SC', serif; font-size: 10.5px; letter-spacing: .08em; white-space: nowrap; }
+.af-own { margin: 12px 0 0; text-align: center; font-family: 'Alegreya', serif; font-style: italic; font-size: 14px; color: var(--gold-light); }
+.af-note { margin: 4px 0 0; text-align: center; font-family: 'Alegreya', serif; font-size: 12.5px; color: rgba(240,230,208,.6); }
+.af-status { min-height: 18px; margin-top: 8px; text-align: center; font-family: 'Alegreya', serif; font-size: 13.5px; color: var(--gold-light); }
+@media (max-width: 360px) { .af-pack { gap: 9px; padding: 10px; } .af-pack .af-ico { width: 40px; height: 40px; } .af-pack .af-name { font-size: 14.5px; } .af-pack .af-price { min-width: 74px; font-size: 14px; padding: 8px 6px; } }
+/* Ö-B: İkinci Şans penceresinde parşömen kart */
+.sc-af { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px 10px 8px; border-radius: 12px; text-align: left; cursor: pointer;
+  background: linear-gradient(180deg, #F1E2BB, #DCC48C); border: 1px solid #8a6a2a; color: #3b2a12; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  font: inherit; -webkit-tap-highlight-color: transparent; }
+.sc-af:active { transform: scale(.985); }
+.sc-af:disabled { opacity: .6; }
+.sc-af .sc-af-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sc-af .sc-af-t { font-family: 'Alegreya SC', serif; font-size: 15px; letter-spacing: .05em; color: #6B1A1A; white-space: nowrap; }
+.sc-af .sc-af-s { font-family: 'Alegreya', serif; font-style: italic; font-size: 12.5px; line-height: 1.3; opacity: .85; }
+.sc-af .sc-af-go { flex: 0 0 auto; padding: 8px 10px; border-radius: 9px; background: #8E1B14; color: #F6E7C1; border: 1px solid #5a0f08;
+  font-family: 'Alegreya SC', serif; font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
+.sc-af.empty .sc-af-go { background: linear-gradient(180deg, #E8C84A, #C9A227); color: #2a1d05; border-color: #8a6a2a; }
+@media (max-width: 360px) { .sc-af { gap: 8px; } .sc-af .sc-af-t { font-size: 13.5px; letter-spacing: .02em; } .sc-af .sc-af-go { padding: 7px 8px; font-size: 12px; } }
+@media (max-width: 340px) { .sc-af .af-ico { width: 34px; height: 34px; } }

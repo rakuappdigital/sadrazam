@@ -46,6 +46,17 @@ const AKCE_FALLBACK_PRICES = { 10: "₺9,99", 20: "₺17,99", 50: "₺39,99", 10
 // Reklamsız: tek seferlik (non-consumable) satın alma, geçiş reklamlarını kalıcı kapatır.
 // İkinci Şans'taki ödüllü reklam isteğe bağlı olduğu için etkilenmez.
 const NOADS_PRODUCT_ID = "com.rakuappdigital.sadrazam.noads";
+// ── Af Fermanı (9 Aralık 2026 · İ-A Ö-B AM-B MK-A F-B): ölünce akçe/reklam olmadan devam hakkı.
+// Tüketilebilir; bakiye sadrazam_af, satın alma defteri sadrazam_af_ledger (vault.js yedekler + birleştirir).
+// İkinci Şans kuralları aynen: oyun başına bir kez sunulur, bir Af bir kurtuluş.
+const AF_PACKS = [
+  { amount: 10, productId: "com.rakuappdigital.sadrazam.af10" },
+  { amount: 25, productId: "com.rakuappdigital.sadrazam.af25", best: true },
+  { amount: 60, productId: "com.rakuappdigital.sadrazam.af60" },
+];
+const AF_FALLBACK_PRICES = { 10: "₺19,99", 25: "₺39,99", 60: "₺69,99" }; // FREEMIUM_ENABLED=false test modunda
+const AF_KEY = "sadrazam_af", AF_LEDGER_KEY = "sadrazam_af_ledger";
+const AF_ICON_SVG = (s) => `<svg class="af-ico" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="15" width="42" height="32" rx="2" fill="#EAD7A6" stroke="#8a6a2a" stroke-width="1.4"/><rect x="7" y="10" width="50" height="8" rx="4" fill="#D6BB7E" stroke="#8a6a2a" stroke-width="1.4"/><rect x="7" y="44" width="50" height="8" rx="4" fill="#D6BB7E" stroke="#8a6a2a" stroke-width="1.4"/><path d="M18 25h26M18 30h20M18 35h16" stroke="#9b7b3e" stroke-width="1.6" stroke-linecap="round"/><circle cx="45" cy="41" r="10" fill="#8E1B14" stroke="#5a0f08" stroke-width="1.2"/><circle cx="45" cy="41" r="6.6" fill="none" stroke="#E8C84A" stroke-width="1" opacity=".75"/><path d="M41.5 42.5c1.5-3.5 3-5 4.6-5.6-.6 1.6-.4 3 .9 4.4M43 44.5h5.5" stroke="#E8C84A" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
 // Tam Sürüm + Reklamsız paketi (3 Ekim 2026): NON-CONSUMABLE, ₺69,99. Sahiplik
 // Hoşgeldin Kesesi gibi satın alınmış ürün listesinden okunur, iki kilidi birden açar.
 const BUNDLE_PRODUCT_ID = "com.rakuappdigital.sadrazam.fullnoads";
@@ -119,6 +130,12 @@ function redirectToAkcePurchase(returnCallback) {
   _akceReturnCallback = returnCallback || null;
   showAkceScreen();
 }
+// Ö-B (9 Aralık 2026, kullanıcı notu): elinde Af yokken ölüm ekranındaki karta dokununca Market'in AF sekmesi açılır;
+// kapanınca (alınsın ya da alınmasın) kaldığı yere döner — akçe yönlendirmesiyle aynı geri dönüş mekanizması.
+function redirectToAfPurchase(returnCallback) {
+  _akceReturnCallback = returnCallback || null;
+  showAkceScreen("af");
+}
 
 function getAkceBalance() {
   return parseInt(localStorage.getItem("sadrazam_akce") || "0", 10);
@@ -140,6 +157,46 @@ function updateAkceUI() {
   document.querySelectorAll(".akce-balance-display").forEach(el => {
     el.textContent = getAkceBalance();
   });
+  try { updateAfUI(); } catch (e) {}
+}
+// ── Af Fermanı bakiyesi ──
+function getAfBalance() {
+  const n = parseInt(localStorage.getItem(AF_KEY) || "0", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function _afEver() { try { return localStorage.getItem(AF_KEY) !== null; } catch (e) { return false; } }
+function addAf(n) {
+  const bal = getAfBalance() + n;
+  localStorage.setItem(AF_KEY, String(bal));
+  updateAfUI();
+  return bal;
+}
+function spendAf(n) {
+  const bal = getAfBalance();
+  if (bal < n) return false;
+  localStorage.setItem(AF_KEY, String(bal - n));
+  updateAfUI();
+  return true;
+}
+function updateAfUI() {
+  const n = getAfBalance(), en = window.LANG === 'en';
+  document.querySelectorAll(".af-balance-display").forEach(el => { el.textContent = n; });
+  // AM-B: menü cüzdanında Af bölümü yalnız bir kez Af sahibi olunduysa görünür
+  const w = document.querySelector("#intro-wallet .iw-af");
+  if (w) w.hidden = !(n > 0 || _afEver());
+  const own = document.getElementById("af-own");
+  if (own) own.textContent = en ? `You hold: ${n} ${n === 1 ? "pardon" : "pardons"}` : `Elindeki: ${n} Af`;
+}
+function _afLedgerAdd(txId, amount) {
+  try {
+    const l = JSON.parse(localStorage.getItem(AF_LEDGER_KEY) || "{}") || {};
+    l[txId] = amount;
+    const ks = Object.keys(l); if (ks.length > 500) ks.slice(0, ks.length - 500).forEach(k => delete l[k]);
+    localStorage.setItem(AF_LEDGER_KEY, JSON.stringify(l));
+  } catch (e) {}
+}
+function _afLedgerHas(txId) {
+  try { return Object.prototype.hasOwnProperty.call(JSON.parse(localStorage.getItem(AF_LEDGER_KEY) || "{}") || {}, txId); } catch (e) { return false; }
 }
 
 // ── Akçe işlemlerini TEK bir yerden, kaynağı ne olursa olsun işle ────
@@ -179,7 +236,14 @@ function processAkceTransactions(customerInfo) {
   for (const tx of txs) {
     // Başlangıç Kesesi bir kez alındıysa (geri yüklemede de) bir daha teklif edilmez
     if (tx && tx.productIdentifier === STARTER_PRODUCT_ID) _markStarterBought();
-    if (!tx || !tx.transactionIdentifier || processed.has(tx.transactionIdentifier) || _akceLedgerHas(tx.transactionIdentifier)) continue;
+    if (!tx || !tx.transactionIdentifier || processed.has(tx.transactionIdentifier) || _akceLedgerHas(tx.transactionIdentifier) || _afLedgerHas(tx.transactionIdentifier)) continue;
+    const afPack = AF_PACKS.find(p => p.productId === tx.productIdentifier);
+    if (afPack) { // Af Fermanı: akçeyle aynı tekilleştirme, ayrı defter/bakiye
+      _afLedgerAdd(tx.transactionIdentifier, afPack.amount);
+      addAf(afPack.amount);
+      _markAkceTxProcessed(tx.transactionIdentifier);
+      continue;
+    }
     const pack = AKCE_PACKS.find(p => p.productId === tx.productIdentifier);
     if (!pack) continue;
     _akceLedgerAdd(tx.transactionIdentifier, pack.amount); // kalıcı yedeğin satın alma defteri (vault.js) — bakiyeden ÖNCE
@@ -626,6 +690,7 @@ function showSecondChanceOffer(reason) {
       <div id="second-chance-title">${isEN ? "SECOND CHANCE" : "İKİNCİ ŞANS"}</div>
       <div id="second-chance-text">${offerText}</div>
       ${_pendingConsequencesHTML(window.innerHeight <= 620 ? 2 : 3)}
+      ${_afCardHTML()}
       <button id="second-chance-ad-btn" class="second-chance-btn"${adsLeft <= 0 ? " disabled" : ""}>
         🎬 ${isEN ? "Watch Ad" : "Reklam İzle"} <span class="sc-sub">(${adsLeft}/${SECOND_CHANCE_DAILY_AD_LIMIT})</span>
       </button>
@@ -716,6 +781,25 @@ function showSecondChanceOffer(reason) {
     overlay.querySelectorAll("button").forEach(b => { b.disabled = false; });
     if (adsLeft <= 0) document.getElementById("second-chance-ad-btn").disabled = true;
     if (getAkceBalance() < SECOND_CHANCE_AKCE_COST) document.getElementById("second-chance-akce-btn")?.setAttribute("disabled", "");
+  };
+  // Ö-B: Af Fermanı kartı — elinde varsa bir Af düşer ve oyun sürer; yoksa Market'in AF sekmesi açılır
+  const afBtn = document.getElementById("second-chance-af-btn");
+  if (afBtn) afBtn.onclick = () => {
+    if (_handled) return;
+    _handled = true;
+    lockButtons();
+    if (getAfBalance() > 0) {
+      // spendAf() başarısızsa (ör. başka sekmede harcandı) ödül VERİLMEZ, teklif yeniden açılır
+      if (!spendAf(1)) { closeOverlay(); showSecondChanceOffer(reason); return; }
+      _an("af_use", { left: getAfBalance() });
+      closeOverlay();
+      _secondChanceUsedThisDeath = true;
+      resolveSecondChance();
+      return;
+    }
+    _an("af_shop", { where: "second_chance" });
+    closeOverlay();
+    redirectToAfPurchase(() => showSecondChanceOffer(reason));
   };
   document.getElementById("second-chance-decline-btn").onclick = () => {
     if (_handled) return;
@@ -2928,7 +3012,7 @@ async function initAkceProduct() {
   const RC = window.RevenueCatPurchases;
   if (!RC || !_rcReady) return;
   try {
-    const { products } = await RC.getProducts({ productIdentifiers: [...AKCE_PACKS.map(p => p.productId), NOADS_PRODUCT_ID, BUNDLE_PRODUCT_ID] });
+    const { products } = await RC.getProducts({ productIdentifiers: [...AKCE_PACKS.map(p => p.productId), ...AF_PACKS.map(p => p.productId), NOADS_PRODUCT_ID, BUNDLE_PRODUCT_ID] });
     _akceProducts = {};
     _noadsProduct = null;
     _bundleProduct = null;
@@ -2938,6 +3022,7 @@ async function initAkceProduct() {
       else _akceProducts[p.identifier] = p;
     });
     updateAkcePriceUI();
+    updateAfPriceUI();
     updateNoAdsUI();
     updateBundleUI();
     updateStarterUI();
@@ -3074,7 +3159,7 @@ function showStarterOffer() {
 
 // G3-A2 (7 Ekim 2026): Market sekmeleri — üç bölüm aynı, yalnız biri görünür
 function _marketTab(tab) {
-  const map = { akce: "market-akce", items: "market-items", cosm: "market-cosmetic" };
+  const map = { akce: "market-akce", items: "market-items", cosm: "market-cosmetic", af: "market-af" };
   if (!map[tab]) tab = "akce";
   document.querySelectorAll("#market-tabs .market-tab").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   for (const [k, id] of Object.entries(map)) document.getElementById(id)?.classList.toggle("tab-off", k !== tab);
@@ -3438,16 +3523,17 @@ function renderMarketItems() {
   });
 }
 
-function showAkceScreen() {
+function showAkceScreen(tab) {
   const scr = document.getElementById('akce-screen');
   scr?.classList.add('visible');
   // İkinci Şans / Eşya Dükkanı gibi bir yerden akçe yetmediği için gelindiyse
   // Reklamsız bölümünü gizle, oyuncu doğrudan akçe keselerini görsün.
   scr?.classList.toggle('from-need', !!_akceReturnCallback);
   scr && (scr.scrollTop = 0);
-  _marketTab("akce"); // G3-A2
+  _marketTab(tab === "af" ? "af" : "akce"); // G3-A2 · MK-A: Af sekmesiyle de açılabilir
   updateAkceUI();
   updateAkcePriceUI();
+  updateAfPriceUI();
   updateNoAdsUI();
   updateBundleUI();
   updateStarterUI();
@@ -3456,6 +3542,112 @@ function showAkceScreen() {
   renderCosmeticRows();
   const status = document.getElementById('akce-status');
   if (status) status.textContent = '';
+  const afs = document.getElementById('af-status');
+  if (afs) afs.textContent = '';
+}
+// ── MK-A: Market'in AF sekmesi ──
+function _afAvailable() {
+  if (!AKCE_SYSTEM_ENABLED) return false;
+  return AF_PACKS.some(p => !!_akceProducts[p.productId]) || !FREEMIUM_ENABLED;
+}
+function _afPriceNum(amount) {
+  const pack = AF_PACKS.find(p => p.amount === amount);
+  const pr = pack && _akceProducts[pack.productId];
+  if (pr && typeof pr.price === "number") return { v: pr.price, cur: pr.currencyCode || "" };
+  if (!FREEMIUM_ENABLED && AF_FALLBACK_PRICES[amount]) return { v: parseFloat(AF_FALLBACK_PRICES[amount].replace(/[^\d,]/g, "").replace(",", ".")), cur: "TRY" };
+  return null;
+}
+function _afPriceStr(amount) {
+  const pack = AF_PACKS.find(p => p.amount === amount);
+  const real = pack && _akceProducts[pack.productId]?.priceString;
+  if (real) return real;
+  if (!FREEMIUM_ENABLED) return AF_FALLBACK_PRICES[amount] || "";
+  return "…";
+}
+function renderAfPacks() {
+  const list = document.getElementById("af-pack-list");
+  if (!list) return;
+  const en = window.LANG === 'en';
+  list.innerHTML = AF_PACKS.map(p => `<button type="button" class="af-pack${p.best ? " best" : ""}" data-amount="${p.amount}">
+      ${p.best ? `<span class="af-flag">${en ? "MOST CHOSEN" : "EN ÇOK SEÇİLEN"}</span>` : ""}
+      ${AF_ICON_SVG(50)}
+      <span class="af-mid"><span class="af-name">${en ? `${p.amount} Royal Pardons` : `${p.amount} Af Fermanı`}</span><span class="af-per"></span></span>
+      <span class="af-price">…</span></button>`).join("");
+  list.querySelectorAll(".af-pack").forEach(b => b.addEventListener("click", () => {
+    if (window.playButtonTap) playButtonTap();
+    purchaseAfPack(parseInt(b.dataset.amount, 10));
+  }));
+}
+function updateAfPriceUI() {
+  const list = document.getElementById("af-pack-list");
+  if (!list) return;
+  if (!list.children.length || list.dataset.lang !== window.LANG) { renderAfPacks(); list.dataset.lang = window.LANG; }
+  const en = window.LANG === 'en';
+  list.querySelectorAll(".af-pack").forEach(b => {
+    const amount = parseInt(b.dataset.amount, 10);
+    b.querySelector(".af-price").textContent = _afPriceStr(amount);
+    const p = _afPriceNum(amount), per = b.querySelector(".af-per");
+    const u = p && p.cur ? _fmtMoney(p.v / amount, p.cur) : "";
+    per.textContent = u ? (en ? `${u} each` : `tanesi ${u}`) : "";
+  });
+  updateAfUI();
+}
+let _afBusy = false;
+async function purchaseAfPack(amount) {
+  const RC = window.RevenueCatPurchases;
+  const status = document.getElementById('af-status');
+  const en = window.LANG === 'en';
+  const pack = AF_PACKS.find(p => p.amount === amount);
+  if (_afBusy) return false;
+  if (!_rcReady || !RC || !pack) {
+    if (status) status.textContent = en ? 'Purchases are not available right now.' : 'Satın alma şu an kullanılamıyor.';
+    return false;
+  }
+  const product = _akceProducts[pack.productId];
+  if (!product) {
+    if (status) status.textContent = en ? 'No product found. Try again shortly.' : 'Ürün bulunamadı, birazdan tekrar dene.';
+    return false;
+  }
+  _afBusy = true;
+  const btns = [...document.querySelectorAll("#af-pack-list .af-pack")];
+  btns.forEach(b => b.disabled = true);
+  if (status) status.textContent = en ? 'Processing…' : 'İşleniyor…';
+  const before = getAfBalance();
+  try {
+    const result = await RC.purchaseStoreProduct({ product });
+    // addAf() doğrudan çağrılmıyor — processAkceTransactions() işlem numarasıyla tekilleştirir
+    processAkceTransactions(result?.customerInfo);
+    // customerInfo işlemi henüz içermiyorsa kısa süre yokla (ölüm ekranına dönünce Af hazır olsun)
+    for (let i = 0; i < 6 && getAfBalance() <= before; i++) {
+      await new Promise(r => setTimeout(r, 700));
+      try { const { customerInfo } = await RC.getCustomerInfo(); processAkceTransactions(customerInfo); } catch (e) {}
+    }
+    _an("purchase", { product: "af" + amount });
+    if (window.playSelectConfirm) playSelectConfirm();
+    const got = getAfBalance() > before;
+    if (status) status.textContent = got
+      ? (en ? `+${amount} Royal Pardons added!` : `+${amount} Af Fermanı eklendi!`)
+      : (en ? 'Purchase received — your pardons will appear shortly.' : 'Satın alma alındı — Af\'ların birazdan görünecek.');
+    if (got) { try { showItemToast(en ? `+${amount} Royal Pardons` : `+${amount} Af Fermanı`); } catch (e) {} }
+    if (_akceReturnCallback) setTimeout(() => hideAkceScreen(), 900);
+    return true;
+  } catch (e) {
+    if (e?.userCancelled) { if (status) status.textContent = ''; }
+    else if (status) status.textContent = en ? 'Purchase failed. Please try again.' : 'Satın alma başarısız oldu, tekrar dene.';
+    return false;
+  } finally {
+    _afBusy = false;
+    btns.forEach(b => b.disabled = false);
+  }
+}
+// Ö-B: İkinci Şans penceresindeki parşömen kart
+function _afCardHTML() {
+  if (!AKCE_SYSTEM_ENABLED) return "";
+  const n = getAfBalance(), en = window.LANG === 'en';
+  if (n <= 0 && !_afAvailable()) return "";
+  const sub = n > 0 ? (en ? `you hold ${n} · the Sultan forgives` : `elinde ${n} · Sultan affeder`)
+                    : (en ? "none left · get some in the Market" : "elinde yok · Market'ten al");
+  return `<button id="second-chance-af-btn" type="button" class="sc-af${n > 0 ? "" : " empty"}">${AF_ICON_SVG(42)}<span class="sc-af-txt"><span class="sc-af-t">${en ? "Royal Pardon" : "Af Fermanı"}</span><span class="sc-af-s">${sub}</span></span><span class="sc-af-go">${n > 0 ? (en ? "SEAL" : "MÜHÜRLE") : (en ? "GET" : "AL")}</span></button>`;
 }
 function hideAkceScreen() {
   document.getElementById('akce-screen')?.classList.remove('visible');
@@ -8863,7 +9055,10 @@ let _divanUsed = [];
 const NUX_DIVAN_AT = 17, NUX_DIVAN_ISSUE = 3;
 function _maybeQueueDivan() {
   const nuxY1 = _nuxGame && year === 1;
-  if (_divanYear === year || cardsPlayed % CARDS_PER_YEAR !== (nuxY1 ? NUX_DIVAN_AT : 12)) return;
+  // 10 Aralık 2026: "tam 12. kart" yerine "12. karttan sonraki ilk karar". Olay/mektup/pazarlık/şans kartları ve
+  // Padişah ziyareti cardsPlayed'i decide() dışında artırıyor — yılın 12. kartı onlardan biri olunca o yıl Divan
+  // Oturumu HİÇ gelmiyordu (t_nuxy1 WebKit'te yakalandı). _divanYear (kayıtta) yılda bir kez sınırını korur.
+  if (_divanYear === year || cardsPlayed % CARDS_PER_YEAR < (nuxY1 ? NUX_DIVAN_AT : 12)) return;
   _divanYear = year;
   let pool = DIVAN_ISSUES.map((_, i) => i).filter(i => !_divanUsed.includes(i));
   if (!pool.length) { _divanUsed = []; pool = DIVAN_ISSUES.map((_, i) => i); }
@@ -9765,16 +9960,17 @@ const COSM_KEY = "sadrazam_cosmetics";
 // _cardBackKey ayrımı ve style.css'teki #card-back.frame-<k> kuralları). "hilal" ücretsiz ve
 // CINI_FRAMES dizisinin DIŞINDA tutulur — "off" gibi özel bir sentinel, satın alma/emanet
 // mantığına hiç girmez (bkz. _frameK, _cosmSel).
+// KF-B (9 Aralık 2026): tüm kozmetik akçe fiyatları ~1,5 kat (3→5, 5→8, 8→12, 12→18, 15→22, 18→25); eşyalar aynen.
 const CINI_FRAMES = [
-  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 8 },
-  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 8 },
-  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 8 },
-  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 8 },
-  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 8 },
-  { k: "padisah_muhru", tr: "Padişah Mührü", en: "Imperial Seal",  price: 8 },
-  { k: "yildiznama",    tr: "Yıldıznama",    en: "Star Chart",     price: 8 },
-  { k: "hareli_ipek",   tr: "Hareli İpek",   en: "Watered Silk",   price: 8 },
-  { k: "mucevher_tac",  tr: "Mücevher Taç",  en: "Jewelled Crown", price: 8 },
+  { k: "iznik",   tr: "İznik",          en: "Iznik",          price: 12 },
+  { k: "kutahya", tr: "Kütahya",        en: "Kütahya",        price: 12 },
+  { k: "lale",    tr: "Lale",           en: "Tulip",          price: 12 },
+  { k: "tekfur",  tr: "Tekfur Sarayı",  en: "Tekfur Palace",  price: 12 },
+  { k: "rustem",  tr: "Rüstem Paşa",    en: "Rüstem Pasha",   price: 12 },
+  { k: "padisah_muhru", tr: "Padişah Mührü", en: "Imperial Seal",  price: 12 },
+  { k: "yildiznama",    tr: "Yıldıznama",    en: "Star Chart",     price: 12 },
+  { k: "hareli_ipek",   tr: "Hareli İpek",   en: "Watered Silk",   price: 12 },
+  { k: "mucevher_tac",  tr: "Mücevher Taç",  en: "Jewelled Crown", price: 12 },
 ];
 const CINI_LEGACY = ["iznik", "kutahya", "lale"];
 const CINI_TILE_KEYS = ["iznik", "kutahya", "lale", "tekfur", "rustem"];
@@ -9787,19 +9983,19 @@ function _ciniSwatchUrl(k) {
 // Kullanıcının 4 görseli; assets/oda/oda-X.jpg = bulanık+karartılmış arka plan, oda-X-on.jpg = net önizleme.
 // 13 Kasım 2026: fiyatlar ×1.5, buçuklu kalanlar üst tam sayıya yuvarlandı (kullanıcı kararı).
 const ODA_ROOMS = [
-  { k: "arz",   tr: "Arz Odası",        en: "Audience Chamber", price: 12 },
-  { k: "lale",  tr: "Lale Bahçesi",     en: "Tulip Garden",     price: 15 },
-  { k: "bogaz", tr: "Boğaz Köşkü",      en: "Bosphorus Yalı",   price: 15 },
-  { k: "kis",   tr: "Kış Gecesi Divan", en: "Winter Divan",     price: 18 },
+  { k: "arz",   tr: "Arz Odası",        en: "Audience Chamber", price: 18 },
+  { k: "lale",  tr: "Lale Bahçesi",     en: "Tulip Garden",     price: 22 },
+  { k: "bogaz", tr: "Boğaz Köşkü",      en: "Bosphorus Yalı",   price: 22 },
+  { k: "kis",   tr: "Kış Gecesi Divan", en: "Winter Divan",     price: 25 },
 ];
 // 13 Kasım 2026 (C1): Market kozmetik satırlarında sahip olunan ama takılı olmayan seçeneklerde
 // artık "SENİN/YOURS" yazısı yerine bu altın tik rozeti gösterilir (fiyatın göründüğü yerde).
 const CF_TICK_SVG = `<svg class="cf-tick" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#E8C84A"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#B38D1C" stroke-width="1"/><path d="M7.3 12.4l3 3 6.4-7" stroke="#1a1405" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const COSMETICS = {
-  oda:    { price: 8, icon: "assets/oda/oda-arz-on.jpg", tr: "Divan Odası", en: "Divan Chamber",
+  oda:    { price: 12, icon: "assets/oda/oda-arz-on.jpg", tr: "Divan Odası", en: "Divan Chamber",
             dtr: "Kartlarının arkasındaki salon değişir. Dört oda, her biri ayrı; dokun, önizle. Her odanın kendi avantajı var: Arz Odası'nda Arz kabul şansı +5, Lale Bahçesi'nde Lale Devri daha sakin başlar, Boğaz Köşkü'nde dış itibar +1, Kış Divanı'nda kışın sağlık düşüşü yumuşar.", den: "Change the hall behind your cards. Four chambers, each sold separately; tap to preview. Each has its own perk: Audience Chamber +5% petition approval, Tulip Garden a calmer Tulip Era, Bosphorus Yalı +1 starting foreign standing, Winter Divan a softer winter health drain.",
             opts: ODA_ROOMS.map(r => [r.k, r.tr, r.en]) },
-  cini:   { price: 3, icon: "assets/icons/item-cini-cerceve.png", tr: "Çini Kart Çerçevesi", en: "Tile Card Frame",
+  cini:   { price: 5, icon: "assets/icons/item-cini-cerceve.png", tr: "Çini Kart Çerçevesi", en: "Tile Card Frame",
             dtr: "Kartlarının kenarı gerçek çini deseniyle döşenir. Beş desen, her biri ayrı; dokun, önizle. Hangisini taksan, her saltanat başında en zayıf gücüne +5 verir.", den: "Your cards are framed in real tile patterns. Five patterns, each sold separately; tap to preview. Whichever you wear, your weakest power starts +5 higher each reign.",
             opts: CINI_FRAMES.map(f => [f.k, f.tr, f.en]) },
   // 6 Kasım 2026: kaftan/kalem/tuğra artık tek fiyatla hepsi açılan paket değil — her renk/mürekkep/
@@ -9807,32 +10003,32 @@ const COSMETICS = {
   // basit/sade/auto) her zaman ücretsiz ve opts dışında tutulur — bkz. _kaftanOwnedK/_kalemOwnedK/_tugraOwnedK.
   kaftan: { icon: "assets/icons/item-kaftan-zumrut.png", tr: "Sadrazam Kaftanı", en: "Grand Vizier's Kaftan",
             dtr: "Üç gerçek kaftan, her biri ayrı satılır. Zümrüt +5 Saray, Lacivert +5 Hazine, Hünkâr +3 Sultan sabrıyla başlatır. Sade kaftan zaten ücretsiz senin.", den: "Three real kaftans, each sold separately. Emerald starts +5 Palace, Navy +5 Treasury, Imperial +3 Sultan's patience. The plain kaftan is already yours for free.",
-            opts: [["zumrut", "Zümrüt", "Emerald", 5], ["lacivert", "Lacivert", "Navy", 5], ["hunkar", "Hünkâr", "Imperial", 12]] },
+            opts: [["zumrut", "Zümrüt", "Emerald", 8], ["lacivert", "Lacivert", "Navy", 8], ["hunkar", "Hünkâr", "Imperial", 18]] },
   kalem:  { icon: "assets/icons/item-kalem-sade.png", tr: "Hattat Kalemi", en: "Calligrapher's Pen",
             dtr: "Üç mürekkep, her biri ayrı satılır. Gümüş Vakayiname'ye +1 satır, Altın Varak her saltanat sonunda Defter'e +1 mühür, Lacivert Tezhip +1 akçe kazandırır. Sade hokka zaten ücretsiz senin.", den: "Three inks, each sold separately. Silver adds +1 Chronicle line, Gilded Gold +1 Ledger seal, Indigo Illumination +1 akce — each at reign's end. The plain inkwell is already yours for free.",
-            opts: [["gumus", "Gümüş Mürekkep", "Silver Ink", 5], ["altin", "Altın Varak", "Gilded Gold", 5], ["lacivert", "Lacivert Tezhip", "Indigo Illumination", 5]] },
+            opts: [["gumus", "Gümüş Mürekkep", "Silver Ink", 8], ["altin", "Altın Varak", "Gilded Gold", 8], ["lacivert", "Lacivert Tezhip", "Indigo Illumination", 8]] },
   // K2 (8 Ekim 2026): gerçek padişah tuğraları (Wikimedia Commons, kamu malı) — fermanın başında o anki
   // sultanın tuğrası ARTIK HERKESTE ücretsiz; kart arkasının madalyonundaki 5 isimli tuğra ayrı ayrı satılır.
   tugra:  { icon: "assets/tugra/tugra-kanuni.png", tr: "Padişah Tuğraları", en: "Imperial Tughras",
             dtr: "Fermanlarına o anki sultanın gerçek tuğrası zaten ücretsiz çekilir. Kart arkasında parlayacak 5 tuğra, her biri ayrı satılır — o sultan tahttayken ilgili güce +5 verir (Yavuz: Ordu, Kanunî: Ulema, III. Murad: Saray, IV. Murad: Sultan sabrı, III. Ahmed: Hazine).", den: "The reigning Sultan's real tughra already appears on your decrees for free. The 5 tughras that shine on your card backs are each sold separately — while that sultan reigns, it grants +5 to its stat (Selim I: Army, Suleiman: Ulema, Murad III: Palace, Murad IV: Sultan's patience, Ahmed III: Treasury).",
-            opts: [["yavuz", "Yavuz", "Selim I", 5], ["kanuni", "Kanunî", "Suleiman", 5], ["murad3", "III. Murad", "Murad III", 5], ["murad4", "IV. Murad", "Murad IV", 5], ["ahmed3", "III. Ahmed", "Ahmed III", 5]] },
+            opts: [["yavuz", "Yavuz", "Selim I", 8], ["kanuni", "Kanunî", "Suleiman", 8], ["murad3", "III. Murad", "Murad III", 8], ["murad4", "IV. Murad", "Murad IV", 8], ["ahmed3", "III. Ahmed", "Ahmed III", 8]] },
   // K7 (8 Ekim 2026): Divan kedisi — ara sıra ekranın altından yürüyerek geçer (dokunmayı engellemez)
-  kedi:   { price: 8, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
+  kedi:   { price: 12, icon: "assets/cat/cat-full.png", tr: "Divan Kedisi", en: "The Divan Cat",
             dtr: "Topkapı'nın tekir kedisi ara sıra Divan'dan ve ana menüden geçer. Günlük hediyeni bir gün kaçırsan bile (ayda bir) serini bozmaz — kedi uğur getirir.", den: "Topkapı's tabby cat strolls through the Divan and the main menu now and then. If you miss one daily gift (once a month), your streak holds — the cat brings luck.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // K1-B (12 Kasım 2026): güç barı takımı — dört bar sedef kakma olur; yalnız görüntü (kriz/uyarı renkleri aynen)
-  bar:    { price: 12, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
+  bar:    { price: 18, icon: "assets/icons/cosm-bar-sedef.svg", tr: "Sedef Kakma Barlar", en: "Mother-of-Pearl Bars",
             dtr: "Dört güç barın ceviz yuvada sedef kakma olur. Kritik An eşiğin 20'den 23'e yükselir — biraz daha erken uyarır.", den: "Your four power bars become mother-of-pearl inlaid in walnut. Your Critical Moment threshold rises from 20 to 23 — a little more warning.",
             opts: [["on", "Takılı", "On"], ["off", "Sade", "Plain"]] },
   // K2-C (12 Kasım 2026): karar tozu — kart kaydırılırken ardında altın tozu bırakır
-  toz:    { price: 8, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
+  toz:    { price: 12, icon: "assets/icons/cosm-toz-altin.svg", tr: "Altın Toz", en: "Gold Dust",
             dtr: "Her kararında kartın ardında altın tozu savrulur. Küçük bir ihtimalle bu toz bir akçeye dönüşür.", den: "Every decision leaves a trail of gold dust behind the card. Now and then that dust turns into an akce.",
             opts: [["on", "Açık", "On"], ["off", "Kapalı", "Off"]] },
   // 6 Kasım 2026: Market'te KENDİ satırında çizilir (renderMarketCosmetics) — burada yalnız
   // showCosmVariantPreview'ün opts/fiyat okuyabilmesi için tanımlı; renderCosmeticRows'ta atlanır.
   muhur:  { icon: "assets/icons/item-muhur-klasik.png", tr: "Kişisel Mühür", en: "Personal Seal",
             dtr: "", den: "",
-            opts: [["klasik", "Klasik", "Classic", 8], ["bronz", "Bronz Madalyon", "Bronze Medallion", 8], ["baski", "Mühür Baskısı", "Ink Stamp", 8], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 12]] },
+            opts: [["klasik", "Klasik", "Classic", 12], ["bronz", "Bronz Madalyon", "Bronze Medallion", 12], ["baski", "Mühür Baskısı", "Ink Stamp", 12], ["mucevher", "Mücevherli Saltanat", "Jewelled Imperial", 18]] },
 };
 function _cosmGet() { try { const o = JSON.parse(localStorage.getItem(COSM_KEY) || "{}"); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; } }
 function _cosmSet(o) { try { localStorage.setItem(COSM_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -10025,7 +10221,7 @@ function _dustFly(dir) {
 // boyunca ödünç verilir (çini çerçeve / sedef barlar / altın toz). Saltanat bitince geri alınır; özet
 // ekranında EMANET_PRICE akçeye kalıcı alınabilir. Yalnız o türden HİÇBİR şeyi olmayana verilir (seçimini
 // ezmesin). Kayıtta v8.em; art arda iki saltanatta aynı emanet gelmez (sadrazam_emanet_last).
-const EMANET_PRICE = 5, EMANET_LAST_KEY = "sadrazam_emanet_last";
+const EMANET_PRICE = 8, EMANET_LAST_KEY = "sadrazam_emanet_last";
 var _emanet = null;    // { t: "cini"|"bar"|"toz", k?: desen, said: 0|1 }
 var _earnedNow = null; // bu saltanatta kazanılan kozmetik (özet ekranı çipi)
 function _emanetIs(t, k) { return !!(_emanet && _emanet.t === t && (k == null || _emanet.k === k)); }
@@ -13133,7 +13329,7 @@ function triggerGameOver(reason, cause) {
   isGameOver = true;
   if (!_secondChanceOfferedThisGame) {
     const adsLeft = SECOND_CHANCE_DAILY_AD_LIMIT - getSecondChanceAdsUsedToday();
-    if (adsLeft > 0 || getAkceBalance() >= SECOND_CHANCE_AKCE_COST || _quickPackAvailable()) { // A1: kese alınabiliyorsa da sun
+    if (adsLeft > 0 || getAkceBalance() >= SECOND_CHANCE_AKCE_COST || _quickPackAvailable() || getAfBalance() > 0 || _afAvailable()) { // A1: kese alınabiliyorsa da sun · Af'ı varsa/alınabiliyorsa da
       _secondChanceOfferedThisGame = true; // bu oyun boyunca bir daha teklif edilmeyecek
       showSecondChanceOffer(reason);
       return;
@@ -14674,8 +14870,10 @@ document.getElementById("akce-x")?.addEventListener("click", () => hideAkceScree
   if (!w) return;
   if (!AKCE_SYSTEM_ENABLED) { w.remove(); return; }
   w.setAttribute("aria-label", window.LANG === 'en' ? "Akce · open the Market" : "Akçe · Market'i aç");
-  w.addEventListener("click", () => {
+  w.addEventListener("click", (e) => {
     if (window.playButtonTap) playButtonTap();
+    // AM-B: cüzdanın Af bölümüne dokunulduysa Market'in AF sekmesi
+    if (e && e.target && e.target.closest && e.target.closest(".iw-af")) { showAkceScreen("af"); _an("wallet_tap", { part: "af" }); return; }
     showAkceScreen();
     _an("wallet_tap", {});
     setTimeout(_marketShowAkce, 250);

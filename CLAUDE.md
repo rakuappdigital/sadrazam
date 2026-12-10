@@ -795,6 +795,29 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
 - Testler (scratchpad): era/ys/music/mem/var/market/cosm/dip_test.js + önceki 17 grup. `pw.js`
   `__ysClose()` yardımcısı Yıl Sonu'nu (gerekirse önce açık fermanı) kapatır.
 
+## 3r. Af Fermanı + kozmetik fiyatları (9 Aralık 2026 · İ-A Ö-B AM-B MK-A F-B KF-B)
+
+- **Af Fermanı** (EN Royal Pardon, kısa AF): ölünce akçe/reklam olmadan devam hakkı. Tüketilebilir IAP:
+  `af10` ₺19,99 / `af25` ₺39,99 / `af60` ₺69,99 (ABD $1,49/$2,99/$4,99, taban USA; 25'lik 12 ülkede elle sabit).
+  ASC id'leri 6845219868 / 6845220235 / 6845220110 — READY_TO_SUBMIT. 10 Aralık kullanıcı kararı: **1.7.5 (build 58) ile** incelemeye gider; RevenueCat'e import edildi.
+- Kod: `AF_PACKS`, `getAfBalance/addAf/spendAf/updateAfUI`, `processAkceTransactions` Af'ı ayrı defterle
+  (`sadrazam_af_ledger`) işler; `vault.js` `BOOKS` iki defteri de geri yüklemede birleştirir. Ürünler doğrudan
+  `RC.getProducts` ile çekilir (RevenueCat panelinde ayar gerekmez).
+- Ö-B: İkinci Şans penceresinde `#second-chance-af-btn` parşömen kart. Af varsa 1 düşer → `resolveSecondChance`;
+  yoksa `redirectToAfPurchase` Market'in AF sekmesini açar, kapanınca teklif geri gelir. İkinci Şans kuralı aynen:
+  oyun başına bir kez sunulur. AM-B: `#intro-wallet .iw-af` (hiç Af olmamışsa gizli; dokununca AF sekmesi).
+  MK-A: `#market-tabs.tabs4`, `#market-af`, satırlar `renderAfPacks()`.
+- KF-B: tüm kozmetik akçe fiyatları ~1,5 kat (3→5, 5→8, 8→12, 12→18, 15→22, 18→25), `EMANET_PRICE` 5→8.
+  Eşyalar ve İkinci Şans (3 akçe) değişmedi.
+- Test: `t_af.js` (Chromium TR + WebKit EN, 320×568 dahil), `t_vault.js` Af defteri senaryoları.
+- **Divan Oturumu atlanma düzeltmesi (10 Aralık 2026):** olay/mektup/pazarlık/şans kartları ve Padişah ziyareti
+  `cardsPlayed`'i decide() DIŞINDA artırır, decide'ın enjeksiyon bloğu o kartlarda çalışmaz. `_maybeQueueDivan` eskiden
+  "tam 12. kart" bekliyordu → yılın 12. kartı böyle bir kart olunca o yıl Divan Oturumu hiç gelmiyordu. Artık "12. karttan
+  sonraki ilk karar" (`_divanYear` kayıtta, yılda bir). Yeni bir "N. kartta gelsin" zamanlayıcısı yazarken `===` değil `>=`
+  + yıl işareti kullan. Test `t_divan.js` (eski sürümde kırmızı, yenide yeşil).
+- **Test notları:** t_nuxy1 gecikmeli sonuç yuvayı aldıysa +1 kayma kabul eder (yalnız kuyruktan gelen kart); t_ot 4. yıl
+  gecesi kontrolü rastgele ölüm/bekleyen tuzaktan bağımsız (yalnız takvim kuralı).
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

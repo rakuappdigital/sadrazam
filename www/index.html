@@ -166,7 +166,7 @@
     <div id="intro-pattern"></div>
 
     <!-- A3 (7 Ekim 2026): akçe göstergesi — dokununca Market'in akçe keseleri -->
-    <button id="intro-wallet" type="button" aria-label="Akçe"><span class="akce-balance-display">0</span><span class="iw-u" data-i18n="akce.unit">AKÇE</span><span class="iw-plus" aria-hidden="true">+</span></button>
+    <button id="intro-wallet" type="button" aria-label="Akçe"><span class="iw-af" hidden><svg class="af-ico" width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="15" width="42" height="32" rx="2" fill="#EAD7A6" stroke="#8a6a2a" stroke-width="1.4"/><rect x="7" y="10" width="50" height="8" rx="4" fill="#D6BB7E" stroke="#8a6a2a" stroke-width="1.4"/><rect x="7" y="44" width="50" height="8" rx="4" fill="#D6BB7E" stroke="#8a6a2a" stroke-width="1.4"/><path d="M18 25h26M18 30h20M18 35h16" stroke="#9b7b3e" stroke-width="1.6" stroke-linecap="round"/><circle cx="45" cy="41" r="10" fill="#8E1B14" stroke="#5a0f08" stroke-width="1.2"/><circle cx="45" cy="41" r="6.6" fill="none" stroke="#E8C84A" stroke-width="1" opacity=".75"/><path d="M41.5 42.5c1.5-3.5 3-5 4.6-5.6-.6 1.6-.4 3 .9 4.4M43 44.5h5.5" stroke="#E8C84A" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg><span class="af-balance-display">0</span><span class="iw-u" data-i18n="af.unit">AF</span><span class="iw-sep" aria-hidden="true"></span></span><span class="akce-balance-display">0</span><span class="iw-u" data-i18n="akce.unit">AKÇE</span><span class="iw-plus" aria-hidden="true">+</span></button>
     <div id="intro-content">
 
       <!-- Dekoratif tuğra / hilal -->
@@ -696,10 +696,11 @@
         <span class="akce-balance-wrap"><span class="akce-balance-display">0</span> <span data-i18n="akce.unit">AKÇE</span></span>
       </div>
       <!-- G3-A2 (7 Ekim 2026): sekmeler — bölümler aynı, yalnız biri görünür -->
-      <div id="market-tabs" role="tablist">
+      <div id="market-tabs" class="tabs4" role="tablist">
         <button type="button" class="market-tab on" data-tab="akce" role="tab" data-i18n="market.tab_akce">AKÇE</button>
         <button type="button" class="market-tab" data-tab="items" role="tab" data-i18n="market.tab_items">EŞYALAR</button>
         <button type="button" class="market-tab" data-tab="cosm" role="tab" data-i18n="market.tab_cosm">KOZMETİK</button>
+        <button type="button" class="market-tab" data-tab="af" role="tab" data-i18n="market.tab_af">AF</button>
       </div>
 
       <section id="market-bundle" class="market-section gone">
@@ -731,6 +732,16 @@
           <button id="noads-buy-btn" type="button"><span id="noads-price">…</span></button>
         </div>
         <div id="noads-note" data-i18n="market.noads_note">Tam Sürüm'e de dahildir. İkinci Şans için isteğe bağlı reklamlar kalır.</div>
+      </section>
+
+      <!-- MK-A (9 Aralık 2026): Af Fermanı sekmesi — satırlar game.js renderAfPacks() ile çizilir -->
+      <section id="market-af" class="market-section tab-off">
+        <div class="market-section-head"><span data-i18n="market.af_head">AF FERMANLARI</span></div>
+        <p class="af-text" data-i18n="af.text">Ölünce Sultan'ın affı: saltanatın sürer. Akçen kozmetiğe kalır.</p>
+        <div id="af-pack-list"></div>
+        <p id="af-own" class="af-own"></p>
+        <p class="af-note" data-i18n="af.note">İkinci Şans penceresinde kullanılır · saltanat başına bir kez.</p>
+        <div id="af-status" class="af-status" aria-live="polite"></div>
       </section>
 
       <section id="market-cosmetic" class="market-section">

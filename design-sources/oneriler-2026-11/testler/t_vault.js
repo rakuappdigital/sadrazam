@@ -27,7 +27,7 @@ const MOCK = () => {
 };
 const UNINSTALL = () => { localStorage.setItem('__uninstall_next', '1'); };
 const VAULT = (key, sync) => JSON.parse(localStorage.getItem('__mv:' + key + (sync ? ':s' : '')) || 'null');
-const ST = () => ({ status: window.SadrazamVault && SadrazamVault.status(), akce: localStorage.getItem('sadrazam_akce'), ledger: localStorage.getItem('sadrazam_akce_ledger'),
+const ST = () => ({ status: window.SadrazamVault && SadrazamVault.status(), akce: localStorage.getItem('sadrazam_akce'), ledger: localStorage.getItem('sadrazam_akce_ledger'), af: localStorage.getItem('sadrazam_af'), afl: localStorage.getItem('sadrazam_af_ledger'),
   gp: localStorage.getItem('sadrazam_games_played'), cosm: localStorage.getItem('sadrazam_cosmetics'), save: !!localStorage.getItem('sadrazam_save'), tdid: localStorage.getItem('sadrazam_tdid'),
   notif: localStorage.getItem('sadrazam_notif'), pend: localStorage.getItem('sadrazam_paid_pending'), t: localStorage.getItem('sadrazam_vault_t') });
 const waitReady = async (page) => { for (let i = 0; i < 60; i++) { const s = await page.evaluate(() => window.SadrazamVault && SadrazamVault.status()).catch(() => null); if (s && s !== 'init') return s; await page.waitForTimeout(250); } return null; };
@@ -47,6 +47,9 @@ const waitReady = async (page) => { for (let i = 0; i < 60; i++) { const s = awa
     localStorage.setItem('sadrazam_akce', '7');
     processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'tx100', productIdentifier: 'com.rakuappdigital.sadrazam.akce100' }] });
     processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'tx100', productIdentifier: 'com.rakuappdigital.sadrazam.akce100' }] }); // aynı işlem ikinci kez
+    processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'txAF', productIdentifier: 'com.rakuappdigital.sadrazam.af25' }] }); // Af Fermanı (9 Aralık 2026)
+    processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'txAF', productIdentifier: 'com.rakuappdigital.sadrazam.af25' }] });
+    spendAf(1);
     const o = _cosmGet(); o.kaftanOwn = ['hunkar']; o.kaftanSel = 'hunkar'; _cosmSet(o);
     localStorage.setItem('sadrazam_notif', 'on');                // cihaza özgü — geri gelmemeli
     localStorage.setItem('sadrazam_paid_pending', '{"cost":5}'); // yarım akış — geri gelmemeli
@@ -57,6 +60,8 @@ const waitReady = async (page) => { for (let i = 0; i < 60; i++) { const s = awa
   const full2 = await page.evaluate(() => JSON.parse(localStorage.getItem('__mv:sadrazam_vault_full')));
   const sync2 = await page.evaluate(() => JSON.parse(localStorage.getItem('__mv:sadrazam_vault_sync:s')));
   L.ok(before.akce === '107' && JSON.parse(before.ledger).tx100 === 100, 'satın alma: +100 akçe bir kez, defterde', before);
+  L.ok(before.af === '24' && JSON.parse(before.afl).txAF === 25 && !('txAF' in JSON.parse(before.ledger)), 'Af: +25 bir kez, ayrı defterde; biri harcandı (24)', before);
+  L.ok(full2 && full2.data.sadrazam_af === '24' && sync2 && sync2.data.sadrazam_af === '24', 'Af bakiyesi cihaz ve iCloud yedeğinde', full2 && full2.data.sadrazam_af);
   L.ok(full2 && full2.data.sadrazam_akce === '107' && full2.data.sadrazam_save && !('sadrazam_notif' in full2.data) && !('sadrazam_paid_pending' in full2.data), 'cihaz yedeği güncel (akçe, saltanat var; bildirim/yarım akış yok)', full2 && Object.keys(full2.data));
   L.ok(sync2 && sync2.data.sadrazam_akce === '107' && !('sadrazam_save' in sync2.data) && sync2.omit.includes('sadrazam_save'), 'iCloud yedeği güncel, süren saltanat hariç', sync2 && sync2.omit);
 
@@ -68,12 +73,13 @@ const waitReady = async (page) => { for (let i = 0; i < 60; i++) { const s = awa
   L.ok(after.akce === '107' && after.ledger === before.ledger && after.gp === before.gp && after.cosm === before.cosm && after.save && after.tdid === before.tdid,
     'sil-yükle: akçe, defter, oyun sayısı, kozmetik, süren saltanat ve ölçüm kimliği geri geldi', { before, after, s3 });
   L.ok(after.notif === null && after.pend === null, 'sil-yükle: bildirim izni ve yarım akış geri gelmedi', after);
+  L.ok(after.af === '24' && after.afl === before.afl, 'sil-yükle: Af bakiyesi (24) ve Af defteri geri geldi', after);
   const sd = await page.evaluate(() => ({ due: localStorage.getItem('sadrazam_vault_sync_due'), inBackup: 'sadrazam_vault_sync_due' in (JSON.parse(localStorage.getItem('__mv:sadrazam_vault_full')).data) }));
   L.ok(sd.due === '1' && !sd.inBackup, 'sil-yükle: App Store eşitleme bayrağı kondu (yedeğe girmez)', sd);
   // eşitleme geçmiş bir akçe işlemini yeniden gösterirse (işlem listesi silinmiş olsa bile) defter sayesinde iki kez eklenmez
   const dd = await page.evaluate(() => { localStorage.setItem('sadrazam_akce_tx_processed', '[]'); const a0 = getAkceBalance();
-    processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'tx100', productIdentifier: 'com.rakuappdigital.sadrazam.akce100' }] }); return [a0, getAkceBalance()]; });
-  L.ok(dd[0] === dd[1], 'defterdeki işlem tekrar bildirilince akçe iki kez eklenmedi', dd);
+    processAkceTransactions({ nonSubscriptionTransactions: [{ transactionIdentifier: 'tx100', productIdentifier: 'com.rakuappdigital.sadrazam.akce100' }, { transactionIdentifier: 'txAF', productIdentifier: 'com.rakuappdigital.sadrazam.af25' }] }); return [a0, getAkceBalance(), getAfBalance()]; });
+  L.ok(dd[0] === dd[1] && dd[2] === 24, 'defterdeki işlemler tekrar bildirilince akçe ve Af iki kez eklenmedi', dd);
   const resumed = await page.evaluate(() => !!_getResumableSave());
   L.ok(resumed, 'sil-yükle: süren saltanat devam ettirilebilir');
   // tekrar açılışta yeniden geri yükleme / döngü yok
@@ -95,12 +101,13 @@ const waitReady = async (page) => { for (let i = 0; i < 60; i++) { const s = awa
   // ── 6) defter birleştirme: bu cihazın daha yeni tam yedeği geri yüklenirken yedekte olmayan alım korunur ──
   await page.evaluate(() => {
     const dev = localStorage.getItem('__mv:sadrazam_vault_dev');
-    localStorage.setItem('__apply_next', JSON.stringify({ set: { sadrazam_vault_t: '1000', sadrazam_akce: '50', sadrazam_akce_ledger: JSON.stringify({ tx100: 100, tx50: 50 }),
-      '__mv:sadrazam_vault_full': JSON.stringify({ v: 1, t: 2000, dev, data: { sadrazam_akce: '20', sadrazam_akce_ledger: JSON.stringify({ tx100: 100 }), sadrazam_akce_tx_processed: '["tx100"]', sadrazam_games_played: '4' } }) } }));
+    localStorage.setItem('__apply_next', JSON.stringify({ set: { sadrazam_vault_t: '1000', sadrazam_akce: '50', sadrazam_akce_ledger: JSON.stringify({ tx100: 100, tx50: 50 }), sadrazam_af: '35', sadrazam_af_ledger: JSON.stringify({ txA1: 25, txA2: 10 }),
+      '__mv:sadrazam_vault_full': JSON.stringify({ v: 1, t: 2000, dev, data: { sadrazam_akce: '20', sadrazam_akce_ledger: JSON.stringify({ tx100: 100 }), sadrazam_akce_tx_processed: '["tx100","txA1"]', sadrazam_af: '5', sadrazam_af_ledger: JSON.stringify({ txA1: 25 }), sadrazam_games_played: '4' } }) } }));
   });
   await page.reload(); await page.waitForTimeout(2500); await waitReady(page);
   const m = await page.evaluate(ST);
   L.ok(m.akce === '70' && JSON.parse(m.ledger).tx50 === 50 && m.gp === '4', 'defter birleşti: yedekte olmayan 50 akçelik alım bakiyeye eklendi (20 + 50), iki kez sayılmadı', m);
+  L.ok(m.af === '15' && JSON.parse(m.afl).txA2 === 10 && Object.keys(JSON.parse(m.afl)).length === 2, 'Af defteri birleşti: yedekte olmayan 10 Af eklendi (5 + 10), 25\'lik iki kez sayılmadı', m);
 
   // ── 7) yeni telefon: yalnız iCloud yedeği var → geri yüklenir ──
   await page.evaluate(() => {

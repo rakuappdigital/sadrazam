@@ -8,7 +8,7 @@ const SPECIAL = (id, t) => /^asir_/.test(id) || /^divan_oturumu_/.test(id) || /^
 
 async function yearOne(ls) {
   const { browser, page, errs } = await L.open({ engine, ls });
-  await page.evaluate(() => { window.__log = []; const o = getNextCard; getNextCard = function () { const c = o.apply(this, arguments); if (c) window.__log.push({ card: cardsPlayed + 1, id: c.id, t: c.type || '', issue: c._issue, year }); return c; }; });
+  await page.evaluate(() => { window.__log = []; const o = getNextCard; getNextCard = function () { const fq = forcedQueue.slice(), sch = scheduledCards.filter(x => cardsPlayed >= x.afterCardsPlayed).map(x => x.cardId); const c = o.apply(this, arguments); if (c) window.__log.push({ card: cardsPlayed + 1, id: c.id, t: c.type || '', issue: c._issue, year, fq: fq.includes(c) || sch.includes(c.id) }); return c; }; });
   await L.begin(page);
   const first = await page.evaluate(() => ({ text: document.getElementById('card-text')?.textContent || '', id: currentCard && currentCard.id, nux: _nuxGame }));
   const r = await L.playUntil(page, s => s.year >= 2 || s.over, 400, 300);
@@ -31,9 +31,13 @@ async function yearOne(ls) {
     const mid = y1.filter(x => x.card >= 7 && x.card <= 13 && SPECIAL(x.id, x.t));
     L.ok(!mid.length, `${lang}: 7–13. kartlarda kaydırmasız özel biçim yok`, mid);
     if (!y.over) {
-      L.ok(at(/^asir_.*intro/) === 14, `${lang}: Tarih Düğümü girişi 14. kartta`, spec);
+      // 10 Aralık 2026: o yuvaya önceki bir kararın gecikmeli sonucu (kuyruktan gelen kart) düşerse giriş bir kart kayar —
+      // tasarım gereği (sonuç önce gelir). Yalnız bu durumda +1 kabul; rastgele kart araya girerse yine HATA.
+      const slot = (n) => y1.find(x => x.card === n);
+      const okAt = (c, n) => c === n || (c === n + 1 && !!slot(n) && slot(n).fq && !SPECIAL(slot(n).id, slot(n).t));
+      L.ok(okAt(at(/^asir_.*intro/), 14), `${lang}: Tarih Düğümü girişi 14. kartta (önünde gecikmeli sonuç varsa 15)`, [spec, slot(14)]);
       const dv = y1.find(x => /^divan_oturumu_/.test(x.id));
-      L.ok(dv && dv.card === 18 && dv.issue === 3, `${lang}: Divan Oturumu 18. kartta, vakıf konusu (Şeyhülislam/Yeniçeri/Defterdar)`, dv);
+      L.ok(dv && okAt(dv.card, 18) && dv.issue === 3, `${lang}: Divan Oturumu 18. kartta, vakıf konusu (Şeyhülislam/Yeniçeri/Defterdar)`, dv);
       // 23. kartta kuyruğa girer; önde başka zorunlu kart (ör. Öteki Oda erken gecesi) varsa bir kart kayabilir
       const m1 = at(/^sultan_mektup_1$/);
       L.ok(m1 === 23 || m1 === 24, `${lang}: Sultan'ın ilk mektubu yılın sonunda (23–24. kart)`, spec);

@@ -2,7 +2,7 @@
 const L = require('./lib.js');
 (async () => {
   const [engine, lang] = process.argv.slice(2);
-  const { browser, page, errs, bad } = await L.open({ engine, ls: { sadrazam_lang: lang || 'tr', sadrazam_akce: '20', sadrazam_tutorial_done: '1', sadrazam_games_played: '3', sadrazam_paywall_declined: '1' } });
+  const { browser, page, errs, bad } = await L.open({ engine, ls: { sadrazam_lang: lang || 'tr', sadrazam_akce: '45', /* KF-B: bar 18 + toz 12 */ sadrazam_tutorial_done: '1', sadrazam_games_played: '3', sadrazam_paywall_declined: '1' } });
   const G = (f, ...a) => page.evaluate(f, ...a);
   const tap = async (sel) => { const p = await G((sel) => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { x: r.left + r.width / 2, y: r.top + r.height / 2, hit: !!t && (t === e || e.contains(t)) }; }, sel); if (!p || !p.hit) return false; await page.mouse.click(p.x, p.y); return true; };
   // ── sürüm

@@ -19,7 +19,7 @@ exports.open = async (opts = {}) => {
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const o = AC.prototype.createGain; AC.prototype.createGain = function () { const g = o.call(this); try { g.gain.value = 0; Object.defineProperty(g.gain, 'value', { set() {}, get() { return 0; } }); g.gain.setValueAtTime = g.gain.linearRampToValueAtTime = g.gain.exponentialRampToValueAtTime = () => g.gain; } catch (e) {} return g; }; }
       const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; this.volume = 0; return play.call(this); }; } catch (e) {} }, ls);
   if (opts.initScript) await page.addInitScript(opts.initScript); // ör. yerel eklenti taklidi (t_vault)
-  await page.goto('http://localhost:' + (opts.port || 8791) + '/index.html');
+  await page.goto('http://localhost:' + (opts.port || process.env.PORT || 8791) + '/index.html');
   await page.waitForTimeout(8600);
   await page.evaluate(() => { try { localStorage.setItem('sadrazam_coach', JSON.stringify(Object.keys(COACH_TIPS))); } catch (e) {} });
   return { browser, ctx, page, errs, bad };

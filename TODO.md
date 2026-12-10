@@ -1,5 +1,22 @@
 # Sadrazam — TODO
 
+## 🔲 Af Fermanı (pass) — kullanıcı seçti: İ-A Ö-B AM-B MK-A F-B KF-B (9 Aralık 2026) — 1.7.6'da çıkacak
+- [x] İ-A ad: "Af Fermanı" / EN "Royal Pardon", kısa AF
+- [x] Ö-B ölüm ekranı: İkinci Şans'ta parşömen kart + MÜHÜRLE; reklam/akçe yolları aynen
+- [x] Ö-B Af 0 iken: karta dokununca Market AF sekmesi açılır (kullanıcı notu); alıp dönünce kart MÜHÜRLE olur
+- [x] AM-B menü: cüzdanda "2 AF | 7 AKÇE +"; hiç Af yoksa AF bölümü gizli; dokununca Market AF sekmesi
+- [x] MK-A market: 4. sekme AF, 3 satır, ortadaki EN ÇOK SEÇİLEN
+- [x] F-B fiyat: 10 Af ₺19,99 · 25 Af ₺39,99 · 60 Af ₺69,99 (ABD $1,49/$2,99/$4,99); İkinci Şans 3 akçe aynen
+- [x] KF-B kozmetik ×1,5: 3→5, 5→8, 8→12, 12→18, 15→22, 18→25 (eşyalar değişmez)
+- [x] Satın alma kaydı + yedek (vault) Af için de; çift sayma yok, silip kurunca geri gelir
+- [x] EN metinler, ölçüm olayları
+- [x] ASC: af10/af25/af60 tüketilebilir ürünler, fiyat, ülkeler, inceleme görüntüsü
+- [ ] Testler: yeni t_af (Chromium+WebKit, 320px, Af 0/1/çok), tam paket, simülatör
+- Kullanıcı: "yeni her şeyi test et önce, hata istemiyorum"
+- [ ] 10 Aralık kullanıcı: Af 1.7.5'e GİRSİN → tam paket yeşil olunca build 58 (güncel kod), 1.7.5'e 57 yerine 58 bağla;
+      incelemeye gönderimde af10/af25/af60 + akce200 dahil (fullnoads/akce30start HARİÇ) — göndermeden önce kullanıcı onayı
+- [x] RevenueCat'e af10/af25/af60 kullanıcı tarafından import edildi (10 Aralık); Apple onayından sonra aktifleşecek
+
 ## ⏳ 9 Aralık 2026 — durum
 - **1.7.5 (57)** ASC'ye yüklendi, VALID, 1.7.5 sürümüne bağlandı. İncelemeye GÖNDERİLMEDİ — kullanıcı onayı bekleniyor
   (200 akçe IAP APPROVED; fullnoads/akce30start gönderilmeyecek).

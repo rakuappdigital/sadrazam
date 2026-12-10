@@ -20,6 +20,8 @@
   const LEDGER = "sadrazam_akce_ledger";
   const PROCESSED = "sadrazam_akce_tx_processed";
   const AKCE = "sadrazam_akce";
+  const AF = "sadrazam_af", AF_LEDGER = "sadrazam_af_ledger"; // Af Fermanı (9 Aralık 2026): akçeyle aynı defter mantığı
+  const BOOKS = [[LEDGER, AKCE], [AF_LEDGER, AF]];             // [defter, bakiye]
   const K_FULL = "sadrazam_vault_full", K_SYNC = "sadrazam_vault_sync", K_DEV = "sadrazam_vault_dev";
   // Yedeğe GİRMEYENLER: cihaza/kuruluma özgü durum. Bildirim izni iOS'ta yeniden yüklemede sıfırlanır — kayıtta "açık"
   // kalırsa oyuncuya bir daha sorulmaz. Yarım kalmış (_pending) ödül/ödeme akışları geri yüklenirse iki kez işlenebilir.
@@ -29,10 +31,10 @@
   const isExcluded = (k) => typeof k !== "string" || k.indexOf(PREFIX) !== 0 || EXCLUDE.has(k) || /_pending$/.test(k);
   const SYNC_OMIT = ["sadrazam_save"];             // iCloud kopyası küçük kalsın: süren saltanat yalnız cihaz yedeğinde
   const SYNC_MAX = 96 * 1024;
-  const URGENT = /^sadrazam_(akce|akce_ledger|akce_tx_processed|full_unlocked|noads|cosmetics|starter_bought|sealed)$/;
+  const URGENT = /^sadrazam_(akce|akce_ledger|akce_tx_processed|af|af_ledger|full_unlocked|noads|cosmetics|starter_bought|sealed)$/;
   // "Bu kurulumda oyun verisi var mı" — ayarlar (ses, dil) tek başına sayılmaz
   const DATA_KEYS = ["sadrazam_games_played", "sadrazam_akce", "sadrazam_tutorial_done", "sadrazam_full_unlocked", "sadrazam_save",
-    "sadrazam_defter", "sadrazam_achievements", "sadrazam_cosmetics", "sadrazam_nux_v1", "sadrazam_daily_gift", "sadrazam_sealed", LEDGER];
+    "sadrazam_defter", "sadrazam_achievements", "sadrazam_cosmetics", "sadrazam_nux_v1", "sadrazam_daily_gift", "sadrazam_sealed", LEDGER, AF, AF_LEDGER];
 
   let ls = null;
   try { ls = window.localStorage; } catch (e) { return; }
@@ -110,25 +112,25 @@
   function restore(snap) {
     restoring = true;
     try {
-      const localLedger = parse(get(LEDGER)) || {};
+      const localBooks = BOOKS.map(([lk]) => parse(get(lk)) || {});
       const omit = new Set(Array.isArray(snap.omit) ? snap.omit : []);
       for (const k of keys()) if (!isExcluded(k) && !omit.has(k)) del(k);
       for (const k of Object.keys(snap.data)) if (!isExcluded(k) && typeof snap.data[k] === "string") put(k, snap.data[k]);
-      // Satın alma defteri birleştir: yedekte olmayan alımlar bakiyeye eklenir (her işlem bir kez)
-      const ledger = parse(get(LEDGER)) || {};
+      // Satın alma defterleri birleştir (akçe + Af): yedekte olmayan alımlar bakiyeye eklenir (her işlem bir kez)
       let processed = []; try { processed = JSON.parse(get(PROCESSED) || "[]"); } catch (e) {}
       if (!Array.isArray(processed)) processed = [];
       const seen = new Set(processed);
-      let add = 0;
-      for (const tx of Object.keys(localLedger)) {
-        const amt = parseInt(localLedger[tx], 10);
-        if (!(tx in ledger) && !seen.has(tx) && amt > 0) { ledger[tx] = amt; processed.push(tx); seen.add(tx); add += amt; }
-      }
-      if (add > 0) {
-        put(AKCE, String((parseInt(get(AKCE) || "0", 10) || 0) + add));
-        put(LEDGER, JSON.stringify(ledger));
-        put(PROCESSED, JSON.stringify(processed.slice(-200)));
-      }
+      let anyAdd = false;
+      BOOKS.forEach(([lk, bk], i) => {
+        const ledger = parse(get(lk)) || {};
+        let add = 0;
+        for (const tx of Object.keys(localBooks[i])) {
+          const amt = parseInt(localBooks[i][tx], 10);
+          if (!(tx in ledger) && !seen.has(tx) && amt > 0) { ledger[tx] = amt; processed.push(tx); seen.add(tx); add += amt; }
+        }
+        if (add > 0) { put(bk, String((parseInt(get(bk) || "0", 10) || 0) + add)); put(lk, JSON.stringify(ledger)); anyAdd = true; }
+      });
+      if (anyAdd) put(PROCESSED, JSON.stringify(processed.slice(-200)));
       put(META_T, String(snap.t));
       // Tam Sürüm / Reklamsız gibi kalıcı satın almalar App Store'dan sessizce eşitlensin (RevenueCat yeni kurulumu tanımaz)
       put(SYNC_DUE, "1");
