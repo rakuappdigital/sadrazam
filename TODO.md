@@ -9,7 +9,8 @@
   MÜZİK: ~/Desktop/sadrazam/sadrazam.mp3 (muzik7.mp3 DEĞİL) → talim boyunca TEK parça, çizgi roman başında fade-in, mühür töreninde fade-out,
   talimde ayar/menü yok → HER ZAMAN çalar; aynı parça ana menü listesine de eklenir. Talimde tarih başlığı/menü/kar yok.
   8 kart: oyundakine benzer biçim ama OYUNDA OLMAYAN, bir daha görülmeyecek yeni kartlar (+ yeni çizimler)
-- [ ] İkinci tur seçim bekliyor (atmosfer AT / atlama AL / selefin defteri SD): https://claude.ai/artifact/UJsLkex9sk4rZE2MxJMeL9
+- [x] İkinci tur seçildi: AT-A Mum ışığı odası · AL-B Kâtibe söyle · SD-A Selefin defteri (baştan sona)
+- [ ] Selefin kararı notu tasarımı seçim bekliyor (SN-A/B/C): https://claude.ai/artifact/UJsLkex9sk4rZE2MxJMeL9
 - [ ] Sıradaki: Talim'e özel 8 kartın metinleri (TR/EN) — kullanıcıyla birlikte
 - [ ] 4 çizim: kullanıcı üretecek (tarifler sayfada)
 - [ ] Kodlama + testler (Chromium/WebKit, TR/EN, 320px, yarıda kapatma, sil-yükle, istatistiğe yazmama)
