@@ -5,6 +5,11 @@
 - Kullanıcı kuralları: açılıştaki 4 görsel AYNEN; dil seçimi → çizgi roman (4 tek görsellik kare) → 8 kartlık Talim → mühür → ilk saltanat;
   yalnız yeni oyuncuya, TEK KEZ; gerçek oyuna etki YOK; Usturlap hediyesi tek seferlik, hatasız;
   hikâyede GERÇEK İSİM VE TARİH YOK (padişah yüzü görünmez); kâtip yönlendirir; bir kartta bilerek yanlış seçtirip sonucu gösterir
+- 11 Aralık kararları: "Paşam" kalır (kâtip ilk selamda "Devletlü efendim, Paşam"); 4 çizgi roman görseli HAZIR (~/Desktop/sadrazam/1-4.png);
+  MÜZİK: ~/Desktop/sadrazam/sadrazam.mp3 (muzik7.mp3 DEĞİL) → talim boyunca TEK parça, çizgi roman başında fade-in, mühür töreninde fade-out,
+  talimde ayar/menü yok → HER ZAMAN çalar; aynı parça ana menü listesine de eklenir. Talimde tarih başlığı/menü/kar yok.
+  8 kart: oyundakine benzer biçim ama OYUNDA OLMAYAN, bir daha görülmeyecek yeni kartlar (+ yeni çizimler)
+- [ ] İkinci tur seçim bekliyor (atmosfer AT / atlama AL / selefin defteri SD): https://claude.ai/artifact/UJsLkex9sk4rZE2MxJMeL9
 - [ ] Sıradaki: Talim'e özel 8 kartın metinleri (TR/EN) — kullanıcıyla birlikte
 - [ ] 4 çizim: kullanıcı üretecek (tarifler sayfada)
 - [ ] Kodlama + testler (Chromium/WebKit, TR/EN, 320px, yarıda kapatma, sil-yükle, istatistiğe yazmama)
