@@ -5461,7 +5461,62 @@ function updateYearLabel() {
 // kesilmesin diye tarih yazısı sığana kadar kademeli küçülür (en az 12px). Kısa adlarda hiçbir şey değişmez.
 // 6 Aralık 2026: 11px kademesi + İngilizcede kısa ay adı yedeği ("Jumada al-Awwal" 320px'te 12px'te bile 51px
 // taşıyordu). Oyun ekranı gizliyken ölçülemez — dealNext'te de çağrılır (ilk kartta hiç sığdırılmıyordu).
-window.addEventListener("resize", () => { try { _fitYearLabel(); } catch (e) {} });
+window.addEventListener("resize", () => { try { _fitYearLabel(); } catch (e) {} try { _fitCard(true); _fitCardSoon(); } catch (e) {} });
+
+// 13 Aralık 2026 — kart ekrana sığsın: #game ekran boyu, içerik ortalı. Kartta fazladan satır (yatıştırma çipi,
+// ilişki satırı, Kader zarı paneli, uzun metin) olunca sütun ekrandan uzun oluyor, taşma İKİ uca dağılıyordu:
+// üstte güç adları, altta eşya çubuğu kesiliyordu (390×844'te bile; 320×568 EN'de 202 kart). Sabit vh kuralları her
+// durumu karşılayamıyor → kart çizildikten sonra taşma ÖLÇÜLÜR ve tam o kadar önce kart yazısından (kendi içinde
+// kayar, en az 64px), yetmezse portreden (en az 56px) alınır. Taşmayan kartta hiçbir şey değişmez.
+const FIT_TXT_MIN = 64, FIT_IMG_MIN = 56;
+function _fitCardOver() {
+  const g = document.getElementById("game"), a = document.getElementById("ios-safe-top"), b = document.getElementById("ios-safe-bottom");
+  if (!g || !a || !b || !g.getClientRects().length || getComputedStyle(g).display === "none") return 0;
+  const cs = getComputedStyle(g);
+  const avail = g.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  return b.getBoundingClientRect().bottom - a.getBoundingClientRect().top - avail;
+}
+function _fitCard(reset) {
+  const cd = document.getElementById("card"); if (!cd) return;
+  const ca = document.getElementById("card-area");
+  if (reset) { cd.classList.remove("fit-t", "fit-i", "fit-c"); cd.style.removeProperty("--fit-txt"); cd.style.removeProperty("--fit-img"); if (ca) ca.classList.remove("fit-s"); }
+  let over = Math.ceil(_fitCardOver());
+  if (over <= 0) return;
+  const ct = document.getElementById("card-text"), im = document.getElementById("card-image"), g = document.getElementById("game");
+  // offsetHeight: düzen boyu (portredeki nefes animasyonunun ölçeği karışmasın)
+  const hOf = (e) => (e && e.getClientRects().length ? e.offsetHeight : 0);
+  const cutTxt = (min) => { const th = hOf(ct), cut = Math.max(0, Math.min(over, th - min)); if (cut < 1) return false;
+    cd.style.setProperty("--fit-txt", (th - cut) + "px"); cd.classList.add("fit-t"); return true; };
+  const cutImg = (min) => { const ih = hOf(im), cut = Math.max(0, Math.min(over + 1, ih - min)); if (cut < 1) return false;
+    cd.style.setProperty("--fit-img", (ih - cut) + "px"); cd.classList.add("fit-i"); return true; };
+  const imgSoft = Math.max(FIT_IMG_MIN, Math.round((g ? g.clientHeight : 0) * 0.28));
+  const steps = [
+    // 0) kenar sekmesindeki uzun (dikey) seçenek yazısı sütunu karttan uzun yapabiliyor → sekme boyunu karttan alsın
+    () => { if (!ca || ca.classList.contains("fit-s")) return false; ca.classList.add("fit-s"); return true; },
+    () => cutImg(imgSoft),            // 1) büyük portre (ekranın %28'inden uzunsa) önce kısalır
+    () => cutTxt(FIT_TXT_MIN),        // 2) yazı kendi içinde kayar
+    () => cutImg(FIT_IMG_MIN),        // 3) portre en aza
+    () => { if (cd.classList.contains("fit-c")) return false; cd.classList.add("fit-c"); return true; }, // 4) paneller sıkışır
+    () => cutTxt(48), () => cutImg(44) // 5) son çare
+  ];
+  let changed = false;
+  for (const st of steps) {
+    if (over <= 0) break;
+    if (st()) { changed = true; over = Math.ceil(_fitCardOver()); }
+  }
+  if (changed) { try { document.dispatchEvent(new Event("sadrazam:cardfit")); } catch (e) {} }
+}
+let _fitT = null;
+function _fitCardSoon() {
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { _fitCard(false); } catch (e) {} }));
+  clearTimeout(_fitT); _fitT = setTimeout(() => { try { _fitCard(false); } catch (e) {} }, 180);
+}
+// Kart içeriği sonradan büyürse (zar sonucu, çip, ilişki satırı) yeniden sığdır — yalnız küçültür, döngü yapmaz
+try {
+  const _fitRO = new ResizeObserver(() => requestAnimationFrame(() => { try { _fitCard(false); } catch (e) {} })); // bir kare sonra: geri çağrı içinde düzen değişirse "ResizeObserver loop" hatası olur
+  document.addEventListener("DOMContentLoaded", () => { const cb = document.getElementById("card-bottom"); if (cb) _fitRO.observe(cb); });
+  const _cb0 = document.getElementById("card-bottom"); if (_cb0) _fitRO.observe(_cb0);
+} catch (e) {}
 const EN_HICRI_SHORT = ["Muharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "Jumada II", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul-Qidah", "Dhul-Hijjah"];
 function _fitYearLabel() {
   if (!yearLabel) return;
@@ -6127,6 +6182,7 @@ function dealNext() {
   // çıkıp düğmeleri örtüyordu (t_sa'da yakalandı). Sınırdan çıkan her yol (satın alma, ret, mühür, yükleme)
   // isPaywalled'ı kapatıp dealNext'i kendisi çağırıyor.
   if (isPaywalled) return;
+  try { _fitCard(true); _fitCardSoon(); } catch (e) {} // kart ekrana sığsın (önceki kartın kısaltması kalkar, yenisi ölçülür)
   _effectShimmer(null);
   _stopFuse();
   if (!_ferman && !isPaywalled && selectedSultan) _fermanNew(true); // yılın fermanı (ilk kart / yeni yıl)

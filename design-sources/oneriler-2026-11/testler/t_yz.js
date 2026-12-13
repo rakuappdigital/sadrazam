@@ -45,7 +45,12 @@ async function measure(port, w, h) {
     L.ok(ok.every(([, r]) => r.sw <= r.iw), `${tag}: yatay taşma yok`);
     if (base) {
       const O = await measure(8792, w, h);
-      const diff = ok.filter(([id, r]) => { const o = O.out[id]; return o && o.cur === id && (Math.abs(o.top - r.top) > 1.5 || Math.abs(o.ib - r.ib) > 1.5); })
+      // 13 Aralık 2026 (_fitCard): eski sürümde TAŞAN kart (etiket tabandan yukarıda ya da eşya çubuğu ekran dışında) yenide
+      // tabana/ekrana oturduysa fark değil düzeltmedir — t_fit ayrıntılı ölçer. Yeni taşma ya da sığan kartta kayma hâlâ hata.
+      const oTop = Math.max(...Object.values(O.out).filter(o => o && o.top !== undefined).map(o => o.top));
+      const nTop = Math.max(...ok.map(([, r]) => r.top));
+      const oldOver = (o) => o.top < oTop - 1 || o.ib > h + 0.5, newFits = (r) => r.top >= nTop - 1 && r.ib <= h + 0.5;
+      const diff = ok.filter(([id, r]) => { const o = O.out[id]; return o && o.cur === id && !(oldOver(o) && newFits(r)) && (Math.abs(o.top - r.top) > 1.5 || Math.abs(o.ib - r.ib) > 1.5); })
         .map(([id, r]) => `${id}: eski ${Math.round(O.out[id].top)}/${Math.round(O.out[id].ib)} yeni ${Math.round(r.top)}/${Math.round(r.ib)}`);
       L.ok(diff.length === 0, `${tag}: yerleşim eski sürümle aynı (yeni taşma yok)`, diff);
     } else console.log('NOT: 8792 (eski sürüm) yok — karşılaştırma atlandı');

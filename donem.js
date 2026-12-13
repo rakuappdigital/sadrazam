@@ -184,8 +184,12 @@ const Donem = (() => {
       if (tab.scrollWidth > tab.clientWidth + 1) tab.textContent = short;
       tab.style.top = ib > 40 ? `${Math.round(ib - tab.offsetHeight - 8)}px` : "";
     };
+    _place = place;
     place(); requestAnimationFrame(place); setTimeout(place, 120);
   }
+  // Kart ekrana sığdırılınca (game.js _fitCard) portre kısalır → sekmeyi yeniden yerleştir
+  let _place = null;
+  document.addEventListener("sadrazam:cardfit", () => { try { _place && _place(); } catch (er) {} });
 
   // ── Ana menü paneli ─────────────────────────────────────────────────────
   function render() {

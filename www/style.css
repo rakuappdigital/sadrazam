@@ -7721,3 +7721,20 @@ body.talim-on #cp-row { visibility: hidden; }
   #dp-panel .dp-t { display: none; }
   #dp-panel .dp-h { margin-bottom: 5px; }
 }
+
+/* 13 Aralık 2026 — kart ekrana sığsın (_fitCard, game.js): yalnız taşan kartta JS ölçüp sınır koyar. */
+#card.fit-t #card-text { max-height: var(--fit-txt) !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+#card.fit-i #card-image,
+#card.fit-i #card-image-knot,
+#card.fit-i #card-knot-seam,
+#card.fit-i #card-image-age { max-height: var(--fit-img) !important; }
+#card-area.fit-s .swipe-hint.side-tab { contain: size; }
+#card.fit-c #chance-panel { padding: 4px 0 0; }
+#card.fit-c .coin { width: 46px; height: 46px; }
+#card.fit-c .coin-face { font-size: 21px; }
+#card.fit-c #chance-desc { margin-top: 3px; }
+#card.fit-c #kader-row { margin-top: 5px; }
+#card.fit-c #kader-row button { min-height: 40px; padding: 4px 6px; }
+#card.fit-c #card-char-name { margin-bottom: 2px; }
+#card.fit-c.negot-card #negotiation-panel { gap: 4px; }
+#card.fit-c.negot-card .negot-btn { padding: 5px 10px; line-height: 1.3; }

@@ -931,6 +931,16 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   (bugünkü geri düşüşle aynı içerik) kondu. Üretici betik scratchpad'teydi (store17.js); eski tr/en-US/ar-SA setlerinin yedeği yok artık
   repoda — gerekirse ASC'den indir.
 - t_go: Altın Toz emaneti kararlarda %4,5 ihtimalle +1 akçe verir; test bakiyeyi sabit 1 saymaz, dokunuştan önceki bakiyeyi esas alır.
+- **Kart ekrana sığdırma `_fitCard`** (game.js `_fitYearLabel`'ın altı; 13 Aralık 2026): `#game` ekran boyu ve içerik ortalı
+  olduğu için kartta fazladan satır (yatıştırma çipi, ilişki satırı, Kader zarı paneli, uzun metin, kenar sekmesindeki uzun seçenek)
+  sütunu ekrandan uzun yapıyor, güç adları üstten / eşya çubuğu alttan kesiliyordu (320×568 EN'de 202 kart, 390×844'te 21).
+  Kart çizildikten sonra taşma ölçülür (`_fitCardOver`) ve TAM o kadar alınır, sırayla: kenar sekmesi `contain:size`
+  (`#card-area.fit-s`) → büyük portre ekranın %28'ine kadar → yazı kendi içinde kayar (en az 64px, `--fit-txt`) → portre en az
+  56px (`--fit-img`) → paneller sıkışır (`#card.fit-c`: küçük sikke, dar pazarlık düğmeleri) → son çare 48/44px. Sığan kartta HİÇBİR
+  şey değişmez. dealNext başında sıfırlanır; `#card-bottom` ResizeObserver'ı (bir kare sonra — "loop" hatası olmasın) içerik
+  sonradan büyürse yeniden sığdırır; `sadrazam:cardfit` olayıyla donem.js sekmesi yeniden yerleşir. Ölçüm 695 kart × 320×568/375×667/
+  390×844 × TR/EN × Chromium/WebKit: 0 taşma. Test `t_fit.js` (aynı sayfada aynı kart sığdırma kapalı/açık); t_yz eskiden taşıp
+  şimdi ekrana oturan kartı fark saymaz.
 - Not: kart arkasının 2 sn'lik dönüşü (`cardBackFlip`) yarıda ekran görüntüsü alınırsa kartın ortasında ince desenli
   şerit görünür — hata değil; testlerde `#card-back` visibility hidden olana kadar bekle.
 
