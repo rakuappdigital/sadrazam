@@ -4755,6 +4755,7 @@ function startGame() {
   _sealBonus = 0; _yearClosedFor = -1; _loadAdvance = false;
   try { _emanetStart(); _applyCosmetics(); } catch (e) { console.warn('[emanet]', e); }
   try { if (window.OtekiOda) OtekiOda.reset(); } catch (e) {}
+  try { if (window.GunFerman) GunFerman.reset(); } catch (e) {}
   try { localStorage.removeItem(LUTUF_PENDING); } catch (e) {}
   factionFavors = { saray: 0, ordu: 0, din: 0, halk: 0 };
   factionPressureSent = { saray: false, ordu: false, din: false, halk: false };
@@ -5260,6 +5261,7 @@ function saveGameState() {
       // 8 Ekim 2026: başarım sayaçları da kayda girer (kayıttan dönülünce sıfırlanıyordu)
       v8: _v8Save(),
       oteki: (() => { try { return window.OtekiOda ? OtekiOda.save() : null; } catch (e) { return null; } })(),
+      gf: (() => { try { return window.GunFerman ? GunFerman.save() : null; } catch (e) { return null; } })(),
       sealB: _sealBonus, yc: _yearClosedFor,
       ach: { seen: [...seenCharacters], letters: receivedLetters, chance: chanceCardsPlayed, cstreak: chanceStreak, chains: chainsCompleted, war: warVictory, wars: warVictories, items: itemsUsed, uniq: [...uniqueItemsCollected], minH: minHazine, maxS: maxSaray, maxH: maxHazine, minA: minAnyStat, sc: _scUsedThisGame },
       v: 3
@@ -5403,6 +5405,7 @@ function loadGameState(s) {
   _v8Load(s.v8);
   try { _applyCosmetics(); } catch (e) {} // emanet (v8.em) yüklendikten SONRA: ödünç çerçeve/bar kayıttan dönünce de takılı olsun
   try { if (window.OtekiOda) OtekiOda.load(s.oteki); } catch (e) {}
+  try { if (window.GunFerman) GunFerman.load(s.gf); } catch (e) {}
   try { _lutufRecover(s); } catch (e) {}
   try { _paidRecover(s); } catch (e) {}
   if (s.ach && typeof s.ach === "object") { try {
@@ -12603,6 +12606,7 @@ function decide(dir) {
   _dipOnDecision(currentCard, dir);
   if (isGameOver) return;
   _fermanTrack();
+  try { if (window.GunFerman) GunFerman.track(); } catch (e) {} // Günün Fermanı (gunferman.js)
   _endTrack();
   if (currentCard.id === "savaş_zafer") { const d = _defterGet(); d.end.wars++; _defterSet(d); }
   if (currentCard.id === "rakip_devrilme_3") _endStationDone("rakip", 1);
@@ -13139,6 +13143,7 @@ function _advanceYearInner() {
     _endYearClose();    // kader yolu durakları + son kontrolü (aynı sebeple önce)
     _eraYearClose();
     _asirYearClose(); // Asırlar: Yıl Sonu'na düğüm hazırlığı satırı
+    try { if (window.GunFerman) GunFerman.yearClose(_ysCur); } catch (e) {} // Günün Fermanı: pasif kesintiden ÖNCE
     _yearClosedFor = year;
   }
   // Paywall daha önce reddedildiyse: bir daha hiç paywall çıkmaz — bunun yerine
@@ -14993,15 +14998,16 @@ function _renderNuxChecklist() {
   hint.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   document.body.appendChild(hint);
   const check = () => {
-    let show = false;
+    let show = false, gf = false;
     for (const id of ids) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains("hidden") || getComputedStyle(el).display === "none") continue;
       if (el.scrollHeight - el.scrollTop - el.clientHeight <= 48) continue; // yalnız sürüm yazısı taşıyorsa ipucu yok
       const top = document.elementFromPoint(innerWidth / 2, innerHeight - 30);
-      if (top && el.contains(top)) { show = true; break; }
+      if (top && el.contains(top)) { show = true; gf = id === "intro-screen" && el.classList.contains("gf-on"); break; }
     }
     hint.classList.toggle("on", show);
+    hint.classList.toggle("over-gf", gf); // Günün Fermanı kartı altta: ok kartın üstünde dursun
   };
   document.addEventListener("scroll", check, true);
   window.addEventListener("resize", check);

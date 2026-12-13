@@ -1,5 +1,20 @@
 # Sadrazam — TODO
 
+## 🔲 Öneriler 2. tur — BUILD 58'DEN ÖNCE (kullanıcı seçimi 13 Aralık 2026; sayfa oneriler2, db secim/oneriler1212)
+Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama metinleri onaylandı). Kullanıcı: "çok dikkatli uygula, hata yapma, her durumda testleri uygula".
+- [x] GF-F Günün Fermanı: menüde alttan bakan kart → alttan sayfa; BİLDİRİMDEN gelince GF-E saray ulağı (gunferman.js, CLAUDE.md §3t). t_gf 44/44 Chromium TR + WebKit EN, t_geo 0 fark
+- [ ] GL-B güç barlarında (i) açıklaması (onaylı TR/EN metinler)
+- [ ] SD-D Görünüm: Sade / Ayrıntılı ayarı
+- [ ] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır
+- [ ] CP-B F / R / A yuvarlak halkalı rozetler
+- [ ] FX-B karar anında barlarda hayalet parça
+- [ ] AL-B menü altınını kıs
+- [ ] YZ-B 320px'te portre kırp + yazı büyüt
+- [ ] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920)
+- [ ] DP-F gerçek takvimli dönem hikâyesi (motor + ilk dönem)
+- [ ] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC
+- [ ] Hepsi bitince: test_hepsi tam, denge.py, node --check, sync, commit, deploy, build 58 → 1.7.5'e bağla (GÖNDERME), What's New her dilde
+
 ## 🔲 Çaylaklık öğreticisi — BUILD 58'DEN ÖNCE (kullanıcı, 10 Aralık 2026) · sayfa https://claude.ai/artifact/R6t4XPD6om9r5HirT8zzGW
 - Seçim: HK-2 Boş Kalan Koltuk · ÇK-A Kâtip'in Talimi · RG-B Kâtip konuşuyor · UH-A Market'ten hediye
 - Kullanıcı kuralları: açılıştaki 4 görsel AYNEN; dil seçimi → çizgi roman (4 tek görsellik kare) → 8 kartlık Talim → mühür → ilk saltanat;

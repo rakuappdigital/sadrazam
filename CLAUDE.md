@@ -854,6 +854,25 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   gelmişse ya da (b) 17. kart karar kartı değilse kabul. t_ot: tuzak kararı yılı kapatırsa ferman mührü de eklenir (≥ +want).
   test_hepsi.sh kırmızı testin tam çıktısını `.calisma/hata_<test>.log`'a yazar.
 
+## 3t. Günün Fermanı (13 Aralık 2026 · GF-F menü, GF-E bildirim) — `gunferman.js`
+
+- Her gün tek emir (`_GOALS` 8 tür, `dayNum % 8` → art arda aynısı gelmez): hazine60, floor30, saray60, nosplit, ordu60,
+  cap75, ulema60, band. Kayıt `sadrazam_gf` {done: "YYYY-MM-DD", n}. Ödül 2 akçe + 1 Defter mührü (`_defterClaimIhsan`), günde bir.
+- Kim: games_played ≥ 1, Talim aktif değil, `_nuxEligible` değil. Yalnız Sadrazam modu (Paşa/Meydan Okuma/oyun sonu izlenmez).
+- Akış: `track()` decide'da (`_fermanTrack`'ten sonra) günün ilk kararında izlemeyi başlatır (`_W`, kayıtta `gf:`);
+  `yearClose(_ysCur)` `_asirYearClose`'tan sonra: o yılda ≥ `MIN_DEC` (8) karar yoksa değerlendirilmez; tuttu/tutmadı satırı
+  Yıl Sonu'na (`stations`). startGame `reset()`.
+- **Görünüm iki yol (kullanıcı kuralı):** menüye normal girene `#gf-peek` (GF-F, alttan bakan parşömen; dokun/yukarı çek →
+  `#gf-sheet`). Bildirime dokunana `fromNotif()` → `#gf-ulak` (GF-E saray ulağı, uzak-haber.jpg; EMRİ KABUL ET → Sadrazam
+  modu + OYNA). fromNotif menü gerçekten öndeyken açılır (500 ms × 40 deneme).
+- Bildirim (notifications.js `plan`): `st.gf` varsa sabah hediye/soru bildiriminin yerine `kind:"ferman"` (10:00; gün 0'da
+  10 geçtiyse +2 saat, 21'den sonra yok). Bugünkü yapıldıysa bugün eski bildirim. Günde ≤2 kuralı aynı.
+- Menü CSS: `#intro-screen.gf-on #intro-footer` altta yer açar; ≤740 / ≤640 yükseklikte kart daha aşağıda (320×568'de
+  ince şerit). Kaydırma oku kart varken `#scroll-hint.over-gf` ile kartın sağ kenarına geçer (mühre binmesin).
+  MutationObserver YALNIZ intro "style"ını izler ("class" izlemek kendi gf-on sınıfıyla döngü riski).
+- Mock'tan çıkarılanlar (sunucu yok): "Bugün herkes aynı kartlarla oynar", "dünkü sıralama %34".
+- Test `testler/t_gf.js [engine] [lang]` (44 kontrol; lib.begin `{noClick}` — ulak OYNA'ya kendisi basar).
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

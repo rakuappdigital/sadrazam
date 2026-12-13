@@ -26,8 +26,8 @@ exports.open = async (opts = {}) => {
   return { browser, ctx, page, errs, bad };
 };
 // ana menüden ilk karta kadar
-exports.begin = async (page) => {
-  await page.click('#btn-play'); await page.waitForTimeout(900);
+exports.begin = async (page, o = {}) => {
+  if (!o.noClick) { await page.click('#btn-play'); await page.waitForTimeout(900); } // noClick: OYNA'ya başka yoldan basıldı (t_gf)
   for (let i = 0; i < 40; i++) {
     const st = await page.evaluate(() => {
       const g = document.getElementById('game');

@@ -5,6 +5,7 @@
 // Kurallar:
 //  - Günde EN FAZLA 2 bildirim (8 Ekim 2026, kullanıcı seçimi):
 //      10:00  hediye + Günün Sorusu (hangisi bekliyorsa; ikisi birden tek bildirimde)
+//             13 Aralık 2026: en az bir saltanat bitirmiş oyuncuda bunun yerine Günün Fermanı (kind:"ferman")
 //      19:30  (31 Ekim 2026, kullanıcı onayı) tam 2 gün sessizlikte BİR KEZ "özledik" mesajı
 //             (MISSED, kind:"missed2"), ondan sonra 3 günde bir "çağrı" mesajı (CALLS,
 //             kind:"call3") — eskiden her oynanmayan akşam aynı havuzdan mesaj gidiyordu,
@@ -93,6 +94,22 @@ const Notif = (() => {
           kind = gP && tP ? "both" : gP ? "gift" : "trivia"; amt = gift.reward;
         }
       } else { mAt = at(d, GIFT_HOUR); kind = "both"; amt = d === 1 ? _dailyGiftReward(nextDay) : 0; }
+      // 13 Aralık 2026 (kullanıcı isteği): Günün Fermanı sabah bildirimi olarak gider (hediye/soru bildiriminin yerine;
+      // günde 2 sınırı korunur, hediye bekliyorsa metinde söylenir). Dokununca saray ulağı (gunferman.js, GF-E).
+      // Bugünkü ferman yerine getirildiyse bugün eski hediye/soru bildirimi aynen.
+      const gf = st.gf;
+      if (gf && (d > 0 || !gf.doneToday)) {
+        if (d === 0 && !mAt) {
+          const t10 = at(0, GIFT_HOUR), t2 = new Date(now.getTime() + 2 * 3600 * 1000);
+          mAt = t10 > now ? t10 : t2; if (mAt.getHours() >= 21 || mAt.getDate() !== now.getDate()) mAt = null;
+        }
+        if (mAt) {
+          const giftWait = d > 0 || !gift.claimed;
+          out.push({ at: mAt, extra: { kind: "ferman" }, title: [`Günün Fermanı: ${gf.title(mAt, 0)}`, `Decree of the Day: ${gf.title(mAt, 1)}`][E],
+            body: [`${gf.text(mAt, 0)}. Ödül: ${gf.reward(0)}.${giftWait ? " Hediyen de hazır." : ""}`, `${gf.text(mAt, 1)}. Reward: ${gf.reward(1)}.${giftWait ? " Your gift is ready too." : ""}`][E] });
+          mAt = null;
+        }
+      }
       if (mAt) {
         const body = kind === "trivia" ? ["Günün sorusu hazır, Divan seni bekliyor!", "The question of the day is ready, the Divan awaits!"][E]
           : kind === "gift" ? (amt ? [`Hediyen hazır: bugün +${amt} akçe. Seriyi bozma!`, `Your gift is ready: +${amt} akce today. Keep the streak!`][E] : ["Hazineden bugünün akçesi seni bekliyor. Seriyi bozma!", "Today's akce from the treasury awaits you. Keep the streak!"][E])
@@ -136,7 +153,8 @@ const Notif = (() => {
     let trivia = true; try { trivia = _triviaAnsweredToday(); } catch (e) {}
     let week = null; try { week = _weekGet(); } catch (e) {}
     let seal = null; try { seal = typeof _sealNotifInfo === "function" ? _sealNotifInfo() : null; } catch (e) {}
-    return { gift: getDailyGiftStatus(), trivia, week, best, seal };
+    let gf = null; try { gf = window.GunFerman ? GunFerman.notifInfo() : null; } catch (e) {}
+    return { gift: getDailyGiftStatus(), trivia, week, best, seal, gf };
   }
 
   async function cancelOurs() {
@@ -275,6 +293,7 @@ const Notif = (() => {
     const kind = action?.notification?.extra?.kind;
     try { window._an && _an("notif_open", { kind: kind || "" }); } catch (e) {}
     if (kind === "seal") { setTimeout(() => { try { _sealMenuRefresh(); } catch (e) {} }, 600); return; }
+    if (kind === "ferman") { try { if (window.GunFerman) GunFerman.fromNotif(); } catch (e) {} return; } // GF-E: saray ulağı
     if (!["gift", "streak", "trivia", "both"].includes(kind)) return;
     const tryOpen = (n) => {
       try {

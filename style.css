@@ -7490,3 +7490,72 @@ body.talim-market .mi-row.talim-gift-row { box-shadow: 0 0 0 2px #E8C84A, 0 0 22
 body.talim-market .mi-buy.talim-gift { background: linear-gradient(180deg, #E8C84A, #C9A227) !important; color: #2a1d05 !important; border-color: #8a6a2a !important; font-weight: 700; }
 body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 @media (prefers-reduced-motion: reduce) { #talim-cand, #card.talim-glow, #talim-ring, #talim-comic .tc-img.on, #talim-comic .tc-tap { animation: none !important; } #talim-comic .tc-img.on { opacity: 1; } }
+
+/* ════════════════════════════════════════
+   GÜNÜN FERMANI (13 Aralık 2026 · GF-F menü kartı, GF-E bildirimden saray ulağı) — gunferman.js
+════════════════════════════════════════ */
+#gf-peek { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) - 52px); z-index: 3; width: min(258px, 76vw); height: 132px;
+  transform: translateX(-50%) rotate(-2.5deg); border-radius: 14px; border: 1px solid #8a6a2a; padding: 12px 14px 0; cursor: pointer;
+  background: linear-gradient(180deg, #F5E8C6, #DCC48C); color: #3b2a12; text-align: center; touch-action: none;
+  box-shadow: 0 -8px 30px rgba(232,200,74,.32), 0 -2px 0 #E8C84A; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  animation: gfPeekIn .6s ease .4s backwards; -webkit-tap-highlight-color: transparent; }
+@keyframes gfPeekIn { from { transform: translateX(-50%) translateY(70px) rotate(-2.5deg); opacity: 0; } to { transform: translateX(-50%) rotate(-2.5deg); opacity: 1; } }
+#gf-peek:active { transform: translateX(-50%) translateY(-4px) rotate(-2.5deg); }
+#gf-peek .gf-seal { width: 40px; height: 40px; margin: -32px 0 2px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+#gf-peek .gf-seal svg, #gf-sheet .gf-pseal svg { width: 100%; height: 100%; display: block; }
+#gf-peek .gf-k { font: 700 10px 'Alegreya SC', serif; letter-spacing: .16em; color: #8E1B14; }
+#gf-peek .gf-t { font: 700 14.5px/1.2 'Alegreya', serif; max-width: 100%; }
+#gf-peek .gf-s { font: italic 12px 'Alegreya', serif; color: #5c4520; }
+#gf-peek.done { filter: saturate(.75); }
+#gf-peek.done .gf-k { color: #2f5a2a; }
+/* Kart menünün altına biner: içerik onun üstüne kayabilsin diye altta yer açılır */
+#intro-screen.gf-on #intro-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 740px) {
+  #gf-peek { bottom: calc(env(safe-area-inset-bottom, 0px) - 62px); }
+  #intro-screen.gf-on #intro-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Kısa ekran (320×568 vb.): menü zaten dolu — kart ince şerit olur (mühür + başlık + emir) */
+@media (max-height: 640px) {
+  #gf-peek { bottom: calc(env(safe-area-inset-bottom, 0px) - 70px); }
+  #gf-peek .gf-t { font-size: 13.5px; }
+  #intro-screen.gf-on #intro-footer { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Alttan açılan sayfa */
+#gf-sheet { position: fixed; inset: 0; z-index: 240; }
+#gf-sheet .gf-dim { position: absolute; inset: 0; background: rgba(5,3,12,.62); opacity: 0; transition: opacity .25s ease; }
+#gf-sheet .gf-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; border-radius: 18px 18px 0 0;
+  border-top: 2px solid #E8C84A; padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -16px 40px rgba(0,0,0,.7);
+  transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); touch-action: pan-y; }
+#gf-sheet.on .gf-dim { opacity: 1; }
+#gf-sheet.on .gf-panel { transform: translateY(0); }
+#gf-sheet .gf-grab { width: 44px; height: 5px; border-radius: 3px; background: rgba(138,106,42,.6); margin: 0 auto 6px; }
+#gf-sheet .gf-pseal { width: 56px; height: 56px; margin: 0 auto 4px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+.gf-panel { background: linear-gradient(180deg, #F5E8C6, #DCC48C); color: #3b2a12; text-align: center; display: flex; flex-direction: column; gap: 9px; }
+.gf-panel .gf-kick { font: 700 11px 'Alegreya SC', serif; letter-spacing: .2em; color: #8E1B14; }
+.gf-panel .gf-h { margin: 0; font: 700 22px 'Cinzel Decorative', serif; color: #6B1A1A; line-height: 1.15; }
+.gf-panel .gf-q { margin: 0; font: italic 16px/1.4 'Alegreya', serif; }
+.gf-panel .gf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gf-panel .gf-row div { border: 1px solid rgba(138,106,42,.55); border-radius: 8px; padding: 6px 4px; font: 13px/1.25 'Alegreya', serif; background: rgba(255,255,255,.3); overflow-wrap: anywhere; }
+.gf-panel .gf-row b { display: block; font: 11px 'Alegreya SC', serif; letter-spacing: .08em; color: #8E1B14; margin-bottom: 1px; }
+.gf-panel .gf-note { font: italic 12.5px/1.35 'Alegreya', serif; color: #5c4520; }
+.gf-panel .gf-go { padding: 12px; border: none; border-radius: 10px; background: linear-gradient(#a3241b, #7a140e); color: #F6E7C1; font: 16px 'Alegreya SC', serif;
+  letter-spacing: .08em; box-shadow: inset 0 0 0 1px rgba(232,200,74,.5); cursor: pointer; }
+.gf-panel .gf-later { background: none; border: none; font: italic 14px 'Alegreya', serif; color: #6B1A1A; text-decoration: underline; padding: 4px; cursor: pointer; }
+/* Saray ulağı (bildirimden) */
+#gf-ulak { position: fixed; inset: 0; z-index: 250; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(ellipse at 50% 30%, rgba(60,30,10,.78), rgba(5,3,12,.96)); opacity: 0; transition: opacity .3s ease; }
+#gf-ulak.on { opacity: 1; }
+#gf-ulak .gfu-por { flex: none; width: 168px; height: 212px; border-radius: 12px; background: url(assets/characters/uzak-haber.jpg) center 20% / cover;
+  border: 2px solid #C9A227; box-shadow: 0 0 40px rgba(232,200,74,.3); transform: translateY(12px); transition: transform .5s ease; }
+#gf-ulak.on .gfu-por { transform: none; }
+#gf-ulak .gfu-name { margin-top: 10px; font: 700 13px 'Alegreya SC', serif; letter-spacing: .18em; color: #E8C84A; }
+#gf-ulak .gfu-say { margin: 6px 0 14px; font: italic 16px/1.4 'Alegreya', serif; color: #F0E6D0; text-align: center; max-width: 300px; }
+#gf-ulak .gfu-box { flex: none; width: min(340px, 100%); border: 1px solid #8a6a2a; border-radius: 6px; padding: 18px 18px 16px; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.7); }
+#gf-ulak .gfu-box::before, #gf-ulak .gfu-box::after { content: ""; position: absolute; left: -9px; right: -9px; height: 16px; border-radius: 8px; background: linear-gradient(180deg, #8a6a2a, #E8D19A 45%, #8a6a2a); }
+#gf-ulak .gfu-box::before { top: -8px; } #gf-ulak .gfu-box::after { bottom: -8px; }
+@media (max-height: 640px) { #gf-ulak .gfu-por { width: 120px; height: 150px; } #gf-ulak .gfu-say { margin-bottom: 10px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { #gf-peek { animation: none; } }
+/* Günün Fermanı kartı menünün altındayken kaydırma oku kartın yazısına/mührüne binmesin: kartın sağındaki boş kenara geçer */
+#scroll-hint.over-gf { left: auto; right: 0; width: calc((100vw - min(258px, 76vw)) / 2); height: 40px; background: none;
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 10px)); }
