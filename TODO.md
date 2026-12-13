@@ -8,7 +8,7 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [ ] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır
 - [ ] CP-B F / R / A yuvarlak halkalı rozetler
 - [ ] FX-B karar anında barlarda hayalet parça
-- [ ] AL-B menü altınını kıs
+- [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
 - [ ] YZ-B 320px'te portre kırp + yazı büyüt
 - [ ] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920)
 - [ ] DP-F gerçek takvimli dönem hikâyesi (motor + ilk dönem)

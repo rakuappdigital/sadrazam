@@ -7509,16 +7509,16 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 #gf-peek.done { filter: saturate(.75); }
 #gf-peek.done .gf-k { color: #2f5a2a; }
 /* Kart menünün altına biner: içerik onun üstüne kayabilsin diye altta yer açılır */
-#intro-screen.gf-on #intro-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+#intro-screen.gf-on #intro-footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 @media (max-height: 740px) {
   #gf-peek { bottom: calc(env(safe-area-inset-bottom, 0px) - 62px); }
-  #intro-screen.gf-on #intro-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  #intro-screen.gf-on #intro-footer { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Kısa ekran (320×568 vb.): menü zaten dolu — kart ince şerit olur (mühür + başlık + emir) */
 @media (max-height: 640px) {
   #gf-peek { bottom: calc(env(safe-area-inset-bottom, 0px) - 70px); }
   #gf-peek .gf-t { font-size: 13.5px; }
-  #intro-screen.gf-on #intro-footer { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  #intro-screen.gf-on #intro-footer { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Alttan açılan sayfa */
 #gf-sheet { position: fixed; inset: 0; z-index: 240; }
@@ -7583,3 +7583,12 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 @keyframes glIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #stat-gloss { animation: none; } }
 #stats-bar .stat.boostable .stat-label::after { border: 0; opacity: 1; font-style: normal; line-height: 11px; }
+
+/* ── AL-B Menü altını kısık (13 Aralık 2026): düğmeler soluk çizgi, yalnız seçili sekme parlak; tuğra/kandil yarı saydam.
+   Yalnız ana menü. Hazır hediye (#btn-daily-gift.ready) bildirim olduğu için parlak kalır. OYNA ve Tam Sürüm değişmez. ── */
+#intro-screen #mode-seg .mode-opt:not(.on), #intro-screen .intro-btn.ghost:not(.ready), #intro-screen #progress-trigger {
+  border-color: rgba(232,200,74,.22) !important; color: rgba(240,230,208,.78) !important; }
+#intro-screen #mode-seg .mode-opt.on { border-color: rgba(232,200,74,.6) !important; color: #F3DE9A !important; }
+#intro-screen #intro-tugra img, #intro-screen .tugra-flow { opacity: .45; }
+#intro-screen .kandil { filter: opacity(.45); } /* kandil opaklığı animasyonla değişiyor: opacity ezilir, filter ezilmez */
+#intro-screen .intro-btn.ghost:not(.ready) svg { opacity: .6; }

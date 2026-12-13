@@ -878,6 +878,10 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   kapatır. Takviyeye açık bar (G-A) ÖNCE takviyeyi açar, etikette "+" (`.boostable`), ötekilerinde "i" (`.stat-label::after`,
   eksi dikey pay — satır yüksekliği değişmesin, t_geo). Sıhhat satırı: TOPARLANIR, "0'a/100'e" satırı yok. Test `t_gl.js`.
 
+- **AL-B kısık menü altını** (style.css sonu, `#intro-screen` kapsamlı): sekmeler/ghost düğmeler soluk çizgi, seçili sekme parlak,
+  `#btn-daily-gift.ready` hariç; tuğra img opacity .45, kandiller `filter: opacity(.45)` (opaklıkları animasyonlu — `opacity` ezilir).
+  Ferman kartı varken `#intro-footer` alt boşluğu 104/92/86px: sürüm yazısı mührün üstünde kalsın. Test `t_menu.js`.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir
