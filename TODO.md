@@ -7,7 +7,7 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [ ] SD-D Görünüm: Sade / Ayrıntılı ayarı
 - [x] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır (EN: "What are Akce, Pardons & Seals?") — t_ek 20/20
 - [ ] CP-B F / R / A yuvarlak halkalı rozetler
-- [ ] FX-B karar anında barlarda hayalet parça
+- [x] FX-B karar anında barlarda hayalet dilim (yalnız decide; hareketi azaltta yok) — t_fx 12/12 iki motor
 - [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
 - [x] YZ-B 320px'te portre yüze odaklı + yazı 14,5px (portre yüksekliği aynı — taslaktaki 26vh barları ekrandan taşırıyordu) — t_yz eski sürümle ±1px aynı
 - [ ] NOT (eski hata, YZ-B'den önce de var): 320×568'de en uzun ~10 kartta güç etiketleri 2–16px yukarı taşıyor; asir_belgrad_intro_2 ve pargali_sayfa_1 390'da da taşıyor — kullanıcıya sor/düzelt

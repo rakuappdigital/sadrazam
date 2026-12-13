@@ -889,6 +889,9 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
 - **EK-F Market açıklaması** (index.html `#ek-help` > `#ek-q` + `#ek-open[hidden]`, sekmelerin üstü; çeviri `market.ek_*`;
   dinleyici game.js market sekmelerinin hemen üstü). Kapalı başlar, oturum boyunca durumunu korur. Test `t_ek.js` (EN soru tek satır, 320).
 
+- **FX-B barda hayalet dilim** (game.js `_fxArm` decide başında, `_fxGhost` updateStatUI içinde): 1,2 sn içinde değişen güce
+  `.fx-ghost` (artış `.p` yeşil, düşüş `.m` kırmızı), dolgu `transitionDelay .35s`. Karar dışı güncellemede ve hareketi azaltta yok. Test `t_fx.js`.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

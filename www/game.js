@@ -8418,6 +8418,29 @@ function changeHealth(delta) {
   }
 }
 
+// ── FX-B Barda hayalet dilim (13 Aralık 2026) ──
+// decide() başında güçlerin anlık görüntüsü alınır; sonraki 1,2 sn içindeki updateStatUI çağrıları eski→yeni arasını
+// taralı dilimle (artış yeşil, düşüş kırmızı) gösterir, dolgu 0,35 sn gecikmeyle kayar. Yalnız görüntü — oyun durumuna dokunmaz.
+let _fxSnap = null, _fxUntil = 0;
+function _fxArm() {
+  _fxSnap = { saray: stats.saray, "yeniçeri": stats["yeniçeri"], ulema: stats.ulema, hazine: stats.hazine };
+  _fxUntil = Date.now() + 1200;
+}
+function _fxGhost(fill, key, val) {
+  const tr = fill.parentElement; if (!tr) return false;
+  let g = tr.querySelector(".fx-ghost");
+  const live = _fxSnap && Date.now() < _fxUntil && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const from = live ? _fxSnap[key] : null, d = live && typeof from === "number" ? Math.round(val) - Math.round(from) : 0;
+  if (!d) { if (g && !live) g.remove(); return false; }
+  if (!g) { g = document.createElement("i"); g.className = "fx-ghost"; g.setAttribute("aria-hidden", "true"); tr.appendChild(g); }
+  const lo = Math.max(0, Math.min(from, val)), hi = Math.min(100, Math.max(from, val));
+  g.style.left = lo + "%"; g.style.width = Math.max(2, hi - lo) + "%";
+  g.classList.toggle("p", d > 0); g.classList.toggle("m", d < 0);
+  g.classList.remove("out"); void g.offsetWidth; g.classList.add("on");
+  clearTimeout(g._t); g._t = setTimeout(() => { g.classList.add("out"); g._t = setTimeout(() => g.remove(), 450); }, 1050);
+  return true;
+}
+
 function updateStatUI() {
   const map = { saray: "saray", "yeniçeri": "yeniceri", ulema: "ulema", hazine: "hazine" };
   let anyDanger = false;
@@ -8425,6 +8448,8 @@ function updateStatUI() {
     const val = stats[key];
     const fill = document.getElementById("fill-" + id);
     if (!fill) continue;
+    let fxOn = false; try { fxOn = _fxGhost(fill, key, val); } catch (e) {}
+    fill.style.transitionDelay = fxOn ? "0.35s" : "";
     fill.style.width = val + "%";
     if (val <= 15)       fill.className = "stat-fill danger";
     else if (val >= 80)  fill.className = "stat-fill success";
@@ -12523,6 +12548,7 @@ function decide(dir) {
   // Çaylaklık (talim.js): talimdeki kararlar gerçek oyunun HİÇBİR koduna dokunmaz (kayıt, sayaç, başarım, ölçüm yok)
   if (window.Talim && window.Talim.active) { window.Talim.decide(dir); return; }
   if (!currentCard) return;
+  try { _fxArm(); } catch (e) {} // FX-B: kararın getirdiği değişim barda önce taralı dilim olarak görünsün
   try { _nux5Once("sadrazam_nux5_card", window.LANG === 'en' ? "YOUR FIRST DECISION · The Divan is listening" : "İLK KARARIN · Divan seni dinliyor"); } catch (e) {}
   _collapseCriticalOffer(); // K-A: oyuncu karar verdi — teklif rozet olarak bekler
   const _advisedDir = dir;

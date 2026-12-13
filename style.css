@@ -7614,3 +7614,11 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 #ek-open div { display: flex; gap: 8px; }
 #ek-open b { font: 12.5px 'Alegreya SC', serif; color: #E8C84A; min-width: 58px; flex-shrink: 0; }
 @media (max-width: 360px) { #ek-q { font-size: 12px; letter-spacing: .03em; } }
+
+/* ── FX-B Barda hayalet dilim (13 Aralık 2026) — game.js _fxGhost ── */
+.stat-track .fx-ghost { position: absolute; top: 0; bottom: 0; min-width: 6px; border-radius: 3px; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .25s ease; }
+.stat-track .fx-ghost.on { opacity: 1; }
+.stat-track .fx-ghost.out { opacity: 0; transition: opacity .4s ease; }
+.stat-track .fx-ghost.p { background: repeating-linear-gradient(90deg, #8ee09a 0 3px, rgba(142,224,154,.45) 3px 6px); box-shadow: 0 0 8px #8ee09a; }
+.stat-track .fx-ghost.m { background: repeating-linear-gradient(90deg, #ff8a80 0 3px, rgba(255,138,128,.4) 3px 6px); box-shadow: 0 0 8px #ff8a80; }
+@media (prefers-reduced-motion: reduce) { .stat-track .fx-ghost { display: none; } }
