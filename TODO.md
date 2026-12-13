@@ -16,7 +16,8 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [x] Düzeltilen hatalar: ilişki ipucu Hüküm Fermanı özetinin üstüne açılıyordu (t_reltip); eyalet/dönüm penceresi Yıl Sonu ile aynı anda açılıp menüde OYNA'yı örtüyordu (t_eyalet); lib.js otomatik oyuncu #sd-echo'ya basmıyor
 - [x] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC (17 dil × 5 iPhone + 5 iPad, ASC'den sayıldı)
 - [x] test_hepsi tam (59 test, tek kırmızı t_go test hatasıydı → düzeltildi, yeniden yeşil), denge.py, node --check, sync; What's New 17 dil ASC'de
-- [ ] Kullanıcı kararı: sürüm adı **1.8** (ASC'de 1.7.5 → 1.8 çevrildi). Build 58 → 1.8'e bağla, İNCELEMEYE GÖNDERME (kullanıcı TestFlight'ta bakıp gönderir; Af IAP'leri af10/af25/af60 + akce200 gönderirken eklenir)
+- [x] 1.8 (build 58) İNCELEMEDE (13 Aralık 2026 10:29, gönderim a2d504fc): sürüm + af10/af25/af60. akce30start yanlışlıkla ilk gönderime girmişti → kullanıcı geri çekip yalnız Af paketleriyle yeniden gönderdi (akce30start READY_TO_SUBMIT'e döndü; kodda yok, ASLA seçilmemeli)
+- [ ] İnceleme sonucunu kontrol et (ret varsa gerekçe)
 
 ## 🔲 Çaylaklık öğreticisi — BUILD 58'DEN ÖNCE (kullanıcı, 10 Aralık 2026) · sayfa https://claude.ai/artifact/R6t4XPD6om9r5HirT8zzGW
 - Seçim: HK-2 Boş Kalan Koltuk · ÇK-A Kâtip'in Talimi · RG-B Kâtip konuşuyor · UH-A Market'ten hediye
