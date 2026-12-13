@@ -14951,6 +14951,16 @@ function _updateMenuCounts() {
 setTimeout(_updateMenuCounts, 0);
 
 // G3-A2: Market sekmeleri ve üst köşedeki kapat
+// EK-F: "Akçe, Af, Mühür ne işe yarar" — dokununca üç satır açılır/kapanır
+(function () {
+  const q = document.getElementById("ek-q"), o = document.getElementById("ek-open");
+  if (!q || !o) return;
+  q.addEventListener("click", () => {
+    const open = o.hidden; o.hidden = !open; q.setAttribute("aria-expanded", open ? "true" : "false"); q.classList.toggle("on", open);
+    if (window.playButtonTap) try { playButtonTap(); } catch (e) {}
+    if (open) try { _an("market_help", {}); } catch (e) {}
+  });
+})();
 document.querySelectorAll("#market-tabs .market-tab").forEach(b => b.addEventListener("click", () => { if (window.playButtonTap) playButtonTap(); _marketTab(b.dataset.tab); document.getElementById("akce-screen") && (document.getElementById("akce-screen").scrollTop = 0); }));
 document.getElementById("akce-x")?.addEventListener("click", () => hideAkceScreen());
 

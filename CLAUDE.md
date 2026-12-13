@@ -886,6 +886,9 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   yazı 14,5px/1.42 (mektup/pazarlık/çipli/birleşik hariç). Portre yüksekliği DEĞİŞMEDİ. Test `t_yz.js`: en uzun 15 kartı zorla açıp
   yerleşimi eski sürümle (8792) karşılaştırır. Eski hata (YZ-B'den bağımsız): 320×568'de en uzun kartlarda etiketler 2–16px taşıyor.
 
+- **EK-F Market açıklaması** (index.html `#ek-help` > `#ek-q` + `#ek-open[hidden]`, sekmelerin üstü; çeviri `market.ek_*`;
+  dinleyici game.js market sekmelerinin hemen üstü). Kapalı başlar, oturum boyunca durumunu korur. Test `t_ek.js` (EN soru tek satır, 320).
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

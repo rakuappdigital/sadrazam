@@ -5,7 +5,7 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [x] GF-F Günün Fermanı: menüde alttan bakan kart → alttan sayfa; BİLDİRİMDEN gelince GF-E saray ulağı (gunferman.js, CLAUDE.md §3t). t_gf 44/44 Chromium TR + WebKit EN, t_geo 0 fark
 - [x] GL-B güç barlarında (i) açıklaması (onaylı TR/EN metinler) — t_gl 48/48 dört kombinasyon, t_geo 0 fark
 - [ ] SD-D Görünüm: Sade / Ayrıntılı ayarı
-- [ ] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır
+- [x] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır (EN: "What are Akce, Pardons & Seals?") — t_ek 20/20
 - [ ] CP-B F / R / A yuvarlak halkalı rozetler
 - [ ] FX-B karar anında barlarda hayalet parça
 - [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
