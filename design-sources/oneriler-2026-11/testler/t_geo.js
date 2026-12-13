@@ -1,5 +1,8 @@
 // Yerleşim karşılaştırması: eski sürüm (8792) ↔ yeni (8791). Kart ve ana öğelerin kutuları aynı kalmalı.
 const PW = require('/Users/mac/Projects/simsar-emlak/node_modules/playwright');
+// YZ-B (13 Aralık 2026): ≤340 genişlikte kart yazısı 14,5 px — kart/portre/yazı kutusu dikeyde kayıp uzayabilir (bilinçli).
+// Yalnız y ve yükseklik farkı kabul; x ve genişlik aynı olmalı (portrede yükseklik de). Barlar, başlık, eşya kutuları birebir.
+const yzOk = (W, k, o, n) => { if (W > 340 || !['card', 'img', 'text'].includes(k)) return false; const A = String(o).split(','), B = String(n).split(','); return A[0] === B[0] && A[2] === B[2] && (k !== 'img' || A[3] === B[3]); };
 const run = async (port, W, H, lang) => {
   const b = await PW.chromium.launch({ args: ['--mute-audio'] }); const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.route(/telemetrydeck/, r => r.abort()); const page = await ctx.newPage();
@@ -25,7 +28,7 @@ const run = async (port, W, H, lang) => {
   let diff = 0;
   for (const [W, H] of [[390, 844], [375, 667], [320, 568]]) for (const lang of ['tr', 'en']) {
     const [a, n] = await Promise.all([run(8792, W, H, lang), run(8791, W, H, lang)]);
-    for (let i = 0; i < 1; i++) { const d = Object.keys(a[i]).filter(k => String(a[i][k]) !== String(n[i][k])); if (d.length) diff++; console.log(`${W}x${H} ${lang} ${i ? 'uzun' : 'kısa'} tarih:`, d.length ? 'FARK ' + d.map(k => `${k}: ${a[i][k]} → ${n[i][k]}`).join(' | ') : 'aynı', i === 0 ? `(kart ${n[i].card})` : ''); }
+    for (let i = 0; i < 1; i++) { const d = Object.keys(a[i]).filter(k => String(a[i][k]) !== String(n[i][k]) && !yzOk(W, k, a[i][k], n[i][k])); if (d.length) diff++; console.log(`${W}x${H} ${lang} ${i ? 'uzun' : 'kısa'} tarih:`, d.length ? 'FARK ' + d.map(k => `${k}: ${a[i][k]} → ${n[i][k]}`).join(' | ') : 'aynı', i === 0 ? `(kart ${n[i].card})` : ''); }
   }
   console.log('fark sayısı', diff);
 })();
