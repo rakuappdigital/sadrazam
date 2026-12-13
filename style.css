@@ -7559,3 +7559,27 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 /* Günün Fermanı kartı menünün altındayken kaydırma oku kartın yazısına/mührüne binmesin: kartın sağındaki boş kenara geçer */
 #scroll-hint.over-gf { left: auto; right: 0; width: calc((100vw - min(258px, 76vw)) / 2); height: 40px; background: none;
   padding-bottom: max(10px, env(safe-area-inset-bottom, 10px)); }
+
+/* ── GL-B Güç açıklamaları (13 Aralık 2026) — bara dokun → #stat-gloss ── */
+#stats-bar .stat, #health-bar-row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#stats-bar .stat .stat-label::after, #health-label::after {
+  content: "i"; display: inline-block; margin: -3px 0 -3px 3px; /* eksi dikey pay: satır yüksekliğini değiştirmesin (t_geo) */ width: 10px; height: 10px; line-height: 9px; border-radius: 50%;
+  border: 1px solid currentColor; font: italic 8px 'Alegreya', serif; text-align: center; vertical-align: 1px; text-transform: none;
+  letter-spacing: 0; opacity: .75; box-sizing: border-box; }
+#stat-gloss { position: fixed; z-index: 380; pointer-events: none; /* içinde düğme yok: dokunuş alttaki karta geçer, kutu yine kapanır */ width: min(262px, calc(100vw - 16px)); padding: 10px 13px; border-radius: 12px; box-sizing: border-box;
+  background: #F3E6C4; border: 1px solid #8a6a2a; color: #3b2a12; box-shadow: 0 12px 30px rgba(0,0,0,.6);
+  font: 14px/1.35 'Alegreya', serif; animation: glIn .18s ease-out; }
+#stat-gloss::before { content: ""; position: absolute; left: var(--ax, 40px); width: 12px; height: 12px; background: #F3E6C4; transform: rotate(45deg); }
+#stat-gloss.dn::before { top: -7px; border-left: 1px solid #8a6a2a; border-top: 1px solid #8a6a2a; }
+#stat-gloss.up::before { bottom: -7px; border-right: 1px solid #8a6a2a; border-bottom: 1px solid #8a6a2a; }
+#stat-gloss h5 { margin: 0 0 2px; font: 700 15px 'Alegreya SC', serif; color: #8E1B14; letter-spacing: .06em; }
+#stat-gloss .w { margin-bottom: 6px; }
+#stat-gloss .d, #stat-gloss .u { display: flex; gap: 7px; align-items: flex-start; font-size: 13.5px; padding: 3px 0; border-top: 1px dashed rgba(138,106,42,.45); }
+#stat-gloss .d i, #stat-gloss .u i { font: 700 11px 'Alegreya SC', serif; white-space: nowrap; padding: 1px 6px; border-radius: 999px; margin-top: 1px; }
+#stat-gloss .d i { background: #8E1B14; color: #F6E7C1; }
+#stat-gloss .u i { background: #2f4f7a; color: #EAF0FA; }
+#stat-gloss .u.r i { background: #2f5a2a; color: #EAF6E6; }
+#stat-gloss .f { margin-top: 5px; font: italic 12.5px 'Alegreya', serif; color: #5c4520; }
+@keyframes glIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #stat-gloss { animation: none; } }
+#stats-bar .stat.boostable .stat-label::after { border: 0; opacity: 1; font-style: normal; line-height: 11px; }

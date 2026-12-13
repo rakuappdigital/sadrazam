@@ -873,6 +873,11 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
 - Mock'tan çıkarılanlar (sunucu yok): "Bugün herkes aynı kartlarla oynar", "dünkü sıralama %34".
 - Test `testler/t_gf.js [engine] [lang]` (44 kontrol; lib.begin `{noClick}` — ulak OYNA'ya kendisi basar).
 
+- **GL-B güç açıklamaları** (game.js `STAT_GLOSS`, `_statGloss`, aynı click dinleyicisi): bara dokun → `#stat-gloss` (z 380,
+  `pointer-events:none` — 320'de Sıhhat kutusu kartı örtüyor, dokunuş karta geçsin); her pointerdown kapatır, aynı bara 2. dokunuş
+  kapatır. Takviyeye açık bar (G-A) ÖNCE takviyeyi açar, etikette "+" (`.boostable`), ötekilerinde "i" (`.stat-label::after`,
+  eksi dikey pay — satır yüksekliği değişmesin, t_geo). Sıhhat satırı: TOPARLANIR, "0'a/100'e" satırı yok. Test `t_gl.js`.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

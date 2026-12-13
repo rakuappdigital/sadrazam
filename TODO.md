@@ -3,7 +3,7 @@
 ## 🔲 Öneriler 2. tur — BUILD 58'DEN ÖNCE (kullanıcı seçimi 13 Aralık 2026; sayfa oneriler2, db secim/oneriler1212)
 Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama metinleri onaylandı). Kullanıcı: "çok dikkatli uygula, hata yapma, her durumda testleri uygula".
 - [x] GF-F Günün Fermanı: menüde alttan bakan kart → alttan sayfa; BİLDİRİMDEN gelince GF-E saray ulağı (gunferman.js, CLAUDE.md §3t). t_gf 44/44 Chromium TR + WebKit EN, t_geo 0 fark
-- [ ] GL-B güç barlarında (i) açıklaması (onaylı TR/EN metinler)
+- [x] GL-B güç barlarında (i) açıklaması (onaylı TR/EN metinler) — t_gl 48/48 dört kombinasyon, t_geo 0 fark
 - [ ] SD-D Görünüm: Sade / Ayrıntılı ayarı
 - [ ] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır
 - [ ] CP-B F / R / A yuvarlak halkalı rozetler

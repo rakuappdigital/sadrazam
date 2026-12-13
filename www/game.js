@@ -7759,9 +7759,69 @@ function showStatBoost(k) {
   requestAnimationFrame(() => ov.classList.add("on"));
 }
 document.addEventListener("click", (e) => {
-  const st = e.target.closest && e.target.closest("#stats-bar .stat");
-  if (st && st.classList.contains("boostable") || (st && _boostYear === year)) showStatBoost(_BOOST_KEY[st.dataset.stat]);
+  if (!e.target.closest) return;
+  const st = e.target.closest("#stats-bar .stat");
+  if (st) {
+    const k = _BOOST_KEY[st.dataset.stat];
+    // G-A takviye önce (eski davranış aynen); bar takviyeye açık değilse GL-B açıklaması
+    if (st.classList.contains("boostable") || (_boostYear === year && (stats[k] ?? 50) <= CRITICAL_THRESHOLD())) { showStatBoost(k); return; }
+    _statGloss(st, st.dataset.stat);
+    return;
+  }
+  const hr = e.target.closest("#health-bar-row");
+  if (hr) _statGloss(hr.querySelector("#health-label") || hr, "saglik"); // ok "Sıhhat" yazısını göstersin
 });
+
+// ── GL-B Güç açıklamaları (13 Aralık 2026): bara/Sıhhat satırına dokununca küçük parşömen ──
+// Metinler kullanıcı onaylı (öneriler 2. tur). Kutu bir sonraki dokunuşta kapanır; oyunu durdurmaz.
+const STAT_GLOSS = {
+  saray:   { w: ["Sultan'ın sarayı ve çevresi: sana duyulan güven.", "The Sultan's court and circle: their trust in you."],
+             d: ["Sultan idam fermanı gönderir.", "The Sultan sends your death warrant."],
+             u: ["Sultan gücünden korkar, seni ortadan kaldırır.", "The Sultan fears your power and has you removed."] },
+  yeniceri:{ w: ["Yeniçeri Ocağı ve sefere çıkan askerler.", "The Janissary Corps and the soldiers who march to war."],
+             d: ["Ordu dağılır, düşman surlara dayanır.", "The army scatters and the enemy reaches the walls."],
+             u: ["Yeniçeriler ayaklanır, tahtı da seni de devirir.", "The Janissaries revolt and topple the throne, and you."] },
+  ulema:   { w: ["Din âlimleri: kadılar, müderrisler, Şeyhülislam.", "The religious scholars: judges, teachers, the Grand Mufti."],
+             d: ["Dinsizlikle suçlanırsın, halk ayaklanır.", "You are branded a heretic and the people rise."],
+             u: ["Ulema senden değil Şeyhülislam'dan emir alır.", "The clergy take orders from the Grand Mufti, not you."] },
+  hazine:  { w: ["Devletin kasası: vergi, maaş, yapılar.", "The state's coffers: taxes, wages, works."],
+             d: ["Devlet iflas eder, asker maaşını alamaz.", "The state goes bankrupt; soldiers go unpaid."],
+             u: ["Sultan seni zimmetçilikle suçlar.", "The Sultan accuses you of embezzlement."] },
+  saglik:  { w: ["Senin sağlığın.", "Your own health."],
+             d: ["Sıfırlanırsa saltanat biter.", "If it reaches zero, your reign ends."],
+             r: ["Dört güç ortadayken toparlanır, uçlara kaydıkça azalır.", "Recovers while the four powers stay central; drains at the extremes."] },
+};
+function _statGlossClose() { const g = document.getElementById("stat-gloss"); if (g) g.remove(); }
+function _statGloss(anchor, key) {
+  const G = STAT_GLOSS[key]; if (!G || !anchor) return;
+  const open = document.getElementById("stat-gloss");
+  const same = open && open.dataset.k === key;
+  _statGlossClose();
+  if (same) return; // aynı bara ikinci dokunuş kapatır
+  const en = window.LANG === 'en', L = en ? 1 : 0, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const name = key === "saglik" ? (window.t ? window.t("hud.health") : "Sıhhat") : (window.t ? window.t(key === "yeniceri" ? "stat.ordu" : "stat." + key) : key);
+  const g = document.createElement("div"); g.id = "stat-gloss"; g.dataset.k = key; g.setAttribute("role", "tooltip");
+  g.innerHTML = `<h5>${esc(String(name).toLocaleUpperCase(en ? "en" : "tr"))}</h5><div class="w">${esc(G.w[L])}</div>`
+    + `<div class="d"><i>${en ? "IF IT FALLS" : "DÜŞERSE"}</i><span>${esc(G.d[L])}</span></div>`
+    + (G.u ? `<div class="u"><i>${en ? "IF IT OVERFLOWS" : "TAŞARSA"}</i><span>${esc(G.u[L])}</span></div>` : "")
+    + (G.r ? `<div class="u r"><i>${en ? "RECOVERY" : "TOPARLANIR"}</i><span>${esc(G.r[L])}</span></div>` : "")
+    + (G.u ? `<div class="f">${en ? "Falling to 0 or rising to 100 both end your reign." : "0'a düşmek de 100'e çıkmak da saltanatı bitirir."}</div>` : "");
+  document.body.appendChild(g);
+  const r = anchor.getBoundingClientRect(), W = innerWidth, H = innerHeight, bw = g.offsetWidth, bh = g.offsetHeight;
+  const left = Math.max(8, Math.min(W - bw - 8, r.left + r.width / 2 - bw / 2));
+  const below = r.bottom + 10 + bh <= H - 8;
+  g.style.left = left + "px";
+  g.style.top = (below ? r.bottom + 10 : Math.max(8, r.top - 10 - bh)) + "px";
+  g.style.setProperty("--ax", Math.round(Math.max(12, Math.min(bw - 24, r.left + r.width / 2 - left - 6))) + "px");
+  g.classList.add(below ? "dn" : "up");
+  try { _an("stat_gloss", { k: key }); } catch (e) {}
+}
+// Kutunun dışında ya da içinde her yeni dokunuş kapatır (bar dokunuşu kendi click'inde yeniden açar/kapatır)
+document.addEventListener("pointerdown", (e) => {
+  const g = document.getElementById("stat-gloss"); if (!g) return;
+  if (e.target.closest && e.target.closest("#stats-bar .stat, #health-bar-row")) return;
+  _statGlossClose();
+}, true);
 
 // "Çift Çerçeve Hat" (6 Kasım 2026): her menü butonuna (ana menü + Ayarlar/Market/
 // Kozmetik gibi paylaşılan .intro-btn sınıfını kullanan her ekran) basılınca ışık
