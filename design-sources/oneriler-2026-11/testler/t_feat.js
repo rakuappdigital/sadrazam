@@ -6,8 +6,10 @@ const L = require('./lib.js');
   const G = (f, ...a) => page.evaluate(f, ...a);
   const tap = async (sel) => { const p = await G((sel) => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { x: r.left + r.width / 2, y: r.top + r.height / 2, hit: !!t && (t === e || e.contains(t)) }; }, sel); if (!p || !p.hit) return false; await page.mouse.click(p.x, p.y); return true; };
   // ── sürüm
-  const ver = await G(() => { const m = (document.getElementById('intro-footer')?.textContent || '').match(/v(\d+\.\d+\.\d+)/); return m && m[1]; });
-  L.ok(ver === '1.7.5', 'ölçümün okuduğu sürüm 1.7.5', ver);
+  // Ölçüm (analytics.js) sürümü menü yazısından okur; Xcode sürümüyle aynı olmalı (tools/surum.sh)
+  const XV = (require('fs').readFileSync(__dirname + '/../../../ios/App/App.xcodeproj/project.pbxproj', 'utf8').match(/MARKETING_VERSION = ([0-9.]+);/) || [])[1];
+  const ver = await G(() => { const m = (document.getElementById('intro-footer')?.textContent || '').match(/v(\d+(?:\.\d+)+)/); return m && m[1]; });
+  L.ok(!!XV && ver === XV, 'ölçümün okuduğu sürüm = Xcode sürümü (' + XV + ')', ver);
   // ── G-A
   const a0 = await G(() => getAkceBalance());
   await G(() => showDailyGift()); await page.waitForTimeout(500);

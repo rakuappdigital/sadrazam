@@ -4,17 +4,19 @@
 Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama metinleri onaylandı). Kullanıcı: "çok dikkatli uygula, hata yapma, her durumda testleri uygula".
 - [x] GF-F Günün Fermanı: menüde alttan bakan kart → alttan sayfa; BİLDİRİMDEN gelince GF-E saray ulağı (gunferman.js, CLAUDE.md §3t). t_gf 44/44 Chromium TR + WebKit EN, t_geo 0 fark
 - [x] GL-B güç barlarında (i) açıklaması (onaylı TR/EN metinler) — t_gl 48/48 dört kombinasyon, t_geo 0 fark
-- [ ] SD-D Görünüm: Sade / Ayrıntılı ayarı
+- [x] SD-D Görünüm: Sade / Ayrıntılı ayarı (bugünkü oyuncu Ayrıntılı, yeni oyuncu Sade başlar; sayılar barın altında sağda — etikete 320'de sığmıyordu) — t_sd 46/46 iki motor
 - [x] EK-F Market'te "Akçe, Af, Mühür ne işe yarar ⓘ" açılır satır (EN: "What are Akce, Pardons & Seals?") — t_ek 20/20
-- [ ] CP-B F / R / A yuvarlak halkalı rozetler
+- [x] CP-B halkalı rozetler: TR F/D/A, EN D/E/P (oyunda Ramazan sayacı yok → R yerine Dönem sayacı); dokununca ayrıntı hemen (_notifyTap) — t_cp 42/42, t_geo 0 fark
 - [x] FX-B karar anında barlarda hayalet dilim (yalnız decide; hareketi azaltta yok) — t_fx 12/12 iki motor
 - [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
 - [x] YZ-B 320px'te portre yüze odaklı + yazı 14,5px (portre yüksekliği aynı — taslaktaki 26vh barları ekrandan taşırıyordu) — t_yz eski sürümle ±1px aynı
 - [ ] NOT (eski hata, YZ-B'den önce de var): 320×568'de en uzun ~10 kartta güç etiketleri 2–16px yukarı taşıyor; asir_belgrad_intro_2 ve pargali_sayfa_1 390'da da taşıyor — kullanıcıya sor/düzelt
-- [ ] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920)
-- [ ] DP-F gerçek takvimli dönem hikâyesi (motor + ilk dönem)
-- [ ] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC
-- [ ] Hepsi bitince: test_hepsi tam, denge.py, node --check, sync, commit, deploy, build 58 → 1.7.5'e bağla (GÖNDERME), What's New her dilde
+- [x] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920, paylaşım menüsünde ilk seçenek) — t_py 47/47 Chromium TR + WebKit EN
+- [x] DP-F gerçek takvimli dönem hikâyesi (donem.js, Ramazan 2027, 6 bölüm; ödül Hünkâr kaftanı — özel ödül görseli kullanıcıya sorulacak) — t_dp iki motor
+- [x] Düzeltilen hatalar: ilişki ipucu Hüküm Fermanı özetinin üstüne açılıyordu (t_reltip); eyalet/dönüm penceresi Yıl Sonu ile aynı anda açılıp menüde OYNA'yı örtüyordu (t_eyalet); lib.js otomatik oyuncu #sd-echo'ya basmıyor
+- [x] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC (17 dil × 5 iPhone + 5 iPad, ASC'den sayıldı)
+- [x] test_hepsi tam (59 test, tek kırmızı t_go test hatasıydı → düzeltildi, yeniden yeşil), denge.py, node --check, sync; What's New 17 dil ASC'de
+- [ ] Kullanıcı kararı: sürüm adı **1.8** (ASC'de 1.7.5 → 1.8 çevrildi). Build 58 → 1.8'e bağla, İNCELEMEYE GÖNDERME (kullanıcı TestFlight'ta bakıp gönderir; Af IAP'leri af10/af25/af60 + akce200 gönderirken eklenir)
 
 ## 🔲 Çaylaklık öğreticisi — BUILD 58'DEN ÖNCE (kullanıcı, 10 Aralık 2026) · sayfa https://claude.ai/artifact/R6t4XPD6om9r5HirT8zzGW
 - Seçim: HK-2 Boş Kalan Koltuk · ÇK-A Kâtip'in Talimi · RG-B Kâtip konuşuyor · UH-A Market'ten hediye

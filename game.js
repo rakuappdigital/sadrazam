@@ -4670,7 +4670,7 @@ function startGame() {
   _usturlapLeft = 0; _usturlapCard = null;
   _timedUsedYear = 0;
   _ferman = null; _fermanStreak = 0; _fermanQueue = []; _fermanShowing = false; _fermanDoneThisGame = 0; _fermanTotalThisGame = 0;
-  document.getElementById("ferman-chip")?.remove();
+  document.getElementById("ferman-chip")?.remove(); try { _cpSync(); } catch (e) {}
   relPoints = {}; _relRescued = {}; _relKomploAt = {}; _relKomploDone = {}; _divanYear = 0; _divanUsed = [];
   _eraReset();
   _ysReset();
@@ -4756,6 +4756,7 @@ function startGame() {
   try { _emanetStart(); _applyCosmetics(); } catch (e) { console.warn('[emanet]', e); }
   try { if (window.OtekiOda) OtekiOda.reset(); } catch (e) {}
   try { if (window.GunFerman) GunFerman.reset(); } catch (e) {}
+  try { if (window.Donem) Donem.reset(); } catch (e) {}
   try { localStorage.removeItem(LUTUF_PENDING); } catch (e) {}
   factionFavors = { saray: 0, ordu: 0, din: 0, halk: 0 };
   factionPressureSent = { saray: false, ordu: false, din: false, halk: false };
@@ -5262,6 +5263,7 @@ function saveGameState() {
       v8: _v8Save(),
       oteki: (() => { try { return window.OtekiOda ? OtekiOda.save() : null; } catch (e) { return null; } })(),
       gf: (() => { try { return window.GunFerman ? GunFerman.save() : null; } catch (e) { return null; } })(),
+      dp: (() => { try { return window.Donem ? Donem.save() : null; } catch (e) { return null; } })(),
       sealB: _sealBonus, yc: _yearClosedFor,
       ach: { seen: [...seenCharacters], letters: receivedLetters, chance: chanceCardsPlayed, cstreak: chanceStreak, chains: chainsCompleted, war: warVictory, wars: warVictories, items: itemsUsed, uniq: [...uniqueItemsCollected], minH: minHazine, maxS: maxSaray, maxH: maxHazine, minA: minAnyStat, sc: _scUsedThisGame },
       v: 3
@@ -5406,6 +5408,7 @@ function loadGameState(s) {
   try { _applyCosmetics(); } catch (e) {} // emanet (v8.em) yüklendikten SONRA: ödünç çerçeve/bar kayıttan dönünce de takılı olsun
   try { if (window.OtekiOda) OtekiOda.load(s.oteki); } catch (e) {}
   try { if (window.GunFerman) GunFerman.load(s.gf); } catch (e) {}
+  try { if (window.Donem) Donem.load(s.dp); } catch (e) {}
   try { _lutufRecover(s); } catch (e) {}
   try { _paidRecover(s); } catch (e) {}
   if (s.ach && typeof s.ach === "object") { try {
@@ -5548,6 +5551,7 @@ function ensureFateBar() {
 }
 
 function updateFateBar() {
+  try { _sdEcho(); } catch (e) {} // SD-D: Sade görünümde yankılar kartın köşesinde tek rozet
   const fb = document.getElementById("fate-bar");
   if (!fb) return;
   fb.innerHTML = "";
@@ -6184,6 +6188,7 @@ function dealNext() {
   if (!c) return;
   currentCard = c;
   isInvestigating = false;
+  try { if (window.Donem) Donem.decorate(c); } catch (e) {} // DP-F: dönem kartında çerçeve + sekme (değilse temizler)
   if (c.character === "1-sultan") _lastSultanCardAt = cardsPlayed;
   try { _nuxOnDeal(); } catch (e) {} // Y2-A/Y5-A
 
@@ -6357,6 +6362,7 @@ function dealNext() {
   // Soruşturma düğmesi (gizli hain adaylarının kartlarında + investigate_text olan kartlarda)
   setupInvestigateBtn(c, displayText);
   setupTahkikBtn(c, _leftTxt, _rightTxt);
+  try { _applyView(); } catch (e) {} // SD-D: Sade/Ayrıntılı (Tahkik+büyüteç birleşimi, yankı rozeti, bar sayıları)
   setupSootheChip(c); // A2
   _coachCheckCard(c); // Y1
   setupArzChip(c);
@@ -6636,6 +6642,18 @@ function _setCardChips(html) {
   if (!el) { el = document.createElement("div"); el.id = "card-chips"; cardText.insertAdjacentElement("afterend", el); }
   el.innerHTML = html; el.classList.remove("hidden");
 }
+function _openWhenFree(c, open) {
+  card.classList.add("no-swipe"); // bekleme sırasında arkadaki eski kart kaydırılamasın (dealNext kaldırır)
+  const go = () => {
+    if (isGameOver || currentCard !== c) return;
+    if (isPaywalled) { if (!forcedQueue.includes(c)) forcedQueue.unshift(c); return; }
+    let busy = false;
+    try { busy = _ysModalOpen() || !!document.querySelector("#eyalet-overlay, #donum-overlay"); } catch (e) {}
+    if (busy) { setTimeout(go, 400); return; }
+    open();
+  };
+  go();
+}
 function showEasterCard(c) {
   hideNegotiationPanel();
 
@@ -6643,15 +6661,12 @@ function showEasterCard(c) {
   const isYanlis  = c.easter_type === "yanlis";
   const isDonum   = c.easter_type === "donum";
 
-  // Dönüm Noktası: özel seçim ekranı
-  if (isDonum) {
-    showDonumEkrani();
-    return;
-  }
-
-  // Eyalet Divanı: özel tahsis ekranı
-  if (c.easter_type === 'eyalet_trigger') {
-    showEyaletEkrani();
+  // Dönüm Noktası / Eyalet Divanı: kendi tam ekran pencereleri var. 13 Aralık 2026: yılın son kararından sonra
+  // dağıtılan kart bunlardan biri olunca pencere Yıl Sonu'nun (ve 2. yıl sınırında Hüküm Fermanı özetinin) yanında
+  // açılıyor, saltanat bitince ana menüde açık kalıp OYNA'yı örtüyordu (t_sa / t_eyalet). Artık açık pencere kapanana
+  // kadar bekler; sınıra takıldıysa kart kuyruğun başına döner (Tam Sürüm alınınca gelir).
+  if (isDonum || c.easter_type === 'eyalet_trigger') {
+    _openWhenFree(c, isDonum ? showDonumEkrani : showEyaletEkrani);
     return;
   }
 
@@ -8458,6 +8473,7 @@ function updateStatUI() {
     if (val <= 15 || val >= 80) anyDanger = true;
     try { fill.closest(".stat")?.classList.toggle("boostable", _boostOpen(key)); } catch (e) {} // G-A: dokun → takviye
   }
+  try { _statNums(); } catch (e) {} // SD-D Ayrıntılı: barlarda sayı
   _updateCrisisPulse();
   updateHealthUI();
 
@@ -8944,19 +8960,144 @@ function _showFermanOverlay(item, done) {
 function _renderFermanChip() {
   const game = document.getElementById("game"); if (!game) return;
   let chip = document.getElementById("ferman-chip");
-  if (!_ferman || isGameOver) { chip?.remove(); game.classList.remove("has-ferman"); return; }
+  if (!_ferman || isGameOver) { chip?.remove(); game.classList.remove("has-ferman"); _cpSync(); return; }
   if (!chip) {
     chip = document.createElement("button"); chip.id = "ferman-chip"; chip.type = "button";
     chip.addEventListener("click", () => { if (_ferman && !_fermanShowing) { _fermanShowing = true; _showFermanOverlay({ kind: "view" }, () => { _fermanShowing = false; _fermanKick(250); }); } });
-    const sub = document.getElementById("dynamic-subtitle");
-    if (sub && sub.parentNode) sub.insertAdjacentElement("afterend", chip); else game.appendChild(chip);
+    _cpRow().prepend(chip); // CP-B: rozet satırının ilk rozeti
   }
   const en = window.LANG === 'en', d = _ferman.demands;
   const allOk = d.every(_fermanDemandOk);
   let _ot = ""; try { _ot = window.OtekiOda ? OtekiOda.chipHTML() : ""; } catch (e) {} // Öteki Oda: bekleyen tuzak sayısı
-  chip.innerHTML = `<span class="fc-k">${en ? "DECREE" : "FERMAN"}</span><span class="fc-v">${_fermanProgress(d[0], en)}${d.length > 1 ? ` <i>+1</i>` : ""}</span><span class="fc-dot ${allOk ? "y" : "n"}"></span>${_ot}`;
+  // CP-B (13 Aralık 2026): halkalı yuvarlak rozet "F" — halka ilk talebin ilerlemesi, altta anlık değer; dokununca ferman penceresi
+  const d0 = d[0], ok0 = _fermanDemandOk(d0), low = () => Math.min(...Object.keys(FERMAN_STATS).map(k => stats[k]));
+  const frac = d0.t === "target" ? stats[d0.k] / d0.X : d0.t === "keep" ? (ok0 ? 1 : 0) : d0.t === "denge" ? low() / d0.Y : (ok0 ? 1 : 0);
+  const val = d0.t === "target" || d0.t === "keep" ? Math.round(stats[d0.k]) : d0.t === "denge" ? Math.round(low()) : (ok0 ? "✓" : "✗");
+  chip.innerHTML = _cpBadge(en ? "D" : "F", frac, val, allOk ? "ok" : "") + (d.length > 1 ? `<i class="cp-2" title="+1"></i>` : "") + _ot;
+  chip.setAttribute("aria-label", `${en ? "Decree" : "Ferman"}: ${_fermanProgress(d0, en)}${d.length > 1 ? " +1" : ""}`);
   game.classList.add("has-ferman");
+  _cpSync();
 }
+// ── CP-B rozet satırı (13 Aralık 2026): Ferman (F/D), Dönem (D/E), Arz (A/P) başlığın altında tek sırada ──
+function _cpRow() {
+  let r = document.getElementById("cp-row");
+  if (!r) {
+    r = document.createElement("div"); r.id = "cp-row";
+    const sub = document.getElementById("dynamic-subtitle"), game = document.getElementById("game");
+    if (sub && sub.parentNode) sub.insertAdjacentElement("afterend", r); else if (game) game.appendChild(r);
+  }
+  return r;
+}
+function _cpBadge(letter, frac, val, cls) {
+  const f = Math.max(0, Math.min(1, Number(frac) || 0)), C = 100.53; // 2πr, r=16
+  return `<span class="cp-b ${cls || ""}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="t" cx="18" cy="18" r="16"/><circle class="p" cx="18" cy="18" r="16" stroke-dasharray="${(f * C).toFixed(1)} ${C}"/></svg><b>${letter}</b></span><em>${val}</em>`;
+}
+// Satır yalnız içinde rozet varken yer kaplar; Arz rozeti satır yoksa eskisi gibi kartta durur (başlık kart kart zıplamasın)
+function _cpSync() {
+  const r = document.getElementById("cp-row"); if (!r) return;
+  const any = !!r.querySelector("#ferman-chip, #era-chip");
+  r.classList.toggle("on", any);
+  if (!any) { const a = document.getElementById("arz-chip"); if (a && a.parentNode === r) a.classList.add("hidden"); } // sonraki kartta setupArzChip yerine koyar
+}
+
+// ── SD-D Görünüm: Sade / Ayrıntılı (13 Aralık 2026) ──
+// Sade: barlar + kart. Ferman yalnız "F" rozeti (sayı yok), dönem rozeti yalnız tehlikede, yankılar kartın sağ üst köşesinde
+// tek rozet (dokun → Kâtibin Notu), kayırma baklavası yalnız tehlikede, Tahkik + büyüteç tek ikonda (dokun → seçim).
+// Ayrıntılı: bugünkü ekran + barların altında sayılar. Kayıt sadrazam_view; ilk okumada bugünkü oyuncu (en az 1 oyun) Ayrıntılı,
+// yeni oyuncu Sade başlar (bugün oynayanların ekranı değişmesin). Ayarlar › Görünüm.
+const VIEW_KEY = "sadrazam_view";
+function _viewMode() {
+  try {
+    let v = localStorage.getItem(VIEW_KEY);
+    if (v !== "sade" && v !== "detay") {
+      const gp = parseInt(localStorage.getItem("sadrazam_games_played") || "0", 10) || 0;
+      v = gp > 0 ? "detay" : "sade";
+      localStorage.setItem(VIEW_KEY, v);
+    }
+    return v;
+  } catch (e) { return "detay"; }
+}
+function _setView(v) {
+  if (v !== "sade" && v !== "detay") return;
+  try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+  try { _an("settings_changed", { k: "view", v }); } catch (e) {}
+  _applyView();
+}
+function _applyView() {
+  const g = document.getElementById("game"); if (!g) return;
+  const v = _viewMode();
+  g.classList.toggle("view-sade", v === "sade"); g.classList.toggle("view-detay", v === "detay");
+  _statNums(); _sdEcho(); _sdMerge();
+}
+function _statNums() {
+  const map = { saray: "saray", yeniceri: "yeniçeri", ulema: "ulema", hazine: "hazine" };
+  document.querySelectorAll("#stats-bar .stat").forEach(st => {
+    const k = map[st.dataset.stat]; if (!k) return;
+    let n = st.querySelector(".st-num");
+    if (!n) { n = document.createElement("span"); n.className = "st-num"; n.setAttribute("aria-hidden", "true"); st.appendChild(n); }
+    n.textContent = Math.round(stats[k] ?? 50);
+  });
+}
+function _sdEcho() {
+  const c = document.getElementById("card"), g = document.getElementById("game"); if (!c || !g) return;
+  let b = document.getElementById("sd-echo");
+  const n = (typeof scheduledCards !== "undefined" && Array.isArray(scheduledCards)) ? scheduledCards.length : 0;
+  const on = g.classList.contains("view-sade") && n > 0 && !(window.Talim && window.Talim.active) && !isGameOver;
+  if (!on) { if (b) b.classList.add("hidden"); return; }
+  if (!b) {
+    b = document.createElement("button"); b.type = "button"; b.id = "sd-echo";
+    b.addEventListener("mousedown", e => e.stopPropagation());
+    b.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isAnimating || !scheduledCards.length) return;
+      const sc = scheduledCards.slice().sort((x, y) => x.afterCardsPlayed - y.afterCardsPlayed)[0]; // en yakın yankı
+      try { showKatibNotu(sc); } catch (err) {}
+    });
+    c.appendChild(b);
+  }
+  const en = window.LANG === 'en';
+  b.textContent = en ? `${n} ${n === 1 ? "ECHO" : "ECHOES"} ON THE WAY` : `${n} YANKI YOLDA`;
+  b.setAttribute("aria-label", b.textContent);
+  b.classList.remove("hidden");
+}
+// Sade: Tahkik ve büyüteç ikisi birden varsa tek ikon (büyüteç) — dokununca iki seçenekli küçük kutu
+function _sdMerge() {
+  const c = document.getElementById("card"), g = document.getElementById("game"); if (!c || !g) return;
+  const vis = (id) => { const e = document.getElementById(id); return !!e && !e.classList.contains("hidden"); };
+  c.classList.toggle("sd-both", g.classList.contains("view-sade") && vis("investigate-btn") && vis("tahkik-btn"));
+  if (!c.classList.contains("sd-both")) document.getElementById("sd-pick")?.remove();
+}
+function _sdPick(inv) {
+  document.getElementById("sd-pick")?.remove();
+  const tk = document.getElementById("tahkik-btn"), en = window.LANG === 'en', cur = currentCard;
+  const left = (typeof _tahkikLeft === "number") ? _tahkikLeft : 0;
+  const p = document.createElement("div"); p.id = "sd-pick"; p.setAttribute("role", "menu");
+  p.innerHTML = `<button type="button" data-k="inv" role="menuitem">${en ? "Investigate" : "Soruştur"}<small>${en ? "Is this person the traitor?" : "Hain bu mu?"}</small></button>`
+    + `<button type="button" data-k="tk" role="menuitem">${en ? "Inquiry" : "Tahkik"} · ${left}<small>${en ? "Which powers each choice moves" : "Seçenekler hangi gücü oynatır"}</small></button>`;
+  document.body.appendChild(p);
+  const r = inv.getBoundingClientRect();
+  p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left)) + "px";
+  p.style.top = Math.min(innerHeight - p.offsetHeight - 8, r.bottom + 6) + "px";
+  const close = () => { p.remove(); document.removeEventListener("pointerdown", outside, true); };
+  const outside = (e) => { if (!p.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+  p.addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.k; if (!k) return;
+    close();
+    if (currentCard !== cur || isAnimating) return;
+    const fake = { stopPropagation() {}, preventDefault() {} };
+    try { if (k === "inv") { inv.onclick && inv.onclick(fake); } else if (tk && tk.onclick) { tk.onclick(fake); } } catch (err) {}
+    try { _sdMerge(); } catch (err) {}
+  });
+}
+document.addEventListener("click", (e) => {
+  const inv = e.target.closest && e.target.closest("#card #investigate-btn"); if (!inv) return;
+  const c = document.getElementById("card");
+  if (!c || !c.classList.contains("sd-both") || isInvestigating) return;
+  e.stopPropagation(); e.preventDefault();
+  _sdPick(inv);
+}, true);
 
 // ── Vezirler Defteri: kalıcı kayıt (Defter ekranı ayrı) ──
 const DEFTER_KEY = "sadrazam_defter";
@@ -9077,11 +9218,30 @@ function _showRescue(key) {
   ov.querySelector("button").onclick = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 300); };
 }
 // İlk kademe değişiminde bir kez: ilişkiler nasıl çalışır
+// 13 Aralık 2026: yılın son kararı kademeyi değiştirince açıklama 0,9 sn sonra Yıl Sonu / Hüküm Fermanı özeti /
+// ödeme ekranının ÜSTÜNE açılıp düğmelerini örtüyordu (t_sa). Artık açık pencere kapanana kadar bekler; oyun
+// bitti/menüye dönüldüyse gösterilmez ve işaret yazılmaz (bir sonraki kademe değişiminde gösterilir).
+let _relTipT = null;
 function _maybeRelTip() {
-  try { if (localStorage.getItem("sadrazam_rel_tip") === "1") return; localStorage.setItem("sadrazam_rel_tip", "1"); } catch (e) { return; }
-  setTimeout(() => _showInfoPanel(window.LANG === 'en'
+  try { if (localStorage.getItem("sadrazam_rel_tip") === "1") return; } catch (e) { return; }
+  if (_relTipT) return;
+  let tries = 0;
+  const attempt = () => {
+    _relTipT = null;
+    const gameEl = document.getElementById("game");
+    if (isGameOver || !gameEl || getComputedStyle(gameEl).display === "none") return;
+    let busy = true;
+    try { busy = _ysModalOpen() || isPaywalled || !!document.querySelector("#seal-ov, #second-chance-overlay, .info-panel-overlay, #rel-rescue-overlay, #curse-overlay:not(.hidden)"); } catch (e) {}
+    if (busy) { if (++tries < 120) _relTipT = setTimeout(attempt, 1000); return; }
+    try { localStorage.setItem("sadrazam_rel_tip", "1"); } catch (e) { return; }
+    _showRelTipNow();
+  };
+  _relTipT = setTimeout(attempt, 900);
+}
+function _showRelTipNow() {
+  _showInfoPanel(window.LANG === 'en'
     ? ["THE PEOPLE OF THE DIVAN", "Six people remember you: the Valide Sultan, the Rival Vizier, the Janissary Commander, the Şeyhülislam, the Treasurer and the Spymaster. Grant their requests and they draw closer; refuse and they drift away.", "An Ally softens the harm their own requests do you. A Sworn Friend saves you from death once. A Sworn Enemy plots against you. You can see everyone in the menu, under Divan Circle."]
-    : ["DİVAN'IN İNSANLARI", "Altı kişi seni hatırlar: Valide Sultan, Rakip Vezir, Yeniçeri Ağası, Şeyhülislam, Defterdar ve Casuslar Başı. İsteklerini kabul ettikçe yakınlaşır, reddettikçe uzaklaşırsın.", "Müttefikin kendi isteklerinin sana verdiği zararı azaltır. Can dostun seni bir kez ölümden kurtarır. Can düşmanın komplo kurar. Herkesi menüde, Divan Halkası'nda görebilirsin."]), 900);
+    : ["DİVAN'IN İNSANLARI", "Altı kişi seni hatırlar: Valide Sultan, Rakip Vezir, Yeniçeri Ağası, Şeyhülislam, Defterdar ve Casuslar Başı. İsteklerini kabul ettikçe yakınlaşır, reddettikçe uzaklaşırsın.", "Müttefikin kendi isteklerinin sana verdiği zararı azaltır. Can dostun seni bir kez ölümden kurtarır. Can düşmanın komplo kurar. Herkesi menüde, Divan Halkası'nda görebilirsin."]);
 }
 function _showInfoPanel([title, p1, p2]) {
   const ov = document.createElement("div");
@@ -9784,16 +9944,24 @@ function _renderEraChip() {
   const game = document.getElementById("game"); if (!game) return;
   let chip = document.getElementById("era-chip");
   const def = _eraDef();
-  if (!def || !def.meter) { chip?.remove(); return; }
+  if (!def || !def.meter) { chip?.remove(); _cpSync(); return; }
   if (!chip) {
-    chip = document.createElement("div"); chip.id = "era-chip";
-    const anchor = document.getElementById("ferman-chip") || document.getElementById("dynamic-subtitle");
-    if (anchor && anchor.parentNode) anchor.insertAdjacentElement("afterend", chip); else game.appendChild(chip);
+    chip = document.createElement("div"); chip.id = "era-chip"; chip.setAttribute("role", "button"); chip.tabIndex = 0;
+    const row = _cpRow(), f = document.getElementById("ferman-chip");
+    if (f && f.parentNode === row) f.insertAdjacentElement("afterend", chip); else row.prepend(chip);
+    chip.addEventListener("click", () => { // CP-B: dokununca ayrıntı
+      const df = _eraDef(); if (!df || !df.meter) return;
+      const e2 = window.LANG === 'en', mm = Math.round(_eraState.m), L = e2 ? 1 : 0;
+      const note = mm >= df.hot ? (e2 ? "Dangerously high." : "Tehlikeli derecede yüksek.") : (df.cold != null && mm <= df.cold) ? (e2 ? "Dangerously low." : "Tehlikeli derecede düşük.") : (e2 ? "Under control." : "Kontrol altında.");
+      _notifyTap(`<b>${_nEsc(df.meter[L])} · ${mm}</b><span>${_nEsc([df.tr, df.en][L])}. ${_nEsc(note)}</span>`, 2800);
+    });
   }
   const en = window.LANG === 'en', m = Math.round(_eraState.m);
   const hot = m >= def.hot, cold = def.cold != null && m <= def.cold;
   chip.className = hot ? "hot" : cold ? "cold" : "";
-  chip.innerHTML = `<span class="ec-k">${def.meter[en ? 1 : 0]}</span><span class="ec-bar"><i style="width:${m}%"></i></span><span class="ec-v">${m}</span>`;
+  chip.innerHTML = _cpBadge(en ? "E" : "D", m / 100, m, hot ? "hot" : cold ? "cold" : "");
+  chip.setAttribute("aria-label", `${def.meter[en ? 1 : 0]} ${m}`);
+  _cpSync();
 }
 function _eraToast(text, good) {
   const game = document.getElementById("game"); if (!game) return;
@@ -11936,6 +12104,18 @@ function _notifyNext() {
     _nTimer = setTimeout(() => { if (_nCur === cur) _nCur = null; _notifyNext(); }, 320);
   }, cur.ms);
 }
+// Dokunuşla istenen ayrıntı (CP-B rozetleri, 13 Aralık 2026): sırayı beklemez, hemen gösterilir. Ekrandaki ya da bekleyen
+// bildirimler KAYBOLMAZ — ayrıntıdan sonra sırayla yeniden gösterilir. Aynı türden eski ayrıntı istekleri silinir.
+function _notifyTap(html, ms) {
+  if (!html) return;
+  if (_nCur && _nCur.html === html) return;
+  for (let i = _NQ.length - 1; i >= 0; i--) if (_NQ[i].tap || _NQ[i].html === html) _NQ.splice(i, 1);
+  const cur = _nCur;
+  if (cur && !cur.tap) { _NQ.unshift(cur); if (_nShown > 0) _nShown--; }
+  _NQ.unshift({ html, ms: ms || 2800, kind: "cag", tap: true }); // "cag": başlık üstte, metin altta
+  while (_NQ.length > 5) _NQ.pop();
+  _nCur = null; _notifyNext();
+}
 // Bekleyen/açık bildirimleri hemen kaldırır (tam ekran özet penceresi açılırken başlığın üstüne binmesin)
 function _notifyFlush() {
   try { _NQ.length = 0; clearTimeout(_nTimer); _nCur = null; _nShown = 0; document.getElementById("notice-strip")?.classList.remove("on"); } catch (e) {}
@@ -12110,10 +12290,26 @@ function _arzEligible(c) { return !!c && !_nuxLock("arz") && c.arz === true && !
 function _hideArzChip() { const ch = document.getElementById("arz-chip"); if (ch) ch.classList.add("hidden"); }
 function setupArzChip(c) {
   let chip = document.getElementById("arz-chip");
-  if (!chip) { chip = document.createElement("div"); chip.id = "arz-chip"; card.appendChild(chip); }
+  if (!chip) {
+    chip = document.createElement("div"); chip.id = "arz-chip"; card.appendChild(chip);
+    chip.addEventListener("click", () => { // CP-B: satırdayken dokununca açıklama (kartta pointer-events yok)
+      const e2 = window.LANG === 'en', p2 = Math.round(_arzChance() * 100);
+      _notifyTap(e2 ? `<b>PETITION TO THE SULTAN</b><span>Here the Sultan decides; you only advise. The more patient he is, the likelier he follows you (now ${p2}%).</span>`
+                    : `<b>ARZ</b><span>Bu kararı Sultan verir, sen tavsiye edersin. Sabrı ne kadar yüksekse seni o kadar dinler (şu an %${p2}).</span>`, 4600);
+    });
+  }
   if (!_arzEligible(c)) { chip.classList.add("hidden"); return; }
   const en = window.LANG === 'en', pct = Math.round(_arzChance() * 100);
-  chip.textContent = en ? `PETITION · ${pct}%` : `ARZ · %${pct}`;
+  // CP-B: rozet satırı açıksa Arz da orada yuvarlak rozet; değilse eskisi gibi kartın köşesinde hap
+  const row = document.getElementById("cp-row");
+  if (row && row.classList.contains("on")) {
+    if (chip.parentNode !== row) row.appendChild(chip);
+    chip.classList.add("cp"); chip.innerHTML = _cpBadge(en ? "P" : "A", pct / 100, en ? `${pct}%` : `%${pct}`, "arz");
+  } else {
+    if (chip.parentNode !== card) card.appendChild(chip);
+    chip.classList.remove("cp"); chip.textContent = en ? `PETITION · ${pct}%` : `ARZ · %${pct}`;
+  }
+  chip.setAttribute("aria-label", en ? `Petition ${pct}%` : `Arz %${pct}`);
   chip.classList.remove("hidden");
   let seen = 0; try { seen = parseInt(localStorage.getItem("sadrazam_arz_tip") || "0", 10); } catch (e) {}
   if (seen < 2 && _coachSeen("arz")) { // Y1: ilk Arz'ı ışıklı ipucu anlatır; bildirim sonrakilerde
@@ -12559,6 +12755,7 @@ function decide(dir) {
   }
   _setLastDecision(currentCard, dir);
   try { if (window.OtekiOda) OtekiOda.onDecide(currentCard, dir); } catch (e) {} // Öteki Oda: tuzak bozuldu mu
+  try { if (window.Donem) Donem.onDecide(currentCard, dir); } catch (e) {} // DP-F: bölüm tamamlandı
 
   // Altın Toz avantajı (13 Kasım 2026): normal karar kartlarında küçük ihtimalle (%4.5) +1 akçe.
   if (_tozOn() && !currentCard.type && currentCard.left_effects && Math.random() < 0.045) {
@@ -12842,6 +13039,7 @@ function decide(dir) {
     _arzDue();
     _asirTick(); // Asırlar: tarih düğümü
     try { if (window.OtekiOda) OtekiOda.tick(); } catch (e) {} // Öteki Oda: vadesi gelen tuzak / 4 yılda bir gece
+    try { if (window.Donem) Donem.tick(); } catch (e) {} // DP-F: Dönem Hikâyesi (donem.js) — saltanat başına bir bölüm
     // Savaş Sonucu: gecikme dolunca askeri güce göre zafer ya da yenilgi kartı gelir
     // R1-A (8 Ekim 2026): önce "Sefer kararı" kartı (Kadere bırak / Kader Mührü). Zamanlama karar
     // verilene kadar kayıtta kalır: kayıttan dönülürse (sentetik kart kayda yazılmaz) yeniden kuyruğa girer.
@@ -13467,7 +13665,7 @@ function _actuallyTriggerGameOver(reason, cause) {
     catch (e) { console.warn('[exec]', e); }
   }
   // Açık kalmış oyun içi pencereler ölüm ekranının üstünde kalmasın
-  ["katib-overlay", "empty-slot-tip", "item-confirm-popup"].forEach(id => document.getElementById(id)?.remove());
+  ["katib-overlay", "empty-slot-tip", "item-confirm-popup", "eyalet-overlay", "donum-overlay"].forEach(id => document.getElementById(id)?.remove());
   clearSave();
   stopAmbientMusic();
   Haptics.gameOver();
@@ -14195,6 +14393,7 @@ function showShareMenu() {
   menu.innerHTML = `
     <div id="share-menu-box">
       <div id="share-menu-title">${_isENsm ? 'SHARE' : 'PAYLAŞ'}</div>
+      <button class="share-opt" id="share-story">${_isENsm ? 'Share as Story' : 'Hikâye Olarak Paylaş'}</button>
       <button class="share-opt" id="share-wp">WhatsApp</button>
       <button class="share-opt" id="share-x">X (Twitter)</button>
       <button class="share-opt" id="share-ferman">${_isENsm ? 'Share as Decree' : 'Ferman Olarak Paylaş'}</button>
@@ -14204,6 +14403,8 @@ function showShareMenu() {
 
   const text = getShareText();
   const encoded = encodeURIComponent(text);
+  let _storyPrep = null; // PY-A: hikâye görseli şimdiden hazırlansın
+  try { _storyPrep = _storyBlob(); } catch (e) {}
 
   document.getElementById("share-wp").onclick = () => {
     menu.remove();
@@ -14213,12 +14414,150 @@ function showShareMenu() {
     menu.remove();
     window.open("https://x.com/intent/tweet?text=" + encoded, "_blank");
   };
+  document.getElementById("share-story").onclick = async () => { // PY-A
+    menu.remove();
+    await shareStory(_storyPrep);
+  };
   document.getElementById("share-ferman").onclick = async () => {
     menu.remove();
     await shareFerman();
   };
   document.getElementById("share-cancel").onclick = () => menu.remove();
   menu.addEventListener("click", e => { if (e.target === menu) menu.remove(); });
+}
+
+// ── PY-A Hikâye kartı (13 Aralık 2026): seni bitiren ölüm sahnesi tam ekran + yıl, sultan, sebep. 1080×1920 (Instagram hikâyesi).
+// Ölüm sahnesiyle aynı görsel (_deathSceneImage) ve başlık (DEATH_TITLES); metin gameover-reason'dan (dil zaten doğru).
+const STORY_W = 1080, STORY_H = 1920;
+function _storyLoadImg(src) {
+  return new Promise(res => {
+    const im = new Image(); let done = false;
+    const end = (v) => { if (!done) { done = true; res(v); } };
+    im.onload = () => end(im); im.onerror = () => end(null);
+    setTimeout(() => end(null), 4000);
+    im.src = src;
+  });
+}
+async function _storyFonts() {
+  try {
+    if (!document.fonts || !document.fonts.load) return;
+    await Promise.race([
+      Promise.all(['700 60px "Alegreya SC"', '400 40px "Alegreya SC"', 'italic 40px "Alegreya"', '400 40px "Alegreya"'].map(f => document.fonts.load(f))),
+      new Promise(r => setTimeout(r, 2500)),
+    ]);
+  } catch (e) {}
+}
+function _storyWrap(c, text, maxW) {
+  const words = String(text || "").split(/\s+/).filter(Boolean), lines = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+async function _storyCanvas() {
+  const en = window.LANG === 'en';
+  const key = _deathCause || "";
+  const sceneKey = _deathSceneImage(key);
+  const [img] = await Promise.all([_storyLoadImg("assets/deaths/death-" + sceneKey + ".jpg"), _storyFonts()]);
+  const cv = document.createElement("canvas");
+  cv.width = STORY_W; cv.height = STORY_H;
+  const c = cv.getContext("2d");
+  const W = STORY_W, H = STORY_H, CX = W / 2;
+  const GOLD = "#E8C84A", GOLD_D = "rgba(232,200,74,0.55)", CREAM = "#F3E9D2";
+  c.fillStyle = "#070511"; c.fillRect(0, 0, W, H);
+  // Sahne: ekranı kaplar (cover), yatayda ortalı, dikeyde üste yakın (metin alt üçte birde)
+  if (img && img.naturalWidth) {
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    c.drawImage(img, (W - dw) / 2, Math.min(0, (H - dh) * 0.3), dw, dh);
+  }
+  // Üst ve alt karartma (yazı okunaklı olsun)
+  let g = c.createLinearGradient(0, 0, 0, 360);
+  g.addColorStop(0, "rgba(7,5,17,0.82)"); g.addColorStop(1, "rgba(7,5,17,0)");
+  c.fillStyle = g; c.fillRect(0, 0, W, 360);
+  g = c.createLinearGradient(0, H * 0.42, 0, H);
+  g.addColorStop(0, "rgba(7,5,17,0)"); g.addColorStop(0.38, "rgba(7,5,17,0.78)"); g.addColorStop(1, "rgba(7,5,17,0.97)");
+  c.fillStyle = g; c.fillRect(0, H * 0.42, W, H * 0.58);
+  // Kenar çerçevesi (çift altın hat)
+  c.strokeStyle = "rgba(232,200,74,0.6)"; c.lineWidth = 3; c.strokeRect(36, 36, W - 72, H - 72);
+  c.strokeStyle = "rgba(232,200,74,0.25)"; c.lineWidth = 1.5; c.strokeRect(50, 50, W - 100, H - 100);
+  c.textAlign = "center"; c.textBaseline = "alphabetic";
+  const spaced = (t, px) => { try { c.letterSpacing = px + "px"; } catch (e) {} return t; };
+  const unspace = () => { try { c.letterSpacing = "0px"; } catch (e) {} };
+  // Üst: oyun adı
+  c.font = '400 38px "Alegreya SC", Georgia, serif'; c.fillStyle = GOLD;
+  c.fillText(spaced(en ? "DIVAN · GRAND VIZIER" : "DİVAN · SADRAZAM", 10), CX, 150); unspace();
+  c.fillStyle = GOLD_D; c.fillRect(CX - 90, 180, 180, 2);
+
+  // Alt blok — aşağıdan yukarı yerleştir (taşma olmasın)
+  const MAXW = W - 200;
+  const sultanName = (() => {
+    const s = selectedSultan; if (!s) return "Sultan";
+    const e = en && window.EN_SULTANS ? window.EN_SULTANS[s.id] : null;
+    return (e && e.name) || s.name || "Sultan";
+  })();
+  const reason = (document.getElementById("gameover-reason")?.textContent || "").trim();
+  const title = ((DEATH_TITLES[key] || DEATH_TITLES[sceneKey] || ["", ""])[en ? 1 : 0]) || (en ? "THE END OF A REIGN" : "SALTANATIN SONU");
+  let y = H - 120;
+  c.font = '400 30px "Alegreya SC", Georgia, serif'; c.fillStyle = "rgba(232,200,74,0.7)";
+  c.fillText(spaced(en ? "HOW LONG CAN YOU LAST? · APP STORE" : "SEN KAÇ YIL DAYANIRSIN? · APP STORE", 4), CX, y); unspace();
+  y -= 90;
+  // Ölüm sebebi (en çok 4 satır)
+  c.font = 'italic 40px "Alegreya", Georgia, serif'; c.fillStyle = "rgba(243,233,210,0.9)";
+  let rl = _storyWrap(c, reason, MAXW);
+  if (rl.length > 4) { rl = rl.slice(0, 4); let l = rl[3]; while (l && c.measureText(l + "…").width > MAXW) l = l.replace(/\s*\S+$/, ""); rl[3] = l + "…"; }
+  for (let i = rl.length - 1; i >= 0; i--) { c.fillText(rl[i], CX, y); y -= 56; }
+  y -= 30;
+  c.fillStyle = GOLD_D; c.fillRect(CX - 140, y, 280, 2);
+  y -= 50;
+  // Sultan
+  c.font = '400 40px "Alegreya SC", Georgia, serif'; c.fillStyle = CREAM;
+  const sl = en ? `IN THE REIGN OF ${sultanName.toUpperCase()}` : `${sultanName.toLocaleUpperCase('tr')} DÖNEMİNDE`;
+  const sll = _storyWrap(c, sl, MAXW);
+  for (let i = sll.length - 1; i >= 0; i--) { c.fillText(sll[i], CX, y); y -= 52; }
+  y -= 24;
+  // Yıl (büyük)
+  c.font = '400 44px "Alegreya SC", Georgia, serif'; c.fillStyle = GOLD;
+  c.fillText(spaced(en ? (year === 1 ? "YEAR AS GRAND VIZIER" : "YEARS AS GRAND VIZIER") : "YIL SADRAZAMLIK", 6), CX, y); unspace();
+  y -= 60;
+  c.font = '700 230px "Alegreya SC", Georgia, serif'; c.fillStyle = CREAM;
+  c.shadowColor = "rgba(0,0,0,0.6)"; c.shadowBlur = 24;
+  c.fillText(String(year), CX, y);
+  c.shadowBlur = 0;
+  y -= 230 + 40;
+  // Başlık (sahne başlığı)
+  c.font = '700 60px "Alegreya SC", Georgia, serif'; c.fillStyle = GOLD;
+  const tl = _storyWrap(c, String(title).toLocaleUpperCase(en ? 'en' : 'tr'), MAXW);
+  for (let i = tl.length - 1; i >= 0; i--) { c.fillText(tl[i], CX, y); y -= 72; }
+  y -= 10;
+  c.font = '400 30px "Alegreya SC", Georgia, serif'; c.fillStyle = GOLD_D;
+  c.fillText(spaced(en ? "THE END OF A REIGN" : "SALTANATIN SONU", 8), CX, y); unspace();
+  cv._storyMeta = { sceneKey, img: !!img, top: y, title, reason, lines: rl.length, sultanName };
+  return cv;
+}
+// Görsel, Paylaş menüsü açılırken hazırlanır: iOS paylaşım sayfası yalnız dokunuştan hemen sonra açılabiliyor
+// (dokunuştan sonra görsel/yazı tipi yüklemesi beklenirse izin düşebilir).
+function _storyBlob() {
+  return _storyCanvas().then(cv => new Promise(res => cv.toBlob(b => res(b || null), "image/png"))).catch(e => { console.warn('[story]', e); return null; });
+}
+async function shareStory(prep) {
+  _an("share_story", { cause: _deathCause || "?", year });
+  const blob = await (prep || _storyBlob());
+  if (!blob) return;
+  const file = new File([blob], "sadrazam-hikaye.png", { type: "image/png" });
+  try {
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Divan: Sadrazam" });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "sadrazam-hikaye.png"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  } catch (e) {} // kullanıcı paylaşım sayfasını kapattı (AbortError) vb.
 }
 
 async function shareFerman() {
@@ -14416,6 +14755,10 @@ function restartGame() {
 
   const cinematicEl = document.getElementById("cinematic-death");
   if (cinematicEl) cinematicEl.classList.add("hidden");
+  // 13 Aralık 2026: saltanatın açık kalmış oyun içi pencereleri ana menüye taşınmasın (OYNA'yı örtüyordu)
+  ["eyalet-overlay", "donum-overlay", "katib-overlay", "empty-slot-tip", "item-confirm-popup", "item-info-popup", "guc-uyarisi-overlay", "rel-rescue-overlay", "sd-pick"].forEach(id => document.getElementById(id)?.remove());
+  document.querySelectorAll(".info-panel-overlay").forEach(e => e.remove());
+  if (_relTipT) { clearTimeout(_relTipT); _relTipT = null; }
 
   introScreen.style.display = "";
   try { _applyLastReignTint(); } catch (e) {}
@@ -14454,6 +14797,11 @@ function _settUpdateUI() {
   [['normal', 'Normal', 'Normal'], ['slow', 'Yavaş', 'Slow'], ['off', 'Kapalı', 'Off']].forEach(([k, tr, enL]) => {
     const b = document.getElementById('sett-timed-' + k);
     if (b) { b.classList.toggle('active', _tm === k); b.textContent = isEN ? enL : tr; }
+  });
+  const _vw = _viewMode();
+  [['sade', 'Sade', 'Simple'], ['detay', 'Ayrıntılı', 'Detailed']].forEach(([k, tr, enL]) => {
+    const b = document.getElementById('sett-view-' + k);
+    if (b) { b.classList.toggle('active', _vw === k); b.textContent = isEN ? enL : tr; }
   });
 }
 
@@ -14497,6 +14845,7 @@ document.querySelectorAll('.manzara-sw').forEach(b => b.addEventListener('click'
   _an("settings_changed", { manzara: b.dataset.k });
 }));
 _applyManzara();
+['sade', 'detay'].forEach(k => document.getElementById('sett-view-' + k)?.addEventListener('click', () => { _setView(k); _settUpdateUI(); }));
 ['normal', 'slow', 'off'].forEach(k => document.getElementById('sett-timed-' + k)?.addEventListener('click', () => { try { localStorage.setItem('sadrazam_timed', k); } catch (e) {} if (k === 'off') _stopFuse(); _settUpdateUI(); }));
 document.getElementById('sett-lang-tr').addEventListener('click', () => { setLang('tr'); _settUpdateUI(); window.applyI18nHTML && window.applyI18nHTML(); });
 document.getElementById('sett-lang-en').addEventListener('click', () => { setLang('en'); _settUpdateUI(); window.applyI18nHTML && window.applyI18nHTML(); });

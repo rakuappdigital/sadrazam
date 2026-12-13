@@ -50,7 +50,7 @@
   }
   function isNative() { try { return !!window.Capacitor?.isNativePlatform?.(); } catch (e) { return false; } }
   function appVersion() {
-    try { const m = (document.getElementById("intro-footer")?.textContent || "").match(/v(\d+\.\d+\.\d+)/); return m ? m[1] : "?"; } catch (e) { return "?"; }
+    try { const m = (document.getElementById("intro-footer")?.textContent || "").match(/v(\d+(?:\.\d+)+)/); return m ? m[1] : "?"; } catch (e) { return "?"; }
   }
   function common() {
     const out = { appVersion: appVersion(), lang: window.LANG === "en" ? "en" : "tr", platform: isNative() ? "ios" : "web" };

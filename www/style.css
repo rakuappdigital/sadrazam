@@ -7622,3 +7622,102 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 .stat-track .fx-ghost.p { background: repeating-linear-gradient(90deg, #8ee09a 0 3px, rgba(142,224,154,.45) 3px 6px); box-shadow: 0 0 8px #8ee09a; }
 .stat-track .fx-ghost.m { background: repeating-linear-gradient(90deg, #ff8a80 0 3px, rgba(255,138,128,.4) 3px 6px); box-shadow: 0 0 8px #ff8a80; }
 @media (prefers-reduced-motion: reduce) { .stat-track .fx-ghost { display: none; } }
+
+/* ── CP-B halkalı yuvarlak rozetler (13 Aralık 2026) — game.js _cpRow/_cpBadge/_cpSync ──
+   #ferman-chip / #era-chip / #arz-chip kimlikleri aynen (ipucu, bildirim konumu, testler); yalnız #cp-row içindeyken rozet görünümü.
+   Satır yüksekliği eski ferman hapıyla aynı (25 px) — başlık ve kart yerinden oynamasın. */
+#cp-row { display: none; }
+#cp-row.on { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; height: 25px; margin: 4px 0 0; position: relative; z-index: 3; }
+#cp-row #ferman-chip, #cp-row #era-chip, #cp-row #arz-chip.cp {
+  position: relative; display: inline-flex; flex: 0 0 auto; width: 26px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; box-shadow: none; top: auto; right: auto; pointer-events: auto; cursor: pointer; z-index: 3; animation: none; -webkit-tap-highlight-color: transparent; }
+#cp-row #arz-chip.cp.hidden { display: none; }
+#cp-row .cp-b { position: relative; width: 26px; height: 26px; border-radius: 50%; box-sizing: border-box; background: rgba(14,11,26,.9);
+  border: 1px solid rgba(232,200,74,.6); display: flex; align-items: center; justify-content: center; }
+#cp-row .cp-b b { font: 700 11.5px/1 'Alegreya SC', serif; color: #E8C84A; }
+#cp-row .cp-b svg { position: absolute; left: -3px; top: -3px; width: 30px; height: 30px; transform: rotate(-90deg); overflow: visible; }
+#cp-row .cp-b svg circle { fill: none; stroke-width: 2.4; }
+#cp-row .cp-b svg .t { stroke: rgba(232,200,74,.18); }
+#cp-row .cp-b svg .p { stroke: #E8C84A; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+#cp-row .cp-b.ok svg .p { stroke: #7fd197; }
+#cp-row .cp-b.hot { border-color: rgba(224,80,50,.85); } #cp-row .cp-b.hot svg .p { stroke: #e0503a; }
+#cp-row .cp-b.cold svg .p { stroke: #7aa0dc; }
+#cp-row .cp-b.arz { border-color: #d9763a; } #cp-row .cp-b.arz svg .p { stroke: #d9763a; } #cp-row .cp-b.arz b { color: #f3c9a6; }
+#cp-row em { position: absolute; bottom: -6px; right: -10px; font: normal 9.5px/14px 'Alegreya', serif; font-variant-numeric: lining-nums;
+  background: #E8C84A; color: #1a1206; border-radius: 999px; padding: 0 4px; white-space: nowrap; pointer-events: none; }
+#cp-row #arz-chip em { background: #d9763a; color: #fff; }
+#cp-row #era-chip.hot em { background: #e0503a; color: #fff; }
+#cp-row .cp-2 { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #E8C84A; box-shadow: 0 0 0 1.5px rgba(14,11,26,.9); }
+#cp-row #ferman-chip .fc-ot { position: absolute; top: -5px; left: -16px; margin: 0; }
+#cp-row #era-chip::before, #cp-row #arz-chip.cp::before { content: ''; position: absolute; inset: -9px -8px; }
+@media (prefers-reduced-motion: reduce) { #cp-row .cp-b svg .p { transition: none; } }
+body.talim-on #cp-row { visibility: hidden; }
+
+/* ── SD-D Görünüm: Sade / Ayrıntılı (13 Aralık 2026) — game.js _applyView ── */
+/* Ayrıntılı: barın altında, baklavaların sağında sayı (yer kaplamaz; 320'de etikete sığmıyordu) */
+#stats-bar .st-num { display: none; position: absolute; right: 0; top: calc(100% + 1px); font: 9px/9px 'Alegreya', serif; font-variant-numeric: lining-nums tabular-nums;
+  color: rgba(240,230,208,.72); pointer-events: none; }
+#game.view-detay #stats-bar .st-num { display: block; }
+/* Sade: yankılar kartın köşesinde tek rozet; şeritteki iplikler yer tutar ama görünmez (başlık kaymasın) */
+#game.view-sade #fate-bar .fate-thread { visibility: hidden; }
+#sd-echo { position: absolute; top: 10px; right: 10px; z-index: 19; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(232,200,74,.7);
+  background: rgba(14,11,26,.88); color: #E8C84A; font: 600 9.5px/1.2 'Alegreya SC', serif; letter-spacing: .08em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#sd-echo::before { content: ''; position: absolute; inset: -8px -6px; }
+#sd-echo.hidden { display: none; }
+#game:not(.view-sade) #sd-echo { display: none; }
+/* Sağ üst köşe paylaşımı: tek başına Tahkik düğmesi ya da kartta duran (eski tip) Arz etiketi varsa yankı rozeti altına iner */
+#card:not(.sd-both):has(#tahkik-btn:not(.hidden)) #sd-echo { top: 54px; }
+#card:has(#arz-chip:not(.hidden):not(.cp)) #sd-echo { top: 84px; }
+/* Sade: Tahkik + büyüteç tek ikon */
+#game.view-sade #card.sd-both #tahkik-btn { display: none !important; }
+#game.view-sade #card.sd-both #investigate-btn::after { content: '2'; position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; border-radius: 50%;
+  background: #E8C84A; color: #1a1206; font: 700 9px/13px 'Alegreya', serif; text-align: center; }
+#sd-pick { position: fixed; z-index: 390; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; background: #F3E6C4; border: 1px solid #8a6a2a;
+  box-shadow: 0 12px 30px rgba(0,0,0,.6); min-width: 190px; max-width: calc(100vw - 16px); box-sizing: border-box; }
+#sd-pick button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(138,106,42,.45);
+  background: rgba(255,255,255,.35); color: #3b2a12; font: 700 13.5px 'Alegreya SC', serif; letter-spacing: .04em; text-align: left; cursor: pointer; }
+#sd-pick button small { font: italic 12px 'Alegreya', serif; letter-spacing: 0; color: #5c4520; }
+/* Sade: kayırma baklavası yalnız tehlikede; ferman rozetinde sayı yok; dönem rozeti yalnız tehlikede */
+#game.view-sade .fv-pips:not(.hot) { visibility: hidden; }
+#game.view-sade #cp-row #ferman-chip em { display: none; }
+#game.view-sade #cp-row #era-chip:not(.hot):not(.cold) { display: none; }
+
+/* ── DP-F Dönem Hikâyesi (13 Aralık 2026, donem.js) ─────────────────────────────────────────── */
+/* Kart: çerçeve yalnız gölge/iç hat (kart boyutu DEĞİŞMEZ), üstte sekme. */
+#card.dp-card { box-shadow: 0 0 0 2px #E8C84A, 0 0 0 4px rgba(24,74,88,.95), 0 10px 32px rgba(0,0,0,.55), 0 0 26px rgba(232,200,74,.22); }
+#dp-tab { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 4px 11px 3px; border-radius: 999px; border: 1px solid rgba(232,200,74,.85);
+  background: linear-gradient(180deg, #14414d, #0b2a33); color: #F3E9D2;
+  font-family: 'Alegreya SC', serif; font-size: 10.5px; letter-spacing: 1.6px; line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+@media (max-width: 360px) { #dp-tab { font-size: 9.5px; letter-spacing: 1px; padding: 3px 8px 2px; } }
+
+/* Ana menü paneli (mod sekmelerinin altında; yalnız olay günlerinde) */
+#dp-panel { width: 100%; box-sizing: border-box; margin: 2px 0 0; padding: 9px 12px 8px; border-radius: 12px;
+  border: 1px solid rgba(232,200,74,.6); background: linear-gradient(180deg, rgba(16,52,62,.92), rgba(9,30,38,.92));
+  box-shadow: 0 0 18px rgba(232,200,74,.12); text-align: left; }
+#dp-panel .dp-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#dp-panel .dp-k { font-family: 'Alegreya SC', serif; font-weight: 700; font-size: 11px; letter-spacing: 2px; color: #E8C84A; }
+#dp-panel .dp-left { font-family: 'Alegreya', serif; font-style: italic; font-size: 11.5px; color: rgba(243,233,210,.75); white-space: nowrap; }
+#dp-panel .dp-t { font-family: 'Alegreya', serif; font-weight: 700; font-size: 15px; color: #F3E9D2; margin: 2px 0 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dp-panel .dp-pips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#dp-panel .dp-pip { display: block; text-align: center; font-family: 'Alegreya SC', serif; font-size: 11px; line-height: 20px; height: 20px;
+  border-radius: 5px; border: 1px solid rgba(243,233,210,.22); color: rgba(243,233,210,.55); }
+#dp-panel .dp-pip.on { background: linear-gradient(180deg, #F3DE9A, #C9A227); border-color: #E8C84A; color: #2a1d05; font-weight: 700; }
+#dp-panel .dp-pip.cur { border-color: #E8C84A; color: #F3E9D2; box-shadow: 0 0 6px rgba(232,200,74,.45) inset; }
+#dp-panel .dp-f { font-family: 'Alegreya', serif; font-size: 11.5px; color: rgba(243,233,210,.7); margin-top: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dp-panel.done { border-color: rgba(232,200,74,.85); }
+/* Kısa ekran: başlık + pip satırı, alt satır yok */
+@media (max-height: 740px) {
+  #dp-panel { padding: 7px 10px 7px; }
+  #dp-panel .dp-t { font-size: 13.5px; margin: 1px 0 5px; }
+  #dp-panel .dp-f { display: none; }
+  #dp-panel .dp-pip { height: 17px; line-height: 17px; font-size: 10px; }
+}
+@media (max-height: 640px) {
+  #dp-panel .dp-t { display: none; }
+  #dp-panel .dp-h { margin-bottom: 5px; }
+}

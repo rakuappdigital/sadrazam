@@ -68,12 +68,12 @@ const STEP = () => {
   const t = currentCard.type;
   if (document.getElementById('funny-confirm-overlay')) return 'funny-wait';
   if (t === 'letter') { handleLetterDevam(); return 'letter'; }
-  const inCard = [...document.querySelectorAll('#negotiation-panel button, #easter-choices button, #card button, #card-area button, #kader-row button, #chance-coin')].filter(b => vis(b) && !b.disabled && !['investigate-btn', 'tahkik-btn', 'letter-devam-btn'].includes(b.id) && !/reklam|watch ad|akçe|akce/i.test(b.textContent || ''));
+  const inCard = [...document.querySelectorAll('#negotiation-panel button, #easter-choices button, #card button, #card-area button, #kader-row button, #chance-coin')].filter(b => vis(b) && !b.disabled && !['investigate-btn', 'tahkik-btn', 'letter-devam-btn', 'sd-echo'].includes(b.id) && !/reklam|watch ad|akçe|akce/i.test(b.textContent || ''));
   if (t === 'negotiation' || t === 'easter' || t === 'chance' || t === 'divan' || document.getElementById('card').classList.contains('no-swipe')) {
     if (inCard.length) { inCard[Math.floor(Math.random() * inCard.length)].click(); return 'btn:' + t; }
     const dv = document.getElementById('letter-devam-btn'); if (vis(dv)) { dv.click(); return 'devam'; }
     // genel yedek: gerçekten en üstte duran, satın alma/menü olmayan bir düğme
-    const topBtns = [...document.querySelectorAll('button, [role=button]')].filter(b => { if (!vis(b) || b.disabled) return false; if (/^(game-menu-btn|investigate-btn|tahkik-btn)$/.test(b.id) || /^gm-/.test(b.id)) return false; if (/reklam|watch ad|satın|buy|akçe|akce/i.test(b.textContent || '')) return false; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && (e === b || b.contains(e)); });
+    const topBtns = [...document.querySelectorAll('button, [role=button]')].filter(b => { if (!vis(b) || b.disabled) return false; if (/^(game-menu-btn|investigate-btn|tahkik-btn|sd-echo)$/.test(b.id) || /^gm-/.test(b.id)) return false; if (/reklam|watch ad|satın|buy|akçe|akce/i.test(b.textContent || '')) return false; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && (e === b || b.contains(e)); });
     const modalBtns = topBtns.filter(b => !b.closest('#game'));
     const pool = modalBtns.length ? modalBtns : topBtns;
     if (pool.length) { const b = pool[Math.floor(Math.random() * pool.length)]; b.click(); return 'top:' + (b.id || b.className || b.textContent.trim().slice(0, 12)); }

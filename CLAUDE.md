@@ -892,6 +892,48 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
 - **FX-B barda hayalet dilim** (game.js `_fxArm` decide başında, `_fxGhost` updateStatUI içinde): 1,2 sn içinde değişen güce
   `.fx-ghost` (artış `.p` yeşil, düşüş `.m` kırmızı), dolgu `transitionDelay .35s`. Karar dışı güncellemede ve hareketi azaltta yok. Test `t_fx.js`.
 
+- **CP-B rozet satırı** (game.js `_cpRow/_cpBadge/_cpSync`, `_renderFermanChip`, `_renderEraChip`, `setupArzChip`): `#cp-row` başlığın
+  altında (eski ferman hapı yüksekliği 25px — başlık kaymaz). `#ferman-chip`/`#era-chip`/`#arz-chip` KİMLİKLERİ AYNI (ipucu, `_notifyTop`,
+  testler). Harfler TR F/D/A, EN D/E/P; halka = ilerleme, `em` = değer. Arz yalnız satır açıkken satırda (`.cp`), yoksa eskisi gibi kartta.
+  Dokunuş ayrıntısı `_notifyTap` (sırayı beklemez, öteki bildirimler kaybolmaz). Test `t_cp.js`.
+- **SD-D Görünüm** (game.js `VIEW_KEY sadrazam_view`, `_viewMode/_setView/_applyView/_statNums/_sdEcho/_sdMerge/_sdPick`; Ayarlar
+  `#sett-view-sade/-detay`). İlk okumada games_played>0 → detay (bugünkü oyuncu), 0 → sade. `_applyView` dealNext'te setupTahkikBtn'den
+  sonra; `_sdEcho` updateFateBar başında. Sade: `#sd-echo` (kart sağ üst; Tahkik/eski Arz varsa aşağı iner, `:has`), fate-thread
+  visibility hidden (yer tutar), `#card.sd-both` → Tahkik gizli, büyüteç dokunuşu (document capture) `#sd-pick` açar; soruşturmadayken
+  doğrudan geri. Ayrıntılı: `.st-num` barın altında sağda. Test `t_sd.js`.
+
+## 3u. 13 Aralık 2026 (2. tur sonu) — PY-A, DP-F ve üç hata düzeltmesi
+
+- **PY-A Hikâye paylaşımı** (game.js `shareFerman`'ın üstü): `_storyCanvas()` 1080×1920 PNG (ölüm sahnesi
+  `assets/deaths/death-<_deathSceneImage>.jpg` cover, çift altın çerçeve, büyük yıl, unvan, sebep ≤4 satır, "SEN KAÇ YIL
+  DAYANIRSIN? · APP STORE"); `_storyBlob()`; `shareStory(prep)` → `navigator.share({files})`, yoksa `<a download>`.
+  Paylaşım menüsünde ilk seçenek `#share-story`; blob MENÜ AÇILIRKEN hazırlanır (iOS kullanıcı etkileşimi kaybolmasın).
+  Görsel yüklenemezse de çizer. Test `t_py.js` (WebKit'te `navigator.share` var → testte taklit edilir).
+- **DP-F Dönem Hikâyesi** (`donem.js`, `window.Donem`, index.html'de gunferman.js'ten sonra): gerçek takvimli olay
+  (`EVENTS` — `ramazan27` 2027-02-08 → 03-09, 6 bölüm). Saltanat başına BİR bölüm, yılın ≥6. kartında (`AT_CARD`) forcedQueue
+  başına; uygun: games_played ≥ 1, Talim/NUX/Paşa/Meydan Okuma değil. İlerleme `sadrazam_donem` {id:{n,c}}; 6. bölümde
+  ödül: ilk sahip olunmayan kaftan (hunkar→lacivert→zumrut), hepsi varsa 10 akçe. Kartlar sentetik (`_dp`, `_noCurse` —
+  Kayırma'ya sayılmaz). game.js kancaları: decide enjeksiyonunda `Donem.tick()`, `Donem.onDecide`, dealNext'te
+  `Donem.decorate(c)` (`#card.dp-card` çerçeve + portrenin altında `#dp-tab`, sığmazsa kısa metin), startGame `reset()`,
+  kayıt `dp:`. Menü paneli `#dp-panel` (`#mode-seg` altında). Test saati `localStorage.__dp_now`. Test `t_dp.js`.
+- **İlişki ipucu düzeltmesi** (`_maybeRelTip`): "Divan'ın İnsanları" açıklaması sabit gecikmeyle açılıp Hüküm Fermanı
+  özetinin ÜSTÜNE çıkıyordu (düğmeler örtülüyordu). Artık pencere boşalana kadar saniyede bir bekler (`_relTipT`,
+  restartGame temizler). Test `t_reltip.js` (eski kodda kırmızı).
+- **Eyalet/Dönüm penceresi düzeltmesi** (`_openWhenFree`, showEasterCard): Yıl Sonu açıkken dağıtılan eyalet/dönüm kartı
+  penceresini Yıl Sonu ile AYNI ANDA açıyordu; artık pencereler kapanınca açılır (paywall'da kuyruğa geri döner).
+  `#eyalet-overlay`/`#donum-overlay` oyun sonu ve restartGame'de temizlenir (eskiden menüde OYNA'yı örtüyordu).
+  Test `t_eyalet.js`.
+- **lib.js** otomatik oyuncu kart içindeki `#sd-echo`'ya basmaz (Kâtibin Notu'nu açıp kapatıp duruyordu — yalnız test sorunu).
+- **Sürüm 1.8 (build 58, 13 Aralık 2026):** ASC'deki 1.7.5 sürümü (aynı kayıt, görseller/metinler korundu) **1.8**'e çevrildi.
+  `tools/surum.sh` ve analytics.js'in sürüm okuması artık iki parçalı sürümü de (1.8) kabul eder — eskiden yalnız X.Y.Z okuyordu,
+  "1.8" ile menü yazısı güncellenmez, ölçüm "?" yazardı. t_feat sürümü Xcode projesinden okur.
+- **MS-F mağaza görselleri:** 17 dilde iPhone 6.7" (1260×2736) seti yüklendi; iPad seti olmayan dillere en-US iPad görselleri
+  (bugünkü geri düşüşle aynı içerik) kondu. Üretici betik scratchpad'teydi (store17.js); eski tr/en-US/ar-SA setlerinin yedeği yok artık
+  repoda — gerekirse ASC'den indir.
+- t_go: Altın Toz emaneti kararlarda %4,5 ihtimalle +1 akçe verir; test bakiyeyi sabit 1 saymaz, dokunuştan önceki bakiyeyi esas alır.
+- Not: kart arkasının 2 sn'lik dönüşü (`cardBackFlip`) yarıda ekran görüntüsü alınırsa kartın ortasında ince desenli
+  şerit görünür — hata değil; testlerde `#card-back` visibility hidden olana kadar bekle.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

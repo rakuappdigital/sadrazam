@@ -20,16 +20,19 @@ const L = require('./lib.js');
   L.ok(off && off.offer && off.btn && /go-emanet/.test(off.cls), 'ölüm ekranında emanet teklifi var', off);
   await G(() => document.getElementById('gameover-cosm').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
   await page.screenshot({ path: `out/go_emanet_${engine}_${lang}.png` });
+  // Altın Toz emaneti kararlarda %4,5 ihtimalle +1 akçe verir → bakiye 1'den büyük olabilir; dokunuştan hemen önceki bakiye esas
+  const A0 = await G(() => getAkceBalance());
+  L.ok(A0 < (await G(() => EMANET_PRICE)), 'bakiye emanet bedelinden az (teklif yetersiz akçe yolunu sınar)', A0);
   L.ok(await tapEl('#gameover-cosm .em-buy'), 'teklif düğmesine dokunulabiliyor'); await page.waitForTimeout(900);
   const EP = await G(() => EMANET_PRICE); // emanet bedeli oyundan (sabit yazma)
   const poor = await G(() => ({ a: getAkceBalance(), own: _emanetOwned(), msg: document.querySelector('#gameover-cosm .em-msg').textContent, market: document.getElementById('akce-screen').classList.contains('visible') }));
-  L.ok(poor.a === 1 && !poor.own && new RegExp(String(EP)).test(poor.msg) && poor.market, 'akçe yetmeyince: akçe düşmedi, uyarı yazıldı, Market açıldı', poor);
+  L.ok(poor.a === A0 && !poor.own && new RegExp(String(EP)).test(poor.msg) && poor.market, 'akçe yetmeyince: akçe düşmedi, uyarı yazıldı, Market açıldı', poor);
   await G(() => { addAkce(EMANET_PRICE); updateAkceUI(); const x = document.querySelector('#akce-screen .market-close, #akce-close, #akce-screen button[aria-label]'); try { hideAkceScreen(); } catch (e) { document.getElementById('akce-screen').classList.remove('visible'); } }); await page.waitForTimeout(500);
   const mk = await G(() => document.getElementById('akce-screen').classList.contains('visible'));
   if (mk) await G(() => { [...document.querySelectorAll('#akce-screen button')].filter(b => b.getClientRects().length && /kapat|close/i.test(b.textContent))[0]?.click(); }); await page.waitForTimeout(500);
   L.ok(await tapEl('#gameover-cosm .em-buy'), 'Market kapandıktan sonra teklif düğmesine yeniden dokunulabiliyor'); await page.waitForTimeout(400);
   const rich = await G(() => ({ a: getAkceBalance(), own: _emanetOwned(), btn: !!document.querySelector('#gameover-cosm .em-buy'), c: _cosmGet() }));
-  L.ok(rich.a === 1 && rich.own && !rich.btn, `akçe gelince emanet ${EP} akçeye kalıcı alındı`, rich);
+  L.ok(rich.a === A0 && rich.own && !rich.btn, `akçe gelince emanet ${EP} akçeye kalıcı alındı`, rich);
   // ── Tam Sürüm oyuncusu: her kozmetik türünden bir şeyi var → emanet yok; 2. yıl sonunda ücretsiz pencere yok, ödül Yıl Sonu'nda
   await G(() => { try { restartGame(); } catch (e) {} }); await page.waitForTimeout(1200);
   await G(() => { document.querySelectorAll('#starter-offer button, .ip-box button, #rating-prompt button').forEach(b => b.click()); _setFullVersionUnlocked(true); const o = _cosmGet(); o.bar = true; o.barSel = 'off'; o.toz = true; o.tozSel = 'on'; o.ciniOwn = ['iznik']; o.ciniSel = 'off'; o.kaftanOwn = ['hunkar']; o.kaftanSel = 'hunkar'; _cosmSet(o); localStorage.removeItem('sadrazam_earned_y2'); });
