@@ -4660,7 +4660,8 @@ function startGame() {
   playCounts = {};
   _cardLastAt = {};
   forcedQueue = [];
-  if (_nuxGame) forcedQueue.push(..._nuxCards()); // Y1-A: ilk 3 kart Divan Kâtibi anlatır
+  // Y1-A: ilk 3 kart Divan Kâtibi anlatır — Çaylaklık'ı (talim.js) bitiren ya da atlayan oyuncu bunları talimde gördü
+  if (_nuxGame && !(window.Talim && window.Talim.isDone())) forcedQueue.push(..._nuxCards());
   scheduledCards = [];
   _criticalShownCount = 0; _criticalLastAt = -999; _criticalYear = 0; _hideCriticalOffer();
   _muneccimN = 0; _muneccimAt = -999;
@@ -5010,8 +5011,10 @@ const _MENU_TRACKS = [   // yalnızca menüde çalar
   'assets/music/menu.m4a',
   'assets/music/menu1.m4a',
   'assets/music/menu5.m4a',
-  'assets/music/menu6.m4a'
+  'assets/music/menu6.m4a',
+  'assets/music/sadrazam.m4a' // 11 Aralık 2026: talim parçası menüde de çalar
 ];
+const _TALIM_TRACKS = ['assets/music/sadrazam.m4a']; // Çaylaklık (talim.js) boyunca çalan TEK parça
 const _GAME_TRACKS = [   // yalnızca oyun içinde çalar
   'assets/music/oyunici.m4a',
   'assets/music/oyun1.m4a',
@@ -5024,7 +5027,8 @@ const _GAME_TRACKS = [   // yalnızca oyun içinde çalar
 // Her kategori için durum nesnesi
 const _music = {
   menu: { audio: null, tracks: _MENU_TRACKS, queue: [], qi: 0, fading: false },
-  game: { audio: null, tracks: _GAME_TRACKS, queue: [], qi: 0, fading: false }
+  game: { audio: null, tracks: _GAME_TRACKS, queue: [], qi: 0, fading: false },
+  talim: { audio: null, tracks: _TALIM_TRACKS, queue: [], qi: 0, fading: false }
 };
 let _activeMusicTarget = null;
 
@@ -5065,7 +5069,7 @@ function _attachEndHandler(audio, m) {
 }
 
 function _ensureAudio() {
-  ['menu', 'game'].forEach(cat => {
+  Object.keys(_music).forEach(cat => {
     const m = _music[cat];
     if (!m.audio && m.tracks.length > 0) {
       m.audio = new Audio(_nextTrack(m));
@@ -5100,19 +5104,23 @@ function _switchMusic(target) {
   _activeMusicTarget = target;
 
   const mIn  = _music[target];
-  const mOut = _music[target === 'menu' ? 'game' : 'menu'];
-
-  // Çıkan müziği fade out — fading flag'i set et, sonraki parça tetiklenmesin
-  if (mOut.audio && !mOut.audio.paused) {
-    mOut.fading = true;
-    _fadeVol(mOut.audio, 0, FADE_MS, () => {
-      if (mOut.audio) { mOut.audio.pause(); mOut.audio.currentTime = 0; }
-      mOut.fading = false;
-    });
-  }
+  // Çıkan müzik(ler)i fade out — 11 Aralık 2026: üç kategori (menü / oyun / talim); gelen dışındaki HEPSİ susar
+  let anyOut = false;
+  Object.keys(_music).forEach(cat => {
+    if (cat === target) return;
+    const mOut = _music[cat];
+    if (mOut.audio && !mOut.audio.paused) {
+      anyOut = true;
+      mOut.fading = true;
+      _fadeVol(mOut.audio, 0, FADE_MS, () => {
+        if (mOut.audio) { mOut.audio.pause(); mOut.audio.currentTime = 0; }
+        mOut.fading = false;
+      });
+    }
+  });
 
   // Gelen müziği yarı-geçiş sonrası fade in
-  const delay = (mOut.audio && !mOut.audio.paused) ? FADE_MS / 2 : 0;
+  const delay = anyOut ? FADE_MS / 2 : 0;
   setTimeout(() => {
     if (!mIn.audio) return;
     mIn.audio.play().catch(() => {});
@@ -5120,12 +5128,24 @@ function _switchMusic(target) {
   }, delay);
 }
 
-function playMenuMusic() { if (window.musicEnabled !== false) _switchMusic('menu'); }
+// Talim (talim.js) bekliyor ya da sürüyorsa menü müziği HİÇ başlamaz: talimde yalnız sadrazam.m4a çalar.
+function _talimHoldsMusic() { try { return !!(window.Talim && window.Talim.holdsMusic()); } catch (e) { return false; } }
+function playMenuMusic() { if (window.musicEnabled !== false && !_talimHoldsMusic()) _switchMusic('menu'); }
 function playGameMusic()  { if (window.musicEnabled !== false) _switchMusic('game'); }
+// Talimde ayarlara girilemez; parça müzik ayarından bağımsız HER ZAMAN çalar (kullanıcı kararı, 11 Aralık 2026)
+function playTalimMusic() { _switchMusic('talim'); }
+function stopTalimMusic(done) {
+  const m = _music.talim;
+  if (_activeMusicTarget === 'talim') _activeMusicTarget = null;
+  if (!m.audio || m.audio.paused) { if (done) done(); return; }
+  m.fading = true;
+  _fadeVol(m.audio, 0, FADE_MS, () => { if (m.audio) { m.audio.pause(); m.audio.currentTime = 0; } m.fading = false; if (done) done(); });
+}
+window.playTalimMusic = playTalimMusic; window.stopTalimMusic = stopTalimMusic;
 function stopAllMusic() {
   _activeMusicTarget = null;
   _ensureAudio();
-  ['menu', 'game'].forEach(cat => {
+  Object.keys(_music).forEach(cat => {
     const m = _music[cat];
     if (m.audio) {
       m.fading = true;
@@ -5139,15 +5159,12 @@ function stopAllMusic() {
 
 // Uygulama background'a geçince duraklat, geri gelince devam et
 document.addEventListener('visibilitychange', () => {
-  const ma = _music.menu.audio, ga = _music.game.audio;
-  if (!ma && !ga) return;
-  if (document.hidden) {
-    if (ma && !ma.paused) { ma.pause(); ma._wasPlaying = true; }
-    if (ga && !ga.paused) { ga.pause(); ga._wasPlaying = true; }
-  } else {
-    if (_activeMusicTarget === 'menu' && ma && ma._wasPlaying) { ma.play().catch(() => {}); ma._wasPlaying = false; }
-    if (_activeMusicTarget === 'game' && ga && ga._wasPlaying) { ga.play().catch(() => {}); ga._wasPlaying = false; }
-  }
+  Object.keys(_music).forEach(cat => {
+    const a = _music[cat].audio;
+    if (!a) return;
+    if (document.hidden) { if (!a.paused) { a.pause(); a._wasPlaying = true; } }
+    else if (a._wasPlaying) { a._wasPlaying = false; if (_activeMusicTarget === cat) a.play().catch(() => {}); }
+  });
 });
 
 // Arkaplanda kalırken bir kart animasyonu/sürüklemesi yarıda kesilmiş olabilir
@@ -8739,6 +8756,9 @@ function _fermanKick(ms) { if (_fermanShowing || _fermanKickT) return; _fermanKi
 function _fermanEnqueue(item) { _fermanQueue.push(item); _fermanKick(350); }
 function _fermanNext() {
   if (_fermanShowing) return; // bir pencere açık: kapanınca kuyruk kendisi ilerler
+  // 12 Aralık 2026: mektup DEVAM'ındaki şaka penceresi (1/40) açıkken sıradaki pencere (ör. Öteki Oda gecesi) üstüne
+  // açılıyordu (t_ot'ta yakalandı). Kapanmasını bekle.
+  if (_fermanQueue.length && document.getElementById("funny-confirm-overlay")) { _fermanKick(400); return; }
   const item = _fermanQueue.shift();
   if (!item) { _fermanShowing = false; return; }
   if (item.kind === "new" && (!_ferman || isGameOver)) { _fermanNext(); return; }
@@ -11047,6 +11067,7 @@ function showEsyaReplaceConfirm(onConfirm) {
 }
 
 function activateItem(slotIndex) {
+  if (window.Talim && window.Talim.active) { window.Talim.useItem(slotIndex); return; } // Çaylaklık: Usturlap talimde
   if (isGameOver) return;
   const itemId = playerItems[slotIndex];
   if (!itemId) { showEmptySlotTip(slotIndex); return; }
@@ -12436,6 +12457,8 @@ try { const _st = document.querySelector("#card-stamp i"); if (_st) _st.textCont
 // ── Karar ─────────────────────────────────────────────────────────
 let _cardShownAt = 0;
 function decide(dir) {
+  // Çaylaklık (talim.js): talimdeki kararlar gerçek oyunun HİÇBİR koduna dokunmaz (kayıt, sayaç, başarım, ölçüm yok)
+  if (window.Talim && window.Talim.active) { window.Talim.decide(dir); return; }
   if (!currentCard) return;
   try { _nux5Once("sadrazam_nux5_card", window.LANG === 'en' ? "YOUR FIRST DECISION · The Divan is listening" : "İLK KARARIN · Divan seni dinliyor"); } catch (e) {}
   _collapseCriticalOffer(); // K-A: oyuncu karar verdi — teklif rozet olarak bekler
@@ -12987,6 +13010,8 @@ function showCardTrail(dir) {
 
 function flyOff(dir) {
   if (isAnimating) return;
+  // Çaylaklık (talim.js): kâtibin kilitlediği yöne kaydırılırsa kart geri döner. Talim yokken hiçbir şey yapmaz.
+  if (window.Talim && window.Talim.active && !window.Talim.allow(dir)) { snapBack(); try { window.Talim.locked(dir); } catch (e) {} return; }
   // Parmak, kart HENÜZ swipe edilebilirken (no-swipe eklenmeden) basılmış olabilir; onEnd()
   // tetiklendiğinde araya giren dealNext() kartı butonlu (no-swipe) bir karta çevirmiş olabilir.
   // Bu durumda swipe'ı tamamlamak butonlu kartın atlanmasına yol açar — burada tekrar kontrol

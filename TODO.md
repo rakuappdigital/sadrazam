@@ -11,10 +11,12 @@
   8 kart: oyundakine benzer biçim ama OYUNDA OLMAYAN, bir daha görülmeyecek yeni kartlar (+ yeni çizimler)
 - [x] İkinci tur seçildi: AT-A Mum ışığı odası · AL-B Kâtibe söyle · SD-A Selefin defteri (baştan sona)
 - [x] Selefin kararı notu: SN-A Parşömen şerh
-- [ ] 8 kart kurgusu onay bekliyor: https://claude.ai/artifact/MeZRLeS5ofd6A3k6VtMBnC (sonra 6 yeni portre çizimi kullanıcıda)
+- [x] 8 kart + 8 portre (~/Desktop/ogreti) + 4 çizgi roman karesi + sadrazam.mp3 → talim.js uygulandı (CLAUDE.md §3s), t_talim 51/51 iki motorda
 - [ ] Sıradaki: Talim'e özel 8 kartın metinleri (TR/EN) — kullanıcıyla birlikte
 - [ ] 4 çizim: kullanıcı üretecek (tarifler sayfada)
-- [ ] Kodlama + testler (Chromium/WebKit, TR/EN, 320px, yarıda kapatma, sil-yükle, istatistiğe yazmama)
+- [x] Kodlama + testler (Chromium/WebKit, TR/EN, 320px, yarıda kapatma, istatistiğe yazmama)
+- [ ] Build 58 → TestFlight; kullanıcı kontrol edip incelemeye KENDİSİ gönderecek (11 Aralık)
+- [ ] Sonra: "yeni ikon indirmeleri düşürdü mü?" sorusunu yanıtla (kullanıcı istedi, işler bitince)
 
 ## 🔲 Af Fermanı (pass) — kullanıcı seçti: İ-A Ö-B AM-B MK-A F-B KF-B (9 Aralık 2026) — 1.7.6'da çıkacak
 - [x] İ-A ad: "Af Fermanı" / EN "Royal Pardon", kısa AF

@@ -8,7 +8,7 @@ const SPECIAL = (id, t) => /^asir_/.test(id) || /^divan_oturumu_/.test(id) || /^
 
 async function yearOne(ls) {
   const { browser, page, errs } = await L.open({ engine, ls });
-  await page.evaluate(() => { window.__log = []; const o = getNextCard; getNextCard = function () { const fq = forcedQueue.slice(), sch = scheduledCards.filter(x => cardsPlayed >= x.afterCardsPlayed).map(x => x.cardId); const c = o.apply(this, arguments); if (c) window.__log.push({ card: cardsPlayed + 1, id: c.id, t: c.type || '', issue: c._issue, year, fq: fq.includes(c) || sch.includes(c.id) }); return c; }; });
+  await page.evaluate(() => { window.__log = []; const o = getNextCard; getNextCard = function () { const fq = forcedQueue.slice(), sch = scheduledCards.filter(x => cardsPlayed >= x.afterCardsPlayed).map(x => x.cardId); const c = o.apply(this, arguments); if (c) window.__log.push({ card: cardsPlayed + 1, id: c.id, t: c.type || '', issue: c._issue, year, fq: fq.some(x => x === c || (x && x.id === c.id)) || sch.includes(c.id) }); return c; }; });
   await L.begin(page);
   const first = await page.evaluate(() => ({ text: document.getElementById('card-text')?.textContent || '', id: currentCard && currentCard.id, nux: _nuxGame }));
   const r = await L.playUntil(page, s => s.year >= 2 || s.over, 400, 300);
@@ -37,7 +37,13 @@ async function yearOne(ls) {
       const okAt = (c, n) => c === n || (c === n + 1 && !!slot(n) && slot(n).fq && !SPECIAL(slot(n).id, slot(n).t));
       L.ok(okAt(at(/^asir_.*intro/), 14), `${lang}: Tarih Düğümü girişi 14. kartta (önünde gecikmeli sonuç varsa 15)`, [spec, slot(14)]);
       const dv = y1.find(x => /^divan_oturumu_/.test(x.id));
-      L.ok(dv && okAt(dv.card, 18) && dv.issue === 3, `${lang}: Divan Oturumu 18. kartta, vakıf konusu (Şeyhülislam/Yeniçeri/Defterdar)`, dv);
+      // 12 Aralık 2026: Divan "17. karttan sonraki ilk KARARDA" kuyruğa girer (10 Aralık kuralı). İki meşru +1 kayma:
+      // (a) 18. yuvaya kuyruktan/zamanlamadan gelen kart düştü (vadesi gelen sonuç forcedQueue'nun ÖNÜNE girer, türü ne olursa olsun),
+      // (b) 17. kart karar kartı değildi (mektup/olay/şans/pazarlık/Padişah — decide'ın enjeksiyon bloğu çalışmaz).
+      // Desteden rastgele bir karar kartı araya girerse yine HATA.
+      const NODEC = (x) => !!x && ['letter', 'easter', 'chance', 'negotiation', 'padisah_ziyaret'].includes(x.t);
+      const dvOk = dv && (dv.card === 18 || (dv.card === 19 && ((slot(18) && slot(18).fq) || NODEC(slot(17)))));
+      L.ok(dvOk && dv.issue === 3, `${lang}: Divan Oturumu 18. kartta, vakıf konusu (Şeyhülislam/Yeniçeri/Defterdar)`, [dv, slot(16), slot(17), slot(18)]);
       // 23. kartta kuyruğa girer; önde başka zorunlu kart (ör. Öteki Oda erken gecesi) varsa bir kart kayabilir
       const m1 = at(/^sultan_mektup_1$/);
       L.ok(m1 === 23 || m1 === 24, `${lang}: Sultan'ın ilk mektubu yılın sonunda (23–24. kart)`, spec);

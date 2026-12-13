@@ -75,11 +75,13 @@ const L = require('./lib.js');
       await page.waitForTimeout(1500); await page.screenshot({ path: `out/ot_trap_${engine}_${lang}_${mode}.png` });
       const src = await G((id) => { const c = allCards.find(c => c.id === id); return { beat: c.oteki.beat, l: c.left_effects, r: c.right_effects }; }, trapSeen.trap.id);
       L.ok(JSON.stringify(src.l) === JSON.stringify(trapSeen.trap.l) || Object.keys(src.l).every(k => (src.l[k] || 0) === (trapSeen.trap.l[k] || 0)), '1. kademe: etkiler kartın taban değerleri', [src.l, trapSeen.trap.l]);
-      const seals0 = await G(() => _defterGet().seals);
+      const seals0 = await G(() => _defterGet().seals), y0 = await G(() => year);
       await G((d) => decide(d), src.beat); await page.waitForTimeout(1500);
-      const res = await G(() => ({ S: JSON.parse(JSON.stringify(OtekiOda._state)), seals: _defterGet().seals }));
+      const res = await G(() => ({ S: JSON.parse(JSON.stringify(OtekiOda._state)), seals: _defterGet().seals, year }));
       const want = t.m === 'i' ? 2 : 1;
-      L.ok(res.S.traps.length === 0 && res.S.hist[0].beat === 1 && res.seals === seals0 + want, `tuzak bozuldu: Defter'e +${want} mühür, tuzak listeden çıktı`, [res, seals0]);
+      // 12 Aralık 2026: tuzak kartı yılın son kartıysa aynı kararla yıl kapanır, Yıl Sonu kendi mührünü de ekler → o durumda en az +want.
+      const sealsOk = res.year === y0 ? res.seals === seals0 + want : res.seals >= seals0 + want;
+      L.ok(res.S.traps.length === 0 && res.S.hist[0].beat === 1 && sealsOk, `tuzak bozuldu: Defter'e +${want} mühür, tuzak listeden çıktı`, [res, seals0]);
     }
   }
   // 4. yıl: tam gece aynen (1. kademe, 3 kart, tam açıklama) — durumu ileri sararak

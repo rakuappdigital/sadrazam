@@ -10,12 +10,15 @@ const Haptics = (() => {
     } catch(e) {}
   }
 
+  // Tarayıcı titreşimi yalnız kullanıcı sayfaya en az bir kez dokunduktan sonra (11 Aralık 2026): öncesinde Chrome çağrıyı
+  // engelleyip konsola uyarı yazıyordu (ör. kayıtlı oyun tehlikeli barlarla açılırken). Native (_cap) yolu etkilenmez.
+  const webVib = (p) => { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate?.(p); } catch (e) {} };
   // iOS native haptik
   const impact = (style) => {
     if (_cap) {
       _cap.impact({ style }).catch(() => {});
     } else {
-      try { navigator.vibrate?.(style === 'HEAVY' ? 40 : style === 'MEDIUM' ? 20 : 8); } catch(e) {}
+      webVib(style === 'HEAVY' ? 40 : style === 'MEDIUM' ? 20 : 8);
     }
   };
   const notification = (type) => {
@@ -23,14 +26,14 @@ const Haptics = (() => {
       _cap.notification({ type }).catch(() => {});
     } else {
       const p = type === 'SUCCESS' ? [10,15,15] : type === 'ERROR' ? [60,30,80] : [20,10,20];
-      try { navigator.vibrate?.(p); } catch(e) {}
+      webVib(p);
     }
   };
 
   // Web fallback (Android)
   const vib = (pattern) => {
     if (_cap) return; // native kullanıyorsa web'i atlayalım
-    try { navigator.vibrate?.(pattern); } catch(e) {}
+    webVib(pattern);
   };
 
   return {

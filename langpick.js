@@ -58,6 +58,9 @@
       try { if (typeof _an === "function") _an("lang_pick", { lang, prev, dev: String(navigator.language || "").slice(0, 5) }); } catch (e) {}
     } catch (e) {}
     ov.remove();
+    // Çaylaklık (talim.js, 11 Aralık 2026): yeni oyuncuda ekran karanlıkken çizgi roman başlar; menü arada görünmez.
+    // Talim kararmayı kendisi kaldırır. Talim yoksa ya da başlatılamazsa eski akış: ana menü.
+    try { if (window.Talim && window.Talim.shouldStart() && window.Talim.start({ fromBlack: true })) return; } catch (e) {}
     await fade(false); // ana menü
     document.getElementById("lp-fade")?.remove();
   }

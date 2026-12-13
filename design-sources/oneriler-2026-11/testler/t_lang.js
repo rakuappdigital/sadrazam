@@ -78,5 +78,16 @@ const ST = () => ({ pick: !!document.getElementById('lang-pick'), fade: (() => {
     L.ok(!errs.length && !o2.errs.length, 'hata yok (4)', [errs, o2.errs]);
     await o2.browser.close();
   }
+  // ── 5) iOS ilk kurulum: yedek (vault) ve ölçüm kendi kayıtlarını dil kontrolünden ÖNCE yazar → yine yeni oyuncu ──
+  // (11 Aralık 2026: simülatörde sadrazam_vault_t yüzünden dil seçimi atlanıyor, dil Türkçe'ye kilitleniyordu)
+  {
+    const pre = () => { try { if (!sessionStorage.getItem('__pre')) { sessionStorage.setItem('__pre', '1'); localStorage.setItem('sadrazam_vault_t', String(Date.now())); localStorage.setItem('sadrazam_tdid', 'x-test'); localStorage.setItem('sadrazam_an_last', '{}'); } } catch (e) {} };
+    const { browser, page, errs } = await L.open({ engine, noSeed: true, locale: 'en-US', initScript: pre });
+    await page.waitForTimeout(1200);
+    const a = await page.evaluate(ST);
+    L.ok(a.pick && a.on === 'en' && a.LANG === 'en' && a.flag === '1', 'sistem kayıtları (vault/ölçüm) varken yeni kurulum: dil ekranı çıktı, English işaretli', a);
+    L.ok(!errs.length, 'hata yok (5)', errs);
+    await browser.close();
+  }
   process.exit(L.sum() ? 1 : 0);
 })();

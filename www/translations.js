@@ -956,7 +956,11 @@ window.LANG = (() => {
   try {
     const saved = localStorage.getItem('sadrazam_lang');
     if (saved === 'tr' || saved === 'en') return saved;
-    const veteran = Object.keys(localStorage).some(k => k.startsWith('sadrazam_') && k !== 'sadrazam_web_access' && k !== 'sadrazam_tdid');
+    // Oyuncu verisi SAYILMAYAN sistem kayıtları (11 Aralık 2026): vault.js ilk kurulumda sadrazam_vault_t yazıyor, ölçüm
+    // sadrazam_tdid / sadrazam_an_* — bunlar sayılınca iOS'ta HER yeni oyuncu "eski oyuncu" sanılıp dil seçimi atlanıyor ve
+    // dil Türkçe'ye kilitleniyordu (simülatörde temiz kurulumda yakalandı; web testlerinde eklenti olmadığı için görünmüyordu).
+    const SYSTEM = ['sadrazam_web_access', 'sadrazam_tdid', 'sadrazam_vault_t', 'sadrazam_vault_sync_due', 'sadrazam_an_last', 'sadrazam_an_test'];
+    const veteran = Object.keys(localStorage).some(k => k.startsWith('sadrazam_') && !SYSTEM.includes(k));
     const first = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
     const lang = veteran ? 'tr' : (first.startsWith('tr') ? 'tr' : 'en');
     localStorage.setItem('sadrazam_lang', lang);

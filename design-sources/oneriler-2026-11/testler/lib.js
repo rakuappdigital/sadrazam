@@ -12,7 +12,8 @@ exports.open = async (opts = {}) => {
   page.on('pageerror', e => errs.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
-  const ls = opts.noSeed ? {} : Object.assign({ sadrazam_sfx: 'off', sadrazam_music: 'off' }, opts.ls || {}); // noSeed: gerçek ilk kurulum (t_lang)
+  // talim (Çaylaklık, 11 Aralık 2026) varsayılan KAPALI: eski yeni-oyuncu yolu aynen sınansın; t_talim opts.talim ile açar
+  const ls = opts.noSeed ? (opts.talim ? {} : { __talim_test_off: '1' }) : Object.assign({ sadrazam_sfx: 'off', sadrazam_music: 'off' }, opts.talim ? {} : { __talim_test_off: '1' }, opts.ls || {}); // noSeed: gerçek ilk kurulum (t_lang)
   // yalnız İLK yüklemede yaz (yeniden yüklemede oyunun kendi kaydı ezilmesin)
   await page.addInitScript((ls) => { try { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v); } } catch (e) {}
     // testte ses hoparlöre gitmesin: kazanç sıfır, ses kodu çalışsın
@@ -53,7 +54,9 @@ const STEP = () => {
   const vis = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const ot = document.getElementById('oteki-ov');
   if (ot) { const b = [...ot.querySelectorAll('.ot-go, .ot-c')].filter(vis); if (b.length) { b[Math.floor(Math.random() * b.length)].click(); return 'oteki-click'; } return 'oteki-wait'; }
-  const tops = ['#paywall-screen.visible #paywall-quit-btn', '#paywall-declined-btn', '#coach-overlay button', '#yil-sonu button', '#ferman-overlay button', '#lutuf-overlay button', '#dip-summit button', '#divan-oturumu button', '#divan-overlay button', '#sultan-event-overlay button', '#ending-overlay button', '#miras-overlay button', '.info-panel-overlay button', '.ip-box button', '#item-unlock-overlay button', '#item-info-popup button', '#item-confirm-popup button', '#second-chance-overlay button', '#stat-boost button', '#rating-prompt button', '#katib-overlay button', '#curse-overlay'];
+  // 12 Aralık 2026: mektup DEVAM şaka penceresi (1/40) en üstte — gerçek oyuncu önce onu kapatır; eskiden otomatik oyuncu
+  // arkadan handleLetterDevam()'ı yeniden çağırıyor, pencere açık kalıp sonraki pencereleri örtüyordu.
+  const tops = ['#funny-confirm-overlay.visible #funny-confirm-btn', '#paywall-screen.visible #paywall-quit-btn', '#paywall-declined-btn', '#coach-overlay button', '#yil-sonu button', '#ferman-overlay button', '#lutuf-overlay button', '#dip-summit button', '#divan-oturumu button', '#divan-overlay button', '#sultan-event-overlay button', '#ending-overlay button', '#miras-overlay button', '.info-panel-overlay button', '.ip-box button', '#item-unlock-overlay button', '#item-info-popup button', '#item-confirm-popup button', '#second-chance-overlay button', '#stat-boost button', '#rating-prompt button', '#katib-overlay button', '#curse-overlay'];
   for (const s of tops) {
     const bs = [...document.querySelectorAll(s)].filter(b => vis(b) && !b.disabled && !/reklam|watch ad|satın|buy|akçe|akce|\d+\s*₺/i.test(b.textContent || ''));
     const all = [...document.querySelectorAll(s)].filter(b => vis(b) && !b.disabled);
@@ -63,6 +66,7 @@ const STEP = () => {
   if (typeof isAnimating !== 'undefined' && isAnimating) return 'anim';
   if (!currentCard) return 'nocard';
   const t = currentCard.type;
+  if (document.getElementById('funny-confirm-overlay')) return 'funny-wait';
   if (t === 'letter') { handleLetterDevam(); return 'letter'; }
   const inCard = [...document.querySelectorAll('#negotiation-panel button, #easter-choices button, #card button, #card-area button, #kader-row button, #chance-coin')].filter(b => vis(b) && !b.disabled && !['investigate-btn', 'tahkik-btn', 'letter-devam-btn'].includes(b.id) && !/reklam|watch ad|akçe|akce/i.test(b.textContent || ''));
   if (t === 'negotiation' || t === 'easter' || t === 'chance' || t === 'divan' || document.getElementById('card').classList.contains('no-swipe')) {

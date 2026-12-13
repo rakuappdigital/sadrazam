@@ -818,6 +818,42 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
 - **Test notları:** t_nuxy1 gecikmeli sonuç yuvayı aldıysa +1 kayma kabul eder (yalnız kuyruktan gelen kart); t_ot 4. yıl
   gecesi kontrolü rastgele ölüm/bekleyen tuzaktan bağımsız (yalnız takvim kuralı).
 
+## 3s. Çaylaklık / Talim Odası (11 Aralık 2026, `talim.js`)
+
+Seçimler: HK-2 · ÇK-A · RG-B · UH-A · AT-A · AL-B · SD-A · SN-A (sayfalar: R6t4XPD6om9r5HirT8zzGW, UJsLkex9sk4rZE2MxJMeL9,
+MeZRLeS5ofd6A3k6VtMBnC). Yalnız yeni oyuncu (`_nuxEligible`), TEK KEZ: `sadrazam_talim` = JSON ilerleme ya da `"done"` (bitince
+ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil seçimi → `langpick.js` karanlıkken `Talim.start({fromBlack})`
+→ çizgi roman (assets/talim/kare1-4.jpg, "Hikâyeyi geç") → Talim Odası 8 dava (assets/talim/kart1-8.jpg; oyunda YOK) →
+`_nuxStart()` (mühür töreni → ilk saltanat). Yarıda kapatılırsa açılış bitince kaldığı davadan sürer (`onSplashEnd`).
+- **Gerçek oyuna etki YOK:** game.js'te üç kanca — `flyOff` başı (kilitli yön → snapBack), `decide` başı (`Talim.decide`),
+  `activateItem` başı (`Talim.useItem`) — yalnız `Talim.active` iken. Ekranda kullanılan küreseller (stats, cardsPlayed,
+  scheduledCards, _favHist, playerItems, currentCard) talim sonunda temizlenir; `startGame` de sıfırlar. Talimi bitiren/atlayan
+  oyuncuda gerçek saltanatta `_nuxCards` (3 Divan Kâtibi kartı) GELMEZ (`Talim.isDone()`).
+- 3. dava bilerek yanlış: Ordu 88 → taşar → `_playDeathScene` (talimde tarih satırı gizli) → talim İkinci Şans penceresi
+  (`#second-chance-overlay.talim-sc`, yalnız "Anladım") → geri sarma (`talim-turn`) → doğru taraf. 6. dava Market › Eşyalar,
+  Usturlap HEDİYE (tek seferlik, akçe/sandık değişmez; `S.gift`); 7. dava Usturlap kutusu (kâtip paneli üstte); 8. dava 4. kararın
+  sonucu + SONUÇ mührü. Selefin şerhi `#card .talim-sn` (kısa portrede `.compact`/`.tiny`).
+- **Müzik:** game.js `_music.talim` = yalnız `assets/music/sadrazam.m4a` (aynı parça `_MENU_TRACKS`'te de). `playTalimMusic`
+  müzik ayarından bağımsız (talimde ayara girilemez); `playMenuMusic` talim bekler/sürerken HİÇ çalmaz (`_talimHoldsMusic`);
+  `_switchMusic` gelen dışındaki TÜM kategorileri susturur; görünürlük işleyicisi üç kategori için genel.
+- Testler `__talim_test_off` (sadrazam_ öneki YOK: yedeğe/"eski oyuncu" tespitine karışmasın) ile talimi kapatır — lib.js bunu
+  varsayılan yazar; `t_talim.js` `opts.talim` ile açar (51 kontrol, Chromium TR + WebKit EN; baştan sona, devam, atlama, eski
+  oyuncu, 320×568, müzik, gerçek oyuna iz yok).
+- haptics.js: tarayıcı titreşimi yalnız kullanıcı dokunduktan sonra (`navigator.userActivation`); native yol aynı.
+- **Dil "eski oyuncu" tespiti düzeltmesi (11 Aralık 2026):** translations.js herhangi bir `sadrazam_` kaydını oyuncu verisi
+  sayıyordu; iOS'ta vault.js ilk kurulumda `sadrazam_vault_t` yazdığı için HER yeni oyuncu eski sanılıp dil seçimi atlanıyor,
+  dil Türkçe'ye kilitleniyordu (yalnız build 57'de; 1.7.4'te vault yok). Artık `SYSTEM` listesi (web_access, tdid, vault_t,
+  vault_sync_due, an_last, an_test) sayılmaz. Yeni bir sistem/ölçüm anahtarı eklersen bu listeye ekle. Test: t_lang 5. senaryo
+  (eski kodda kırmızı). Web testleri eklentisiz olduğu için native'e özgü bu hatayı göremez — ilk kurulum akışını simülatörde
+  temiz kurulumla (uninstall + `simctl keychain reset`) doğrula.
+- **Şaka penceresi + pencere kuyruğu (12 Aralık 2026):** mektup DEVAM'ındaki şaka penceresi (`maybeShowFunnyConfirmEasterEgg`,
+  1/40) ferman kuyruğunun "açık pencere" sayımında yoktu → o an kuyruğa giren pencere (ör. Öteki Oda gecesi) üstüne açılıyordu.
+  `_fermanNext` artık `#funny-confirm-overlay` açıkken bekler. Test `t_funny.js` (eski kodda 4 kırmızı). Otomatik oyuncu (lib.js
+  STEP) şaka penceresini önce kapatır — eskiden arkadan `handleLetterDevam()`'ı yeniden çağırıp pencereyi açık bırakıyordu
+  (t_ot'taki "TAMAM'a dokunulamıyor" kırmızıları buydu). t_nuxy1: Divan 19. kartta ise yalnız (a) 18. yuva kuyruktan/zamanlamadan
+  gelmişse ya da (b) 17. kart karar kartı değilse kabul. t_ot: tuzak kararı yılı kapatırsa ferman mührü de eklenir (≥ +want).
+  test_hepsi.sh kırmızı testin tam çıktısını `.calisma/hata_<test>.log`'a yazar.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir
