@@ -4623,6 +4623,7 @@ function startGame() {
   // üç kaftan üç farklı güce denk düşsün diye — denge.py kart dengesini değil, yalnız başlangıç puanını etkiler.
   if (_kaftanKey() === "zumrut") stats.saray = Math.min(100, (stats.saray ?? 50) + 5);
   if (_kaftanKey() === "lacivert") stats.hazine = Math.min(100, (stats.hazine ?? 50) + 5);
+  if (_kaftanKey() === "hattat") stats.ulema = Math.min(100, (stats.ulema ?? 50) + 5); // Hattat Kaftanı (Ramazan Hikâyesi ödülü)
   // Padişah Tuğraları avantajı (13 Kasım 2026): o sultan sahnedeyken, takılı tuğrası o sultanın
   // temasına uyan güce +5 verir. TUGRA_STAT_BONUS aşağıda tanımlı.
   if (selectedSultan && _tugraSelK() === selectedSultan.id) {
@@ -10389,8 +10390,20 @@ const KAFTAN_IMG = {
   hunkar:   "assets/icons/item-kaftan-hunkar.png",
 };
 const KAFTAN_KEYS = ["zumrut", "lacivert", "hunkar"];
-function _kaftanOwnedK(k) { const o = _cosmGet(); if (o.kaftan === true) return true; return Array.isArray(o.kaftanOwn) && o.kaftanOwn.includes(k); }
-function _kaftanAny() { return KAFTAN_KEYS.some(_kaftanOwnedK); }
+// Hattat Kaftanı (13 Aralık 2026 önerisi): Ramazan Hikâyesi'nin (donem.js) 6. bölüm ödülü, SATILMAZ, +5 Ulema ile başlatır.
+// DEMO — bayrak kapalı (kullanıcı onayı bekliyor). Deneme: adrese ?hattat=1 (kapatmak ?hattat=0) ya da localStorage
+// "__hattat_demo"="1" ("sadrazam_" öneki YOK: yedeğe girmez). Bayrak kapalıyken hiçbir yerde görünmez, sahiplik sayılmaz.
+// Satılan kaftanlardan AYRI: KAFTAN_KEYS'e girmez (Market sayacı/"hepsi senin" kontrolleri değişmesin); eski tek seferlik
+// "kaftan: true" satın alımı bunu AÇMAZ.
+const HATTAT_KAFTAN_ON = false;
+try { const q = location.search || ""; if (/[?&]hattat=1(&|$)/.test(q)) localStorage.setItem("__hattat_demo", "1"); else if (/[?&]hattat=0(&|$)/.test(q)) localStorage.removeItem("__hattat_demo"); } catch (e) {}
+function _hattatOn() { if (HATTAT_KAFTAN_ON) return true; try { return localStorage.getItem("__hattat_demo") === "1"; } catch (e) { return false; } }
+KAFTAN_IMG.hattat = "assets/icons/item-kaftan-hattat.png";
+const HATTAT_NM = ["Hattat Kaftanı", "Calligrapher's Kaftan"];
+function _kaftanOwnedK(k) { const o = _cosmGet();
+  if (k === "hattat") return _hattatOn() && Array.isArray(o.kaftanOwn) && o.kaftanOwn.includes("hattat");
+  if (o.kaftan === true) return true; return Array.isArray(o.kaftanOwn) && o.kaftanOwn.includes(k); }
+function _kaftanAny() { return KAFTAN_KEYS.some(_kaftanOwnedK) || _kaftanOwnedK("hattat"); }
 function _kaftanAll() { return KAFTAN_KEYS.every(_kaftanOwnedK); }
 function _kaftanBuy(k) { const o = _cosmGet(); const own = Array.isArray(o.kaftanOwn) ? o.kaftanOwn : []; if (!own.includes(k)) own.push(k); o.kaftanOwn = own; o.kaftanSel = k; _cosmSet(o); }
 function _kaftanKey() {
@@ -10398,6 +10411,7 @@ function _kaftanKey() {
   // "basit" kullanıcının bilinçli seçimiyse (Market önizlemesinde sade swatch'ine dönülmüşse)
   // sahip olunan başka bir kaftan varsa bile ona geri düşme — 6 Kasım 2026 gerçek bug'dı.
   if (sel === "basit") return "basit";
+  if (sel === "hattat" && _kaftanOwnedK("hattat")) return "hattat";
   if (sel && KAFTAN_KEYS.includes(sel) && _kaftanOwnedK(sel)) return sel;
   return KAFTAN_KEYS.find(_kaftanOwnedK) || "basit";
 }
@@ -10709,8 +10723,10 @@ function renderCosmeticRows() {
       // kaftan/kalem gerçek görselleri 1:1 kare, tuğra yatay — .cf-sw'nin varsayılan 3:4+stretch'i (çini için
       // yazılmıştı) hepsini dikey uzatıyordu; her birine kendi oranına uygun sınıf veriliyor (6 Kasım 2026).
       const swCls = id === "tugra" ? "cf-sw tugra-sw" : "cf-sw muhur-sw";
-      extra = `<div class="cf-tiles">${c.opts.map(([k, tr, enN, price]) => { const own = ownedFn(k), on = own && selNow === k;
-        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}" data-k="${k}" aria-label="${en ? enN : tr}"><span class="${swCls}" style="background-image:url('${imgFor(k)}')"></span><span class="cf-l">${en ? enN : tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+      const optList = id === "kaftan" && _hattatOn() ? [...c.opts, ["hattat", "Hattat", "Calligrapher", null]] : c.opts;
+      extra = `<div class="cf-tiles">${optList.map(([k, tr, enN, price]) => { const own = ownedFn(k), on = own && selNow === k, gift = price == null;
+        return `<button type="button" class="cf-tile${own ? " own" : ""}${on ? " on" : ""}${gift ? " gift" : ""}${gift && !own ? " locked" : ""}" data-k="${k}" aria-label="${en ? enN : tr}"><span class="${swCls}" style="background-image:url('${imgFor(k)}')"></span><span class="cf-l">${en ? enN : tr}</span><span class="cf-p">${on ? (en ? "ON" : "TAKILI") : own ? CF_TICK_SVG : gift ? (en ? "NOT SOLD" : "SATILMAZ") : `${price} ${AKCE_COIN_SVG}`}</span></button>`; }).join("")}</div>`;
+      if (id === "kaftan" && _hattatOn()) extra = `<div class="mc-gift">${en ? "The fourth, the <b>Calligrapher's Kaftan</b>, is never sold: it is the Ramadan Tale's reward (+5 Ulema)." : "Dördüncüsü <b>Hattat Kaftanı</b> satılmaz: Ramazan Hikâyesi'nin ödülü (+5 Ulema)."}</div>` + extra;
     } else if (c.opts && _cosmOwned(id)) { // kedi: sahibine seçenekler
       const sel = _cosmSel(id);
       extra = `<div class="mc-opts">${c.opts.map(([k, tr, enN]) => `<button type="button" class="mc-opt${sel === k ? " on" : ""}" data-k="${k}">${en ? enN : tr}</button>`).join("")}</div>`;
@@ -10764,7 +10780,8 @@ function showCosmVariantPreview(id, k0) {
   // 6 Kasım 2026 (kullanıcı bulgusu): ücretsiz varsayılan artık ayrı bir "varsayılana dön" linki
   // DEĞİL, diğerleriyle AYNI şeritte seçilebilir bir küçük görsel (kaftan/kalem 3→4, muhur 4→5).
   // Açılışta da hep ilk ücretli seçenek değil, O AN GİYİLİ/TAKILI olan gösterilir.
-  const allKeys = freeKey ? [[freeKey, "Sade", "Plain"], ...c.opts] : c.opts;
+  const allKeys0 = freeKey ? [[freeKey, "Sade", "Plain"], ...c.opts] : c.opts;
+  const allKeys = id === "kaftan" && _hattatOn() ? [...allKeys0, ["hattat", "Hattat", "Calligrapher", null]] : allKeys0;
   const ov = document.createElement("div"); ov.id = "cv-preview"; ov.className = "info-panel-overlay cosm-pop";
   // selFn() bazılarında (kalem/tuğra) hiçbir şey sahiplenilmemişken null döner — bu durumda
   // ücretsiz varsayılana (varsa) ya da ilk ücretli seçeneğe (tuğra'da olduğu gibi) düş.
@@ -10775,17 +10792,19 @@ function showCosmVariantPreview(id, k0) {
     const opt = allKeys.find(o => o[0] === k);
     const price = isFree ? 0 : opt[3];
     const own = isFree ? true : ownedFn(k);
+    const gift = !isFree && price == null; // Hattat Kaftanı: satılmaz, Ramazan Hikâyesi'nde kazanılır
     // selFn() null dönünce (kalem/tuğra, hiçbir şey seçilmemiş) fiilen ücretsiz varsayılan
     // kullanılıyor demektir (bkz. _kalemImg) — "on" durumunu buna göre normalize et.
     const on = (selFn() || freeKey) === k;
     ov.innerHTML = `<div class="ip-box cp-box">
       <div class="ip-title">${(en ? c.en : c.tr).toLocaleUpperCase(en ? "en" : "tr")}</div>
-      <img class="kp-img" src="${imgFor(k)}" alt="">
+      <img class="kp-img${gift && !own ? " locked" : ""}" src="${imgFor(k)}" alt="">
       <div class="kp-sw">${allKeys.map(([key, tr, enN]) => `<button type="button" class="sw img-sw${key === k ? " on" : ""}" data-k="${key}" aria-label="${en ? enN : tr}"><img src="${imgFor(key)}" alt=""></button>`).join("")}</div>
       <div class="kp-name">${opt[en ? 2 : 1]}</div>
-      <div class="cp-price">${isFree ? (en ? "Free" : "Ücretsiz") : (own ? (en ? "Yours" : "Senin") : `${AKCE_COIN_SVG} ${price} ${en ? "AKCE" : "AKÇE"}`)}</div>
+      ${gift ? `<div class="kp-gift">${en ? "Starts you +5 Ulema. Earned in the Ramadan Tale's sixth chapter." : "+5 Ulema ile başlatır. Ramazan Hikâyesi'nin 6. bölümünde kazanılır."}</div>` : ""}
+      <div class="cp-price">${isFree ? (en ? "Free" : "Ücretsiz") : (own ? (en ? "Yours" : "Senin") : gift ? (en ? "Ramadan Tale reward · never sold" : "Ramazan Hikâyesi ödülü · satılmaz") : `${AKCE_COIN_SVG} ${price} ${en ? "AKCE" : "AKÇE"}`)}</div>
       <div class="cp-actions"><button type="button" class="cp-close">${en ? "CLOSE" : "KAPAT"}</button>
-        ${own ? `<button type="button" class="cp-main cp-wear"${on ? " disabled" : ""}>${on ? (en ? "WORN ✓" : "GİYİLİ ✓") : (en ? "WEAR" : "GİY")}</button>` : `<button type="button" class="cp-main cp-buy">${en ? "BUY" : "SATIN AL"}</button>`}</div>
+        ${gift && !own ? "" : own ? `<button type="button" class="cp-main cp-wear"${on ? " disabled" : ""}>${on ? (en ? "WORN ✓" : "GİYİLİ ✓") : (en ? "WEAR" : "GİY")}</button>` : `<button type="button" class="cp-main cp-buy">${en ? "BUY" : "SATIN AL"}</button>`}</div>
       <div class="cp-msg" aria-live="polite"></div></div>`;
     ov.querySelector(".cp-close").onclick = close;
     ov.querySelectorAll(".kp-sw .sw").forEach(b => b.onclick = () => { if (busy) return; k = b.dataset.k; render(); });

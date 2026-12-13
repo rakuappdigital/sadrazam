@@ -24,7 +24,8 @@ const Donem = (() => {
       id: "ramazan27", from: "2027-02-08", to: "2027-03-09",
       tt: ["Ramazan Hikâyesi", "Ramadan Tale"], sh: ["Ramazan", "Ramadan"],
       sub: ["Kadir Gecesi'nin Sırrı", "The Secret of the Night of Power"],
-      reward: { kaftan: ["hunkar", "lacivert", "zumrut"] },
+      reward: { kaftan: ["hunkar", "lacivert", "zumrut"], hattat: true,
+                hattatTxt: ["ödül: Hattat Kaftanı", "reward: Calligrapher's Kaftan"] },
       rewardTxt: ["son bölümde Hünkâr Kaftanı", "Imperial Kaftan in the last chapter"],
       ch: [
         { ttl: ["Kayıp Mushaf", "The Lost Manuscript"], ch: "15-halk_temsilcisi", nm: ["Halk Temsilcisi", "People's Representative"],
@@ -128,15 +129,21 @@ const Donem = (() => {
     an("dp_queue", { ev: ev.id, n: p.n + 1 });
   }
 
+  // Hattat Kaftanı açıksa (game.js _hattatOn — demo bayrağı) olayın ödülü odur; değilse eski sıra (ilk sahip olunmayan kaftan)
+  function hattatOn(ev) { try { return !!ev.reward.hattat && typeof _hattatOn === "function" && _hattatOn(); } catch (e) { return false; } }
+  function rewardList(ev) { return hattatOn(ev) ? ["hattat"] : (ev.reward.kaftan || []); }
+  function rewardTxt(ev) { return hattatOn(ev) ? ev.reward.hattatTxt : ev.rewardTxt; }
   function grantReward(ev) {
     const e = E();
     let got = null;
     try {
-      const k = (ev.reward.kaftan || []).find(x => !_kaftanOwnedK(x));
+      const k = rewardList(ev).find(x => !_kaftanOwnedK(x));
       if (k) {
         const o = _cosmGet(), own = Array.isArray(o.kaftanOwn) ? o.kaftanOwn : [], had = _kaftanAny();
-        own.push(k); o.kaftanOwn = own; if (!had) o.kaftanSel = k; _cosmSet(o);
-        const NM = { hunkar: ["Hünkâr Kaftanı", "Imperial Kaftan"], lacivert: ["Lacivert Kaftan", "Navy Kaftan"], zumrut: ["Zümrüt Kaftan", "Emerald Kaftan"] };
+        // Hattat Kaftanı: son bölümde "Kaftanı törenle giy" (sol) seçilirse ya da başka kaftan yoksa hemen giyilir
+        const p = prog(ev.id), wear = !had || (k === "hattat" && p.c[p.c.length - 1] === "L");
+        own.push(k); o.kaftanOwn = own; if (wear) o.kaftanSel = k; _cosmSet(o);
+        const NM = { hattat: (typeof HATTAT_NM !== "undefined" ? HATTAT_NM : ["Hattat Kaftanı", "Calligrapher's Kaftan"]), hunkar: ["Hünkâr Kaftanı", "Imperial Kaftan"], lacivert: ["Lacivert Kaftan", "Navy Kaftan"], zumrut: ["Zümrüt Kaftan", "Emerald Kaftan"] };
         got = { t: "kaftan", k, nm: NM[k] };
         try { _applyCosmetics(); } catch (er) {}
       }
@@ -206,12 +213,15 @@ const Donem = (() => {
     const left = daysLeft(ev);
     const ttl = done ? (e ? "Tale complete" : "Hikâye tamamlandı") : `${e ? "Chapter" : "Bölüm"} ${next}: ${esc(ev.ch[next - 1].ttl[e])}`;
     const pips = [1, 2, 3, 4, 5, 6].map(i => `<span class="dp-pip${i <= pr.n ? " on" : ""}${!done && i === next ? " cur" : ""}">${i}</span>`).join("");
+    const rt = rewardTxt(ev);
     const foot = done
-      ? (e ? `Reward earned: ${esc((pr.got && pr.got.nm && pr.got.nm[1]) || ev.rewardTxt[1])}` : `Ödül alındı: ${esc((pr.got && pr.got.nm && pr.got.nm[0]) || ev.rewardTxt[0])}`)
-      : (e ? `One chapter each reign · ${ev.rewardTxt[1]}` : `Her saltanatta bir bölüm · ${ev.rewardTxt[0]}`);
-    p.className = done ? "done" : "";
+      ? (e ? `Reward earned: ${esc((pr.got && pr.got.nm && pr.got.nm[1]) || rt[1])}` : `Ödül alındı: ${esc((pr.got && pr.got.nm && pr.got.nm[0]) || rt[0])}`)
+      : (e ? `One chapter each reign · ${rt[1]}` : `Her saltanatta bir bölüm · ${rt[0]}`);
+    // Hattat Kaftanı önizlemesi: kazanılana kadar altın çizgili siluet, sonra gerçek görsel
+    const rw = hattatOn(ev) ? `<img class="dp-rw${pr.got && pr.got.k === "hattat" ? "" : " sil"}" src="${KAFTAN_IMG.hattat}" alt="">` : "";
+    p.className = (done ? "done" : "") + (rw ? " has-rw" : "");
     p.setAttribute("aria-label", `${ev.tt[e]} · ${pr.n}/6`);
-    p.innerHTML = `<div class="dp-h"><span class="dp-k">${esc(up(ev.tt[e]))}</span><span class="dp-left">${e ? `${left} day${left === 1 ? "" : "s"} left` : `${left} gün kaldı`}</span></div>
+    p.innerHTML = rw + `<div class="dp-h"><span class="dp-k">${esc(up(ev.tt[e]))}</span><span class="dp-left">${e ? `${left} day${left === 1 ? "" : "s"} left` : `${left} gün kaldı`}</span></div>
       <div class="dp-t">${ttl}</div><div class="dp-pips">${pips}</div><div class="dp-f">${foot}</div>`;
   }
   function menuVisible() {
