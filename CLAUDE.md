@@ -882,6 +882,10 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   `#btn-daily-gift.ready` hariç; tuğra img opacity .45, kandiller `filter: opacity(.45)` (opaklıkları animasyonlu — `opacity` ezilir).
   Ferman kartı varken `#intro-footer` alt boşluğu 104/92/86px: sürüm yazısı mührün üstünde kalsın. Test `t_menu.js`.
 
+- **YZ-B 320 genişlik** (style.css sonu, `max-width:340px`): normal kartta portre `object-position: 50% 18%` (+ `#card-image-age`),
+  yazı 14,5px/1.42 (mektup/pazarlık/çipli/birleşik hariç). Portre yüksekliği DEĞİŞMEDİ. Test `t_yz.js`: en uzun 15 kartı zorla açıp
+  yerleşimi eski sürümle (8792) karşılaştırır. Eski hata (YZ-B'den bağımsız): 320×568'de en uzun kartlarda etiketler 2–16px taşıyor.
+
 ## 4. Kritik sabitler
 
 - `CARDS_PER_YEAR = 24` (satır ~6) — **çok önemli**, yeni bir "N kartta bir

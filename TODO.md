@@ -9,7 +9,8 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [ ] CP-B F / R / A yuvarlak halkalı rozetler
 - [ ] FX-B karar anında barlarda hayalet parça
 - [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
-- [ ] YZ-B 320px'te portre kırp + yazı büyüt
+- [x] YZ-B 320px'te portre yüze odaklı + yazı 14,5px (portre yüksekliği aynı — taslaktaki 26vh barları ekrandan taşırıyordu) — t_yz eski sürümle ±1px aynı
+- [ ] NOT (eski hata, YZ-B'den önce de var): 320×568'de en uzun ~10 kartta güç etiketleri 2–16px yukarı taşıyor; asir_belgrad_intro_2 ve pargali_sayfa_1 390'da da taşıyor — kullanıcıya sor/düzelt
 - [ ] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920)
 - [ ] DP-F gerçek takvimli dönem hikâyesi (motor + ilk dönem)
 - [ ] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC

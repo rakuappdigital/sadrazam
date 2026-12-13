@@ -7592,3 +7592,11 @@ body.talim-market .mi-buy.talim-gift s { opacity: .55; margin-right: 4px; }
 #intro-screen #intro-tugra img, #intro-screen .tugra-flow { opacity: .45; }
 #intro-screen .kandil { filter: opacity(.45); } /* kandil opaklığı animasyonla değişiyor: opacity ezilir, filter ezilmez */
 #intro-screen .intro-btn.ghost:not(.ready) svg { opacity: .6; }
+
+/* ── YZ-B 320 genişlik (13 Aralık 2026): portre yüze odaklı kırpılır, kart yazısı 14,5 px.
+   Portre YÜKSEKLİĞİ değişmez (taslaktaki 26vh 320×568'de güç etiketlerini ve eşya kutularını ekrandan taşırıyordu);
+   satır yüksekliği 13×1.6 ≈ 14.5×1.42 — kart boyu aynı kalır. Mektup, pazarlık, çipli ve birleşik kartlar kendi kurallarıyla. ── */
+@media (max-width: 340px) {
+  #card:not(.knot-card):not(.letter-card) #card-image, #card:not(.knot-card):not(.letter-card) #card-image-age { object-position: 50% 18%; }
+  #card:not(.letter-card):not(.negot-card):not(.has-chips) #card-text { font-size: 14.5px; line-height: 1.42; }
+}
