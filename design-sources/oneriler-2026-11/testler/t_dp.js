@@ -159,9 +159,9 @@ async function calm(page) {
     await browser.close();
   }
 
-  // ── 5) Son bölüm → ödül (Hünkâr Kaftanı; hepsine sahipse 10 akçe); Paşalık'ta gelmez
+  // ── 5) Son bölüm → ödül (13 Aralık 2026'dan beri Hattat Kaftanı; zaten varsa 10 akçe); Paşalık'ta gelmez
   for (const owned of [false, true]) {
-    const cos = owned ? { kaftanOwn: ['hunkar', 'lacivert', 'zumrut'], kaftanSel: 'zumrut' } : {};
+    const cos = owned ? { kaftanOwn: ['hunkar', 'lacivert', 'zumrut', 'hattat'], kaftanSel: 'zumrut' } : {};
     const { browser, page, errs } = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __dp_now: IN_EVENT, sadrazam_akce: '5', sadrazam_cosmetics: JSON.stringify(cos), sadrazam_donem: JSON.stringify({ ramazan27: { n: 5, c: ['L', 'R', 'L', 'R', 'L'] } }) } });
     const G = (f, ...a) => page.evaluate(f, ...a);
     await L.begin(page);
@@ -171,8 +171,8 @@ async function calm(page) {
       const a0 = await G(() => getAkceBalance());
       await calm(page); await swipe(page, 'right');
       const r = await G(() => ({ p: Donem.prog('ramazan27'), own: (_cosmGet().kaftanOwn || []), sel: _cosmGet().kaftanSel, akce: getAkceBalance(), note: document.getElementById('notice-strip')?.textContent || '' }));
-      if (!owned) L.ok(r.p.n === 6 && r.own.includes('hunkar') && r.p.got && r.p.got.k === 'hunkar' && r.sel === 'hunkar', 'ödül: Hünkâr Kaftanı verildi ve giydirildi (ilk kaftanı)', r);
-      else L.ok(r.p.n === 6 && r.akce === a0 + 10 && r.p.got && r.p.got.t === 'akce' && r.sel === 'zumrut', 'ödül: kaftanların hepsi varsa 10 akçe, seçim değişmedi', [a0, r]);
+      if (!owned) L.ok(r.p.n === 6 && r.own.includes('hattat') && r.p.got && r.p.got.k === 'hattat' && r.sel === 'hattat', 'ödül: Hattat Kaftanı verildi ve giydirildi (ilk kaftanı)', r);
+      else L.ok(r.p.n === 6 && r.akce === a0 + 10 && r.p.got && r.p.got.t === 'akce' && r.sel === 'zumrut', 'ödül: Hattat Kaftanı zaten varsa 10 akçe, seçim değişmedi', [a0, r]);
       L.ok(EN ? /COMPLETE/.test(r.note) : /TAMAMLANDI/.test(r.note), 'tamamlandı bildirimi gösterildi', r.note);
       // tekrar gelmez
       await L.playUntil(page, s => s.year >= 2 && s.cp % 24 >= 10, 140);
@@ -180,7 +180,7 @@ async function calm(page) {
       // menü: tamamlandı
       await G(() => { Donem.render(); });
       const m = await G(() => ({ cls: document.getElementById('dp-panel')?.className, on: document.querySelectorAll('#dp-panel .dp-pip.on').length, f: document.querySelector('#dp-panel .dp-f')?.textContent }));
-      L.ok(m.cls === 'done' && m.on === 6, 'menü paneli: 6/6 tamamlandı', m);
+      L.ok(/(^| )done( |$)/.test(m.cls || '') && m.on === 6, 'menü paneli: 6/6 tamamlandı', m);
     }
     L.ok(errs.length === 0, 'sayfa hatası yok (ödül)', errs);
     await browser.close();

@@ -1,4 +1,4 @@
-// Hattat Kaftanı (13 Aralık 2026, DEMO — bayrak kapalı): Ramazan Hikâyesi'nin 6. bölüm ödülü, satılmaz, +5 Ulema.
+// Hattat Kaftanı (13 Aralık 2026, kullanıcı onayıyla AÇIK; __hattat_demo=0 kapatır): Ramazan Hikâyesi'nin 6. bölüm ödülü, satılmaz, +5 Ulema.
 // (1) Bayrak KAPALI: hiçbir yerde görünmez, sahiplik sayılmaz, ödül eskisi gibi (Hünkâr); (2) açık (__hattat_demo=1): Market'te
 // 4. kutu SATILMAZ, önizlemede satın alma yok, menü panelinde siluet, 6. bölümde kazanılır + giyilir (sol seçim), +5 Ulema, köşe
 // rozeti, kazanınca panelde gerçek görsel. SHOTS=<klasör> verilirse ekran görüntüsü alır (öneri sayfası için).
@@ -44,7 +44,7 @@ async function swipe(page, dir) {
 (async () => {
   // ── 1) Bayrak KAPALI
   {
-    const { browser, page, errs } = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftan: true, kaftanOwn: ['hattat'] }) } });
+    const { browser, page, errs } = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __hattat_demo: '0', sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftan: true, kaftanOwn: ['hattat'] }) } });
     const G = (f, ...a) => page.evaluate(f, ...a);
     const st = await G(() => ({ on: _hattatOn(), own: _kaftanOwnedK('hattat'), key: _kaftanKey(), rw: !!document.querySelector('#dp-panel .dp-rw'), foot: (document.querySelector('#dp-panel .dp-f') || {}).textContent || '' }));
     L.ok(!st.on && !st.own && st.key !== 'hattat', 'kapalı: eski "kaftan:true" ve kaftanOwn içindeki hattat sahiplik SAYILMAZ', st);
@@ -57,7 +57,7 @@ async function swipe(page, dir) {
     L.ok(pv.sw === 4 && !pv.h, 'kapalı: önizleme şeridi eskisi gibi (sade + 3)', pv);
     await browser.close();
     // 6. bölüm ödülü eskisi gibi (ilk sahip olunmayan: Hünkâr)
-    const b2 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, sadrazam_donem: FIVE } });
+    const b2 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __hattat_demo: '0', sadrazam_donem: FIVE } });
     await L.begin(b2.page);
     const got = await playToDp(b2.page) && await calm(b2.page);
     if (got) await swipe(b2.page, 'left');
@@ -69,9 +69,10 @@ async function swipe(page, dir) {
 
   // ── 2) Bayrak AÇIK (demo)
   {
-    const { browser, page, errs } = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __hattat_demo: '1', sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut'], kaftanSel: 'zumrut' }) } });
+    const { browser, page, errs } = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut'], kaftanSel: 'zumrut' }) } });
     const G = (f, ...a) => page.evaluate(f, ...a);
     await page.waitForTimeout(400);
+    L.ok(await G(() => _hattatOn() && localStorage.getItem('__hattat_demo') === null), 'varsayılan: bayrak açık (anahtar yokken)');
     const p0 = await G(() => { const i = document.querySelector('#dp-panel .dp-rw'); return { rw: !!i, sil: !!i && i.classList.contains('sil'), foot: (document.querySelector('#dp-panel .dp-f') || {}).textContent || '', r: (() => { const p = document.getElementById('dp-panel'); if (!p || !i) return null; const a = p.getBoundingClientRect(), b = i.getBoundingClientRect(); return { inside: b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom }; })() }; });
     L.ok(p0.rw && p0.sil && p0.r && p0.r.inside, 'açık: Ramazan panelinde ödül silueti, panelin içinde', p0);
     L.ok(/Hattat|Calligrapher/.test(p0.foot), 'açık: panel altı ödülü Hattat Kaftanı diye yazar', p0.foot);
@@ -90,7 +91,7 @@ async function swipe(page, dir) {
     await browser.close();
 
     // 6. bölüm → kazan + giy (sol: "Kaftanı törenle giy"), sonra yeni saltanatta +5 Ulema + köşe rozeti
-    const b2 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __hattat_demo: '1', sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut'], kaftanSel: 'zumrut' }) } });
+    const b2 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, sadrazam_donem: FIVE, sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut'], kaftanSel: 'zumrut' }) } });
     const P = b2.page, H = (f, ...a) => P.evaluate(f, ...a);
     await L.begin(P);
     const got = await playToDp(P) && await calm(P);
@@ -120,7 +121,7 @@ async function swipe(page, dir) {
     await b2.browser.close();
 
     // Menü paneli kazanıldıktan sonra gerçek görsel; Market'te giyili
-    const b3 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, __hattat_demo: '1', sadrazam_donem: JSON.stringify({ ramazan27: { n: 6, c: ['L', 'R', 'L', 'R', 'L', 'L'], got: { t: 'kaftan', k: 'hattat', nm: ['Hattat Kaftanı', "Calligrapher's Kaftan"] } } }), sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut', 'hattat'], kaftanSel: 'hattat' }) } });
+    const b3 = await L.open({ engine, w: 390, h: 844, ls: { ...BASE, sadrazam_donem: JSON.stringify({ ramazan27: { n: 6, c: ['L', 'R', 'L', 'R', 'L', 'L'], got: { t: 'kaftan', k: 'hattat', nm: ['Hattat Kaftanı', "Calligrapher's Kaftan"] } } }), sadrazam_cosmetics: JSON.stringify({ kaftanOwn: ['zumrut', 'hattat'], kaftanSel: 'hattat' }) } });
     await b3.page.waitForTimeout(400);
     const p1 = await b3.page.evaluate(() => { const i = document.querySelector('#dp-panel .dp-rw'); return { rw: !!i, sil: !!i && i.classList.contains('sil') }; });
     L.ok(p1.rw && !p1.sil, 'açık: kazanınca panelde gerçek görsel', p1);
@@ -131,7 +132,7 @@ async function swipe(page, dir) {
     await shot(b3.page, '8_market_owned', await b3.page.evaluate(() => { const r = document.querySelector('.mc-cosm[data-id="kaftan"]').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top - 8), width: innerWidth, height: r.height + 16 }; }));
     // 320×568: panel + siluet sığıyor mu
     await b3.browser.close();
-    const b4 = await L.open({ engine, w: 320, h: 568, ls: { ...BASE, __hattat_demo: '1', sadrazam_donem: FIVE } });
+    const b4 = await L.open({ engine, w: 320, h: 568, ls: { ...BASE, sadrazam_donem: FIVE } });
     await b4.page.waitForTimeout(400);
     const s4 = await b4.page.evaluate(() => { const p = document.getElementById('dp-panel'), i = p && p.querySelector('.dp-rw'); if (!p || !i) return null; const a = p.getBoundingClientRect(), b = i.getBoundingClientRect(), k = p.querySelector('.dp-left').getBoundingClientRect(); return { inside: b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5, overlap: k.right > b.left + 0.5, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
     L.ok(s4 && s4.inside && !s4.overlap && s4.sw <= s4.iw, '320×568: siluet panelde, yazıya binmiyor', s4);

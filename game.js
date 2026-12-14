@@ -10391,13 +10391,13 @@ const KAFTAN_IMG = {
 };
 const KAFTAN_KEYS = ["zumrut", "lacivert", "hunkar"];
 // Hattat Kaftanı (13 Aralık 2026 önerisi): Ramazan Hikâyesi'nin (donem.js) 6. bölüm ödülü, SATILMAZ, +5 Ulema ile başlatır.
-// DEMO — bayrak kapalı (kullanıcı onayı bekliyor). Deneme: adrese ?hattat=1 (kapatmak ?hattat=0) ya da localStorage
-// "__hattat_demo"="1" ("sadrazam_" öneki YOK: yedeğe girmez). Bayrak kapalıyken hiçbir yerde görünmez, sahiplik sayılmaz.
+// 13 Aralık 2026: kullanıcı ONAYLADI → bayrak açık. Test/deneme için localStorage "__hattat_demo"="0" (web'de ?hattat=0) kapatır,
+// "1" (?hattat=1) açar ("sadrazam_" öneki YOK: yedeğe girmez). Kapalıyken hiçbir yerde görünmez, sahiplik sayılmaz.
 // Satılan kaftanlardan AYRI: KAFTAN_KEYS'e girmez (Market sayacı/"hepsi senin" kontrolleri değişmesin); eski tek seferlik
 // "kaftan: true" satın alımı bunu AÇMAZ.
-const HATTAT_KAFTAN_ON = false;
-try { const q = location.search || ""; if (/[?&]hattat=1(&|$)/.test(q)) localStorage.setItem("__hattat_demo", "1"); else if (/[?&]hattat=0(&|$)/.test(q)) localStorage.removeItem("__hattat_demo"); } catch (e) {}
-function _hattatOn() { if (HATTAT_KAFTAN_ON) return true; try { return localStorage.getItem("__hattat_demo") === "1"; } catch (e) { return false; } }
+const HATTAT_KAFTAN_ON = true;
+try { const q = location.search || ""; if (/[?&]hattat=([01])(&|$)/.test(q)) localStorage.setItem("__hattat_demo", RegExp.$1); } catch (e) {}
+function _hattatOn() { let d = null; try { d = localStorage.getItem("__hattat_demo"); } catch (e) {} if (d === "0") return false; if (d === "1") return true; return HATTAT_KAFTAN_ON; }
 KAFTAN_IMG.hattat = "assets/icons/item-kaftan-hattat.png";
 const HATTAT_NM = ["Hattat Kaftanı", "Calligrapher's Kaftan"];
 function _kaftanOwnedK(k) { const o = _cosmGet();

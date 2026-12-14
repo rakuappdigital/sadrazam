@@ -941,14 +941,15 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   sonradan büyürse yeniden sığdırır; `sadrazam:cardfit` olayıyla donem.js sekmesi yeniden yerleşir. Ölçüm 695 kart × 320×568/375×667/
   390×844 × TR/EN × Chromium/WebKit: 0 taşma. Test `t_fit.js` (aynı sayfada aynı kart sığdırma kapalı/açık); t_yz eskiden taşıp
   şimdi ekrana oturan kartı fark saymaz.
-- **Hattat Kaftanı (DEMO, bayrak KAPALI — kullanıcı onayı bekliyor):** game.js `HATTAT_KAFTAN_ON = false`, `_hattatOn()` (bayrak ya da
-  localStorage `__hattat_demo`="1"; web'de `?hattat=1` / `?hattat=0`). Ramazan Hikâyesi 6. bölüm ödülü, SATILMAZ, +5 Ulema (startGame).
+- **Hattat Kaftanı (13 Aralık 2026, kullanıcı ONAYLADI → AÇIK):** game.js `HATTAT_KAFTAN_ON = true`, `_hattatOn()` (localStorage
+  `__hattat_demo` "0" kapatır / "1" açar — testler ve web'de `?hattat=0|1`; "sadrazam_" öneki yok, yedeğe girmez). Ramazan Hikâyesi
+  6. bölüm ödülü (eskiden ilk sahip olunmayan Hünkâr/Lacivert/Zümrüt), SATILMAZ, +5 Ulema (startGame). Zaten varsa 10 akçe.
   `KAFTAN_IMG.hattat`, `HATTAT_NM`; KAFTAN_KEYS'e GİRMEZ (Market sayacı/"hepsi senin" değişmesin), eski `kaftan:true` bunu açmaz.
-  Market kaftan satırında 4. kutu `.cf-tile.gift.locked` "SATILMAZ" + `.mc-gift`; `showCosmVariantPreview` satın alma yok (`.kp-gift`).
-  donem.js `rewardList/rewardTxt/hattatOn` (açıkken ödül yalnız hattat; son bölümde sol "Kaftanı törenle giy" ya da başka kaftan yoksa
-  giyilir), menü panelinde `.dp-rw` (kazanılana kadar `.sil` siluet). Görsel `assets/icons/item-kaftan-hattat.png` ŞU AN GEÇİCİ (lacivert
-  koyulaştırılmış + "GEÇİCİ" etiketi) — kullanıcının görseli gelince değiştir (beyaz zemin → saydam, 384 px). Açmak için bayrağı true yap.
-  Öneri sayfası: https://claude.ai/artifact/7DtEA4z2SxZqmJqJYAVv1p . Test `t_hattat.js` (kapalı/açık, 22 kontrol).
+  Market kaftan satırında 4. kutu `.cf-tile.gift(.locked)` "SATILMAZ" + `.mc-gift`; `showCosmVariantPreview` satın alma yok (`.kp-gift`).
+  donem.js `rewardList/rewardTxt/hattatOn`; son bölümde sol "Kaftanı törenle giy" ya da başka kaftan yoksa giyilir; menü panelinde
+  `.dp-rw` (kazanılana kadar `.sil` siluet). Görsel `assets/icons/item-kaftan-hattat.png` kullanıcı üretimi (beyaz zemin kenardan
+  taşma-doldurmayla saydamlaştırıldı, 384 px, öteki kaftanlarla aynı doluluk). Sayfa: https://claude.ai/artifact/7DtEA4z2SxZqmJqJYAVv1p .
+  Test `t_hattat.js` (23 kontrol, kapalı/açık); t_dp ödül beklentisi Hattat'a çevrildi.
 - Not: kart arkasının 2 sn'lik dönüşü (`cardBackFlip`) yarıda ekran görüntüsü alınırsa kartın ortasında ince desenli
   şerit görünür — hata değil; testlerde `#card-back` visibility hidden olana kadar bekle.
 
