@@ -1,5 +1,13 @@
 # Sadrazam — TODO
 
+## ⏭ Sonraki sürüm (1.8'den sonra commit'li, build ALINMADI)
+- [x] `_fitCard` kart taşma düzeltmesi (87f40ab) · [x] Hattat Kaftanı AÇIK + kullanıcı görseli (da9c2cc) — sdgame'de canlı
+- [ ] Ramazan 8 Şubat 2027'de başlıyor → bu sürüm ondan önce yayında olmalı (kullanıcı build kararı verecek)
+- [x] Hoşgeldin Kesesi ABD $0,99 → $3,99 (14 Aralık; TR ₺44,99 aynı; yedek scratchpad yedek3_6817474580.json)
+- [ ] SONRA KONUŞULACAK (kullanıcı ertelendi, 14 Aralık): Tam Sürüm $2,99→$3,99?, TR fiyatları ABD'nin ~1/3'ü, $19,99 büyük kese?
+- [ ] Simge sorusu: kullanıcıdan ASC Analytics dönüşüm oranı (görünme→sayfa→indirme) 3 dönem için bekleniyor
+- [ ] 1.8 TelemetryDeck raporları: kullanıcı konuları söyleyecek
+
 ## 🔲 Öneriler 2. tur — BUILD 58'DEN ÖNCE (kullanıcı seçimi 13 Aralık 2026; sayfa oneriler2, db secim/oneriler1212)
 Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama metinleri onaylandı). Kullanıcı: "çok dikkatli uygula, hata yapma, her durumda testleri uygula".
 - [x] GF-F Günün Fermanı: menüde alttan bakan kart → alttan sayfa; BİLDİRİMDEN gelince GF-E saray ulağı (gunferman.js, CLAUDE.md §3t). t_gf 44/44 Chromium TR + WebKit EN, t_geo 0 fark
@@ -10,14 +18,14 @@ Seçim: GF-F MS-F SD-D EK-F DP-F PY-A CP-B FX-B AL-B YZ-B + GL-B (açıklama met
 - [x] FX-B karar anında barlarda hayalet dilim (yalnız decide; hareketi azaltta yok) — t_fx 12/12 iki motor
 - [x] AL-B menü altınını kıs (yalnız ana menü; hazır HEDİYE parlak kalır) — t_menu 56/56 iki motor; sürüm yazısı artık ferman mührünün üstünde
 - [x] YZ-B 320px'te portre yüze odaklı + yazı 14,5px (portre yüksekliği aynı — taslaktaki 26vh barları ekrandan taşırıyordu) — t_yz eski sürümle ±1px aynı
-- [ ] NOT (eski hata, YZ-B'den önce de var): 320×568'de en uzun ~10 kartta güç etiketleri 2–16px yukarı taşıyor; asir_belgrad_intro_2 ve pargali_sayfa_1 390'da da taşıyor — kullanıcıya sor/düzelt
+- [x] Kart taşması DÜZELTİLDİ (14 Aralık, 87f40ab): `_fitCard` — 695 kart × 320/375/390 × TR/EN × iki motor 0 taşma, t_fit
 - [x] PY-A ölüm sahnesiyle paylaşım kartı (1080×1920, paylaşım menüsünde ilk seçenek) — t_py 47/47 Chromium TR + WebKit EN
-- [x] DP-F gerçek takvimli dönem hikâyesi (donem.js, Ramazan 2027, 6 bölüm; ödül Hünkâr kaftanı — özel ödül görseli kullanıcıya sorulacak) — t_dp iki motor
+- [x] DP-F gerçek takvimli dönem hikâyesi (donem.js, Ramazan 2027, 6 bölüm; ödül artık Hattat Kaftanı — kullanıcı onayı + görseli, da9c2cc, t_hattat) — t_dp iki motor
 - [x] Düzeltilen hatalar: ilişki ipucu Hüküm Fermanı özetinin üstüne açılıyordu (t_reltip); eyalet/dönüm penceresi Yıl Sonu ile aynı anda açılıp menüde OYNA'yı örtüyordu (t_eyalet); lib.js otomatik oyuncu #sd-echo'ya basmıyor
 - [x] MS-F 17 dilde mağaza görselleri (çevrili başlıklarla) → ASC (17 dil × 5 iPhone + 5 iPad, ASC'den sayıldı)
 - [x] test_hepsi tam (59 test, tek kırmızı t_go test hatasıydı → düzeltildi, yeniden yeşil), denge.py, node --check, sync; What's New 17 dil ASC'de
 - [x] 1.8 (build 58) İNCELEMEDE (13 Aralık 2026 10:29, gönderim a2d504fc): sürüm + af10/af25/af60. akce30start yanlışlıkla ilk gönderime girmişti → kullanıcı geri çekip yalnız Af paketleriyle yeniden gönderdi (akce30start READY_TO_SUBMIT'e döndü; kodda yok, ASLA seçilmemeli)
-- [ ] İnceleme sonucunu kontrol et (ret varsa gerekçe)
+- [x] 1.8 ONAYLANDI, READY_FOR_SALE (14 Aralık kontrol); af10/25/60 APPROVED
 
 ## 🔲 Çaylaklık öğreticisi — BUILD 58'DEN ÖNCE (kullanıcı, 10 Aralık 2026) · sayfa https://claude.ai/artifact/R6t4XPD6om9r5HirT8zzGW
 - Seçim: HK-2 Boş Kalan Koltuk · ÇK-A Kâtip'in Talimi · RG-B Kâtip konuşuyor · UH-A Market'ten hediye
