@@ -100,7 +100,7 @@ const L = require('./lib.js');
   // ── kayıt / yükleme: emanet, bölünme sayacı, baklavalar, erken gece durumu
   await ready();
   const sv = await G(() => { _favHist = ['hazine', null, 'hazine']; _emanet = { t: 'cini', k: 'lale', said: 1 }; saveGameState(); const raw = localStorage.getItem('sadrazam_save') || Object.keys(localStorage).filter(k => /save/i.test(k)).map(k => k).join(','); return { split: _reignSplit, keys: Object.keys(localStorage).filter(k => /save|kayit/i.test(k)) }; });
-  await page.reload(); await page.waitForTimeout(8800);
+  await page.reload(); await page.waitForTimeout(8800); await L.splashGone(page);
   const hasSave = await G(() => !!_getResumableSave()); L.ok(hasSave, 'kayıt bulundu'); await G(() => _resumeSavedGame(_getResumableSave())); await page.waitForTimeout(2500);
   const ld = await G(() => ({ inGame: getComputedStyle(document.getElementById('game')).display !== 'none' && !!currentCard, em: _emanet, split: _reignSplit, hist: _favHist, frame: document.getElementById('card').className, vis: [...document.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.textContent.trim().slice(0, 16)).slice(0, 8) }));
   if (ld.inGame) {

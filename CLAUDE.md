@@ -846,6 +846,15 @@ ya da atlanınca; yedeğe girer). Akış: açılış (4 görsel, aynen) → dil 
   vault_sync_due, an_last, an_test) sayılmaz. Yeni bir sistem/ölçüm anahtarı eklersen bu listeye ekle. Test: t_lang 5. senaryo
   (eski kodda kırmızı). Web testleri eklentisiz olduğu için native'e özgü bu hatayı göremez — ilk kurulum akışını simülatörde
   temiz kurulumla (uninstall + `simctl keychain reset`) doğrula.
+- **Geçişler + atlama seçeneği (14 Aralık 2026):** ilk açılışta ana menü dört yerde arada görünüyordu (her biri ~0,4 sn, %20–32):
+  Raku logosu belirirken, logo→sahne çapraz geçişi, sahne→dil ekranı, dil ekranı→çizgi roman. Kural: üstteki katman solarken
+  ALTINDAKİ hedef katman zaten opak olmalı (ikisi aynı anda solup belirirse aradan menü görünür). `#ls-splash` HTML'de `visible`
+  ile opak başlar, ilk sahne logo altındayken hazır; langpick.js `coverNow()` ve talim.js `onSplashEnd` açılış sahnesinin altına
+  ANINDA siyah `#lp-fade` koyar; çizgi roman `fromBlack` iken anında opak; kareler üst üste biner (arada siyah yok). Atlama: romanda
+  "Hikâyeyi atla ›" (yalnız hikâye), son karede `.tc-go` EĞİTİME BAŞLA / `.tc-all` "Eğitimi atla, oyuna başla"; odada başlık
+  "DİVAN KÂTİBİ · DERS n/8" + sağda sabit `.tp-skip.tp-skipall` "Eğitimi atla ›" (`pill()`; `skipLink()` artık yalnız onu açar);
+  soru "Eğitime devam / Oyuna başla", vazgeçince o anki düğme (6. dersin Market düğmesi — eskiden kayboluyor, oyuncu takılıyordu)
+  geri gelir. finish() başarıyla bitince menüyü gizler (romandan atlama). t_talim F/G/H senaryoları (G: kare kare menü sızıntısı).
 - **Şaka penceresi + pencere kuyruğu (12 Aralık 2026):** mektup DEVAM'ındaki şaka penceresi (`maybeShowFunnyConfirmEasterEgg`,
   1/40) ferman kuyruğunun "açık pencere" sayımında yoktu → o an kuyruğa giren pencere (ör. Öteki Oda gecesi) üstüne açılıyordu.
   `_fermanNext` artık `#funny-confirm-overlay` açıkken bekler. Test `t_funny.js` (eski kodda 4 kırmızı). Otomatik oyuncu (lib.js

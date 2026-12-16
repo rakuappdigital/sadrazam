@@ -9,7 +9,7 @@ exports.open = async (opts = {}) => {
   const page = await ctx.newPage();
   page.on('dialog', d => d.dismiss().catch(() => {}));
   const errs = [], bad = [];
-  page.on('pageerror', e => errs.push(String(e)));
+  page.on('pageerror', e => { errs.push(String(e)); try { const at = String(e.stack || '').split('\n').filter(l => /\bat\b|@/.test(l)).slice(0, 3).join(' | '); if (at) console.log('  [sayfa hatası yeri] ' + String(e).slice(0, 120) + ' :: ' + at.replace(/http:\/\/localhost:\d+\//g, '')); } catch (x) {} });
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) bad.push(r.status() + ' ' + r.url()); });
   // talim (Çaylaklık, 11 Aralık 2026) varsayılan KAPALI: eski yeni-oyuncu yolu aynen sınansın; t_talim opts.talim ile açar
@@ -22,6 +22,8 @@ exports.open = async (opts = {}) => {
   if (opts.initScript) await page.addInitScript(opts.initScript); // ör. yerel eklenti taklidi (t_vault)
   await page.goto('http://localhost:' + (opts.port || process.env.PORT || 8791) + '/index.html');
   await page.waitForTimeout(8600);
+  // açılış sahnesi ~8,2 sn'de kalkar; makine yüklüyken gecikebilir → kalkana kadar bekle (en çok 12 sn daha; menüye erken dokunup sahneyi ölçmesin)
+  await page.waitForFunction(() => !document.getElementById('ls-splash'), null, { timeout: 12000 }).catch(() => {});
   await page.evaluate(() => { try { localStorage.setItem('sadrazam_coach', JSON.stringify(Object.keys(COACH_TIPS))); } catch (e) {} });
   return { browser, ctx, page, errs, bad };
 };
@@ -99,3 +101,10 @@ exports.playUntil = async (page, until, max = 400, wait = 330) => {
 let pass = 0, fail = 0; const fails = [];
 exports.ok = (c, name, extra) => { if (c) pass++; else { fail++; fails.push(name); } console.log((c ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && !c ? '  → ' + JSON.stringify(extra) : '')); };
 exports.sum = () => { console.log(`\n== ${pass} geçti, ${fail} kaldı ==` + (fails.length ? '\n' + fails.join('\n') : '')); return fail; };
+// Sabit beklemeden sonra açılış sahnesi hâlâ duruyorsa (makine yüklü) kalkana kadar bekle, sonra `extra` ms (dil seçimi/menü yerleşsin)
+exports.splashGone = async (page, extra = 1200) => {
+  const still = await page.evaluate(() => !!document.getElementById('ls-splash')).catch(() => false);
+  if (!still) return;
+  await page.waitForFunction(() => !document.getElementById('ls-splash'), null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(extra);
+};

@@ -52,7 +52,7 @@ const L = require('./lib.js');
   L.ok(!after.due && !after.early, 'aynı saltanatta erken gece bir daha gelmez');
   // kaydet → yeniden yükle → tuzak (night 0) korunuyor
   await G(() => saveGameState());
-  await page.reload(); await page.waitForTimeout(8800);
+  await page.reload(); await page.waitForTimeout(8800); await L.splashGone(page);
   await G(() => _resumeSavedGame(_getResumableSave())); await page.waitForTimeout(2500);
   const ld = await G(() => JSON.parse(JSON.stringify(OtekiOda._state)));
   L.ok(ld.early === true && ld.traps.length === 1 && ld.traps[0].night === 0 && ld.traps[0].id === t.id && ld.traps[0].at === t.at && ld.hist[0].n === 0, 'kayıttan dönünce erken gece durumu ve tuzak aynen', ld);

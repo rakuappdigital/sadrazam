@@ -129,7 +129,7 @@ const toRoom = async (page) => {
     L.ok(!/HEDİYE|GIFT/.test(pb) && /\d/.test(pb), 'gerçek Market\'te Usturlap normal fiyatında (hediye bir daha yok)', pb);
     await page.evaluate(() => { try { hideAkceScreen(); } catch (e) {} });
     // yeniden açılış: talim yok
-    await page.reload(); await page.waitForTimeout(9800);
+    await page.reload(); await page.waitForTimeout(9800); await L.splashGone(page);
     const r = await page.evaluate(ST);
     L.ok(!r.comic && !r.on && r.done === 'done', 'yeniden açılışta talim bir daha gösterilmiyor', r);
     L.ok(!errs.length, 'hata yok (A)', errs);
@@ -141,7 +141,7 @@ const toRoom = async (page) => {
     let s = await toRoom(page);
     await swipe(page, 'right'); await waitStep(page, 2);
     await swipe(page, 'left'); s = await waitStep(page, 3, 7000);
-    await page.reload(); await page.waitForTimeout(9800);
+    await page.reload(); await page.waitForTimeout(9800); await L.splashGone(page);
     s = await waitStep(page, 3);
     L.ok(s.on && !s.comic && s.step === 3 && s.s.ulema === 45 && s.s['yeniçeri'] === 88 && s.mus === 'talim', 'yeniden açılınca çizgi roman atlandı, 3. davadan barlarla birlikte sürdü', s);
     L.ok(!errs.length, 'hata yok (B)', errs);
@@ -151,17 +151,73 @@ const toRoom = async (page) => {
   {
     const { browser, page, errs } = await L.open({ engine, noSeed: true, talim: true, locale: EN ? 'en-US' : 'tr-TR' });
     await toRoom(page);
-    L.ok(await tapEl(page, '#talim-panel .tp-skip') === true, '"Bunları biliyorum, kâtip" dokunulabiliyor'); await page.waitForTimeout(400);
-    const q = await page.evaluate(() => [...document.querySelectorAll('#talim-panel .tp-btns button')].map(b => b.textContent));
-    L.ok(q.length === 2, 'kâtip cevap verdi: devam / Divan\'a çık', q);
+    const hd = await page.evaluate(() => ({ n: document.querySelector('#talim-panel .tp-n').textContent, b: document.querySelector('#talim-panel .tp-skipall').textContent, vis: !document.querySelector('#talim-panel .tp-skipall').hidden }));
+    L.ok(hd.vis && /^(Eğitimi atla|Skip tutorial)/.test(hd.b) && /(DERS|LESSON) 1\/8/.test(hd.n), 'başlıkta "Eğitimi atla ›" düğmesi ve ders sayısı (1/8)', hd);
+    L.ok(await tapEl(page, '#talim-panel .tp-skip') === true, '"Eğitimi atla" dokunulabiliyor'); await page.waitForTimeout(400);
+    const q = await page.evaluate(() => ({ b: [...document.querySelectorAll('#talim-panel .tp-btns button')].map(b => b.textContent), pill: !document.querySelector('#talim-panel .tp-skipall').hidden, t: document.querySelector('#talim-panel .tp-t').textContent }));
+    L.ok(q.b.length === 2 && /Eğitime devam|Keep learning/.test(q.b[0]) && /Oyuna başla|Start the game/.test(q.b[1]) && !q.pill, 'kâtip soruyor: "Eğitime devam" / "Oyuna başla"; soru açıkken atla düğmesi gizli', q);
     if (OUT) await page.screenshot({ path: `${OUT}/talim_atla_${engine || 'chromium'}.png` });
     await tapEl(page, '#talim-panel .tp-btns .tp-b2'); await page.waitForTimeout(400);
-    L.ok(await page.evaluate(() => Talim.active && Talim._step() === 1), '"Talime devam" ile kaldığı yerde kaldı');
+    L.ok(await page.evaluate(() => Talim.active && Talim._step() === 1 && !document.querySelector('#talim-panel .tp-skipall').hidden), '"Eğitime devam" ile kaldığı yerde kaldı, atla düğmesi geri geldi');
     await tapEl(page, '#talim-panel .tp-skip'); await page.waitForTimeout(300);
     await tapEl(page, '#talim-panel .tp-btns .tp-b1'); await page.waitForTimeout(3500);
     const g = await page.evaluate(() => ({ done: localStorage.getItem('sadrazam_talim'), on: document.body.classList.contains('talim-on'), nux: _nuxGame, items: playerItems.slice(), fq: forcedQueue.map(c => c.id) }));
     L.ok(g.done === 'done' && !g.on && g.nux && g.items.every(x => x === null) && !g.fq.some(id => /nux_katip/.test(id)), 'atlayınca ilk saltanat başladı, Usturlap verilmedi', g);
     L.ok(!errs.length, 'hata yok (C)', errs);
+    await browser.close();
+  }
+  // ── F) Çizgi romanın son karesinden doğrudan oyuna ──
+  {
+    const { browser, page, errs } = await L.open({ engine, noSeed: true, talim: true, locale: EN ? 'en-US' : 'tr-TR' });
+    await page.waitForTimeout(1200);
+    await page.evaluate((l) => document.querySelector(`#lang-pick .lp-${l}`).click(), lang); await page.waitForTimeout(1700);
+    const sk = await page.evaluate(() => document.querySelector('#talim-comic .tc-skip').textContent);
+    L.ok(/Hikâyeyi atla|Skip story/.test(sk), 'çizgi romanda "Hikâyeyi atla ›" (yalnız hikâye)', sk);
+    for (let i = 0; i < 3; i++) { await page.mouse.click(195, 420); await page.waitForTimeout(650); }
+    await page.waitForTimeout(600);
+    const ch = await page.evaluate(() => ({ go: document.querySelector('#talim-comic .tc-go')?.textContent, all: document.querySelector('#talim-comic .tc-all')?.textContent, skipVis: getComputedStyle(document.querySelector('#talim-comic .tc-skip')).display !== 'none' }));
+    L.ok(/EĞİTİME BAŞLA|START TUTORIAL/.test(ch.go || '') && /Eğitimi atla, oyuna başla|Skip tutorial, start playing/.test(ch.all || '') && !ch.skipVis, 'son karede iki açık seçenek: eğitime başla / eğitimi atla', ch);
+    L.ok(await tapEl(page, '#talim-comic .tc-all') === true, '"Eğitimi atla, oyuna başla" dokunulabiliyor'); await page.waitForTimeout(3500);
+    const g = await page.evaluate(() => ({ done: localStorage.getItem('sadrazam_talim'), comic: !!document.getElementById('talim-comic'), on: document.body.classList.contains('talim-on'), nux: _nuxGame, intro: getComputedStyle(document.getElementById('intro-screen')).display, items: playerItems.slice() }));
+    L.ok(g.done === 'done' && !g.comic && !g.on && g.nux && g.intro === 'none' && g.items.every(x => x === null), 'romandan atlayınca ilk saltanat başladı, ana menü kapalı', g);
+    await L.begin(page, { noClick: true });
+    L.ok(await page.evaluate(() => !!currentCard), 'ilk kart geldi');
+    L.ok(!errs.length, 'hata yok (F)', errs);
+    await browser.close();
+  }
+  // ── G) Geçişlerde arkadaki ana menü hiç görünmüyor (açılış → dil → roman → eğitim → atla → mühür) ──
+  {
+    const PROBE = () => { window.__leak = 0; const IDS = ['brand-splash', 'ls-splash', 'lp-fade', 'talim-fade', 'lang-pick', 'talim-comic'];
+      const tick = () => { try { const intro = document.getElementById('intro-screen'); if (intro && getComputedStyle(intro).display !== 'none' && !document.getElementById('culus-overlay')) { let v = 1; for (const id of IDS) { const e = document.getElementById(id); if (e) { const cs = getComputedStyle(e); if (cs.display !== 'none') v *= 1 - +cs.opacity; } } window.__leak = Math.max(window.__leak, v); } } catch (e) {} requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); };
+    const { browser, page, errs } = await L.open({ engine, noSeed: true, talim: true, locale: EN ? 'en-US' : 'tr-TR', initScript: PROBE });
+    const l1 = await page.evaluate(() => window.__leak);
+    L.ok(l1 <= 0.02, 'açılış → dil seçimi: ana menü görünmedi', l1);
+    await page.waitForTimeout(1200);
+    await page.evaluate((l) => document.querySelector(`#lang-pick .lp-${l}`).click(), lang); await page.waitForTimeout(2200);
+    const l2 = await page.evaluate(() => window.__leak);
+    L.ok(l2 <= 0.02, 'dil seçimi → çizgi roman: ana menü görünmedi', l2);
+    for (let i = 0; i < 4; i++) { await page.mouse.click(195, 420); await page.waitForTimeout(650); }
+    await waitStep(page, 1);
+    await tapEl(page, '#talim-panel .tp-skip'); await page.waitForTimeout(400);
+    await tapEl(page, '#talim-panel .tp-btns .tp-b1'); await page.waitForTimeout(3500);
+    const l3 = await page.evaluate(() => window.__leak);
+    L.ok(l3 <= 0.02, 'roman → eğitim → atla → mühür töreni: ana menü görünmedi', l3);
+    L.ok(!errs.length, 'hata yok (G)', errs);
+    await browser.close();
+  }
+  // ── H) 6. derste "Eğitimi atla" → "Eğitime devam": Market düğmesi geri geliyor ──
+  {
+    const { browser, page, errs } = await L.open({ engine, noSeed: true, talim: true, locale: EN ? 'en-US' : 'tr-TR', initScript: () => { if (!sessionStorage.getItem('__h6')) { sessionStorage.setItem('__h6', '1'); localStorage.setItem('sadrazam_talim', JSON.stringify({ s: 6, cp: 5, st: null, k4: 'right', k4at: 3, gift: false, used: false })); } } });
+    let s = await waitStep(page, 6, 8000); await page.waitForTimeout(2500);
+    const b0 = await page.evaluate(() => document.querySelector('#talim-panel .tp-btns .tp-b1')?.textContent || '');
+    await tapEl(page, '#talim-panel .tp-skip'); await page.waitForTimeout(400);
+    await tapEl(page, '#talim-panel .tp-btns .tp-b2'); await page.waitForTimeout(500);
+    const b1 = await page.evaluate(() => document.querySelector('#talim-panel .tp-btns .tp-b1')?.textContent || '');
+    L.ok(s.step === 6 && b0 && b1 === b0, '6. ders: vazgeçince Market düğmesi yerinde', [s.step, b0, b1]);
+    L.ok(await tapEl(page, '#talim-panel .tp-btns .tp-b1') === true, 'Market düğmesine yine dokunulabiliyor'); await page.waitForTimeout(900);
+    L.ok(await page.evaluate(() => document.getElementById('akce-screen').classList.contains('visible')), 'Market açıldı');
+    L.ok(!errs.length, 'hata yok (H)', errs);
     await browser.close();
   }
   // ── D) Eski oyuncu / verisi olan kurulum: talim hiç yok ──

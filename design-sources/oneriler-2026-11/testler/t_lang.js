@@ -30,7 +30,7 @@ const ST = () => ({ pick: !!document.getElementById('lang-pick'), fade: (() => {
     L.ok(await page.evaluate(() => !!currentCard), 'dil seçiminden sonra oyun başlıyor (Türkçe)');
     L.ok(await page.evaluate(() => /[ğüşıöçİ]/i.test(document.getElementById('card-text')?.textContent || '')), 'kart metni Türkçe');
     // yeniden açılış: tekrar sorulmaz
-    await page.reload(); await page.waitForTimeout(9800);
+    await page.reload(); await page.waitForTimeout(9800); await L.splashGone(page);
     const c = await page.evaluate(ST);
     L.ok(!c.pick && c.LANG === 'tr', 'yeniden açılışta dil ekranı çıkmıyor, Türkçe kaldı', c);
     L.ok(!errs.length, 'hata yok (1)', errs);
@@ -54,7 +54,7 @@ const ST = () => ({ pick: !!document.getElementById('lang-pick'), fade: (() => {
     const { browser, page, errs } = await L.open({ engine, noSeed: true, locale: 'de-DE' });
     await page.waitForTimeout(1200);
     L.ok((await page.evaluate(ST)).pick, 'Almanca telefon: dil ekranı çıktı (English işaretli)');
-    await page.reload(); await page.waitForTimeout(9800);
+    await page.reload(); await page.waitForTimeout(9800); await L.splashGone(page);
     const a = await page.evaluate(ST);
     L.ok(a.pick && a.flag === '1', 'seçmeden kapatıp açınca yine soruluyor', a);
     await page.evaluate(() => { const t = document.querySelector('#lang-pick .lp-tr'), e = document.querySelector('#lang-pick .lp-en'); t.click(); e.click(); t.click(); });

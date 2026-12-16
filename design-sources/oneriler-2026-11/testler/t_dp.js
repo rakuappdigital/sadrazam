@@ -142,7 +142,7 @@ async function calm(page) {
     L.ok(got && await G(() => currentCard.id === 'dp_ramazan27_2'), 'yeni saltanatta 2. bölüm geldi');
     if (got) {
       await G(() => saveGameState());
-      await page.reload(); await page.waitForTimeout(8800);
+      await page.reload(); await page.waitForTimeout(8800); await L.splashGone(page);
       const has = await G(() => !!_getResumableSave());
       L.ok(has, 'kayıt bulundu');
       await G(() => _resumeSavedGame(_getResumableSave())); await page.waitForTimeout(2500);

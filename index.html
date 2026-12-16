@@ -35,7 +35,7 @@
   </script>
 
   <!-- ── AÇILIŞ SAHNELERİ (Raku'dan sonra, 4 sahne kart kaydırmalı, 6 sn) ── -->
-  <div id="ls-splash">
+  <div id="ls-splash" class="visible"><!-- 14 Aralık 2026: ilk karede opak — Raku logosu belirirken/solarken arkada ana menü görünmesin -->
     <div class="ls-card-slot">
       <img class="ls-card" data-i="0" src="assets/splash/splash-1.png" alt="">
       <img class="ls-card" data-i="1" src="assets/splash/splash-2.png" alt="">
@@ -122,6 +122,8 @@
         });
       }
 
+      // İlk sahne Raku logosu henüz tam opakken altta hazır olsun (logo solunca doğrudan görünür; arada boş/menü karesi yok)
+      setTimeout(function () { cards[0].style.transition = 'none'; cards[0].classList.add('active'); void cards[0].offsetWidth; cards[0].style.transition = ''; }, START_DELAY - 450);
       setTimeout(function () {
         wrap.classList.add('visible');
         cards[0].classList.add('active');

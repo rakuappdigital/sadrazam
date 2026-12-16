@@ -20,12 +20,20 @@
     f.classList.toggle("on", on);
     setTimeout(res, FADE);
   });
+  // Açılış sahnesi hâlâ tam opakken altına ANINDA siyah perde (14 Aralık 2026): eskiden sahne solarken perde de aynı anda
+  // koyulaşıyordu, ikisinin arasından ana menü ~0,4 sn %30'a varan oranda görünüyordu.
+  const coverNow = () => {
+    let f = document.getElementById("lp-fade");
+    if (!f) { f = document.createElement("div"); f.id = "lp-fade"; document.body.appendChild(f); }
+    f.style.transition = "none"; f.classList.add("on"); void f.offsetWidth; f.style.transition = "";
+  };
 
   async function show() {
     if (shown) return;
     try { if (localStorage.getItem(KEY) !== "1") return; } catch (e) { return; } // bu arada yedekten geri yüklendiyse
     shown = true;
-    await fade(true); // açılışın solmasıyla birlikte ekran kararır
+    if (document.getElementById("ls-splash")) { coverNow(); await new Promise((r) => setTimeout(r, FADE)); } // açılış siyaha söner
+    else await fade(true);
     const cur = window.LANG === "en" ? "en" : "tr";
     const ov = document.createElement("div");
     ov.id = "lang-pick";

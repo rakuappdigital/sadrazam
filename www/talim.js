@@ -85,9 +85,13 @@
       end: { tr: "Talim bitti, Paşam. Selefinizin defterini kapatıyorum; mühür sizi bekliyor.", en: "Practice is over, Pasha. I'm closing your predecessor's ledger; the seal awaits you." },
       endBtn: { tr: "DİVAN'A ÇIK", en: "TO THE DIVAN" } },
   ];
-  const SKIP = { link: { tr: "Bunları biliyorum, kâtip", en: "I know all this, scribe" },
-    reply: { tr: "Peki, Paşam. Bunları biliyorsanız sizi tutmayayım.", en: "Very well, Pasha. If you know all this, I won't keep you." },
-    stay: { tr: "Talime devam", en: "Keep practicing" }, go: { tr: "Divan'a çık", en: "To the Divan" } };
+  // 14 Aralık 2026: atlama seçeneği her yerde aynı adla ("Eğitimi atla") ve ne olacağını söyleyerek (eskiden "Bunları biliyorum, kâtip"
+  // süs yazısı gibi duruyordu; "Hikâyeyi geç" tüm eğitimi atlıyormuş gibi okunuyordu; "Divan'a çık" oyuna başlamak demek olduğunu söylemiyordu).
+  const SKIP = { link: { tr: "Eğitimi atla ›", en: "Skip tutorial ›" },
+    reply: { tr: "Eğitimi atlayıp oyuna hemen başlamak ister misiniz, Paşam? Kuralları sonra ana menüdeki <b>Nasıl Oynanır</b>'da bulabilirsiniz.", en: "Skip the tutorial and start the game now, Pasha? You can read the rules later under <b>How to Play</b> in the main menu." },
+    stay: { tr: "Eğitime devam", en: "Keep learning" }, go: { tr: "Oyuna başla", en: "Start the game" } };
+  const COMIC = { skip: { tr: "Hikâyeyi atla ›", en: "Skip story ›" }, enter: { tr: "EĞİTİME BAŞLA", en: "START TUTORIAL" },
+    skipAll: { tr: "Eğitimi atla, oyuna başla", en: "Skip tutorial, start playing" } };
 
   // ── Durum ──
   let S = null, active = false, comicOn = false, gaveUp = false, finishing = false, cur = null, sub = "a", busy = false, mode = "card";
@@ -157,7 +161,7 @@
     const ov = document.createElement("div");
     ov.id = "talim-comic";
     ov.setAttribute("role", "dialog");
-    ov.innerHTML = `<div class="tc-img"></div><div class="tc-shade"></div>
+    ov.innerHTML = `<div class="tc-shade"></div>
       <div class="tc-cap"><p class="tc-txt"></p><div class="tc-dots">${KARELER.map(() => "<i></i>").join("")}</div><div class="tc-tap"></div></div>
       <button type="button" class="tc-skip"></button>`;
     document.body.appendChild(ov);
@@ -165,26 +169,52 @@
     const show = (n) => {
       i = n;
       const k = KARELER[n];
-      const img = ov.querySelector(".tc-img");
-      img.classList.remove("on"); void img.offsetWidth;
+      // Kareler üst üste biner (14 Aralık 2026): yeni kare eskisinin ÜSTÜNDE belirir, eskisi altta kalır → arada siyah kare yok.
+      const img = document.createElement("div"); img.className = "tc-img";
       img.style.backgroundImage = `url('${k.img}')`;
-      img.classList.add("on");
+      ov.insertBefore(img, ov.querySelector(".tc-shade"));
+      void img.offsetWidth; img.classList.add("on");
+      const olds = [...ov.querySelectorAll(".tc-img")].filter((e) => e !== img);
+      setTimeout(() => olds.forEach((e) => e.remove()), 1200);
       ov.querySelector(".tc-txt").textContent = t(k);
       ov.querySelectorAll(".tc-dots i").forEach((d, j) => d.classList.toggle("on", j <= n));
-      ov.querySelector(".tc-tap").textContent = n < KARELER.length - 1 ? (en() ? "Tap to continue" : "Devam etmek için dokun") : (en() ? "Tap to enter" : "Girmek için dokun");
+      const lastK = n === KARELER.length - 1;
+      ov.querySelector(".tc-tap").textContent = lastK ? "" : (en() ? "Tap to continue" : "Devam etmek için dokun");
+      ov.classList.toggle("last", lastK); // son karede iki açık seçenek: eğitime başla / eğitimi atla
+      if (lastK && !ov.querySelector(".tc-choice")) {
+        const ch = document.createElement("div"); ch.className = "tc-choice";
+        ch.innerHTML = `<button type="button" class="tc-go"></button><button type="button" class="tc-all"></button>`;
+        ch.querySelector(".tc-go").textContent = t(COMIC.enter); ch.querySelector(".tc-all").textContent = t(COMIC.skipAll);
+        ov.querySelector(".tc-cap").appendChild(ch);
+      }
       an("comic", { k: n + 1 });
     };
-    ov.querySelector(".tc-skip").textContent = en() ? "Skip the story ›" : "Hikâyeyi geç ›";
+    ov.querySelector(".tc-skip").textContent = t(COMIC.skip);
     const next = () => {
       if (lock) return;
       lock = true; setTimeout(() => { lock = false; }, 450);
       try { if (window.playButtonTap) window.playButtonTap(); } catch (e) {}
       if (i < KARELER.length - 1) show(i + 1); else endComic();
     };
-    ov.addEventListener("click", (e) => { if (e.target.closest(".tc-skip")) { e.stopPropagation(); an("comic_skip", { k: i + 1 }); endComic(); return; } next(); });
+    ov.addEventListener("click", (e) => {
+      if (e.target.closest(".tc-skip")) { e.stopPropagation(); an("comic_skip", { k: i + 1 }); endComic(); return; }
+      if (e.target.closest(".tc-all")) { e.stopPropagation(); skipFromComic(); return; }
+      if (e.target.closest(".tc-go")) { e.stopPropagation(); try { if (window.playButtonTap) window.playButtonTap(); } catch (x) {} endComic(); return; }
+      next(); // son karede boşluğa dokunmak eskisi gibi eğitime girer
+    });
     show(0);
-    requestAnimationFrame(() => ov.classList.add("on"));
+    // Karanlıktan geliyorsa kaplama anında opak (perdenin altında): eskiden perde açılırken kaplama da aynı anda beliriyordu,
+    // ikisinin arasından ana menü görünüyordu.
+    if (fromBlack) { ov.style.transition = "none"; ov.classList.add("on"); void ov.offsetWidth; ov.style.transition = ""; }
+    else requestAnimationFrame(() => ov.classList.add("on"));
     if (fromBlack) { const f = $("lp-fade"); if (f) { f.classList.remove("on"); setTimeout(() => f.remove(), 520); } }
+    function skipFromComic() {
+      if (!comicOn || finishing) return;
+      comicOn = false;
+      try { if (window.playButtonTap) window.playButtonTap(); } catch (x) {}
+      an("skip", { from: "comic" });
+      finish(true);
+    }
     async function endComic() {
       if (!comicOn) return;
       comicOn = false;
@@ -230,11 +260,13 @@
     if (!$("talim-seals")) { const s = document.createElement("div"); s.id = "talim-seals"; s.setAttribute("aria-hidden", "true"); s.innerHTML = K.map(() => "<i></i>").join(""); document.body.appendChild(s); }
     if (!$("talim-panel")) {
       const p = document.createElement("div"); p.id = "talim-panel"; p.setAttribute("aria-live", "polite");
-      p.innerHTML = `<img src="${KATIP_IMG}" alt=""><div class="tp-b"><div class="tp-n"></div><div class="tp-t"></div><div class="tp-x"></div></div>`;
+      p.innerHTML = `<img src="${KATIP_IMG}" alt=""><div class="tp-b"><div class="tp-h"><div class="tp-n"></div><button type="button" class="tp-skip tp-skipall" hidden></button></div><div class="tp-t"></div><div class="tp-x"></div></div>`;
       p.addEventListener("click", (e) => { if (!e.target.closest("button, .tp-skip")) typeNow(); });
+      p.querySelector(".tp-skipall").addEventListener("click", (e) => { e.stopPropagation(); askSkip(); });
       document.body.appendChild(p);
     }
-    $("talim-panel").querySelector(".tp-n").textContent = en() ? "DIVAN SCRIBE · PRACTICE ROOM" : "DİVAN KÂTİBİ · TALİM ODASI";
+    $("talim-panel").querySelector(".tp-skipall").textContent = t(SKIP.link);
+    setHead();
   }
   function place() {
     if (!active) return;
@@ -246,6 +278,13 @@
     }
     placeRing(); placeLock();
   }
+  // Başlık: kim konuşuyor + kaçıncı ders (sağda sabit "Eğitimi atla ›")
+  function setHead() {
+    const p = $("talim-panel"); if (!p) return;
+    const n = Math.max(1, Math.min(K.length, (S && S.s) || 1));
+    p.querySelector(".tp-n").innerHTML = (en() ? "DIVAN SCRIBE" : "DİVAN KÂTİBİ") + ` <span>· <em>${en() ? "LESSON" : "DERS"} </em>${n}/${K.length}</span>`;
+  }
+  function pill(on) { const b = document.querySelector("#talim-panel .tp-skipall"); if (b) b.hidden = !on; }
   function setSeals(n) { const s = $("talim-seals"); if (s) [...s.children].forEach((x, j) => x.classList.toggle("on", j < n)); }
 
   // ── Kâtibin sözü (harf harf) ──
@@ -267,18 +306,16 @@
     typeT = setInterval(() => { n = Math.min(total, n + 1); draw(); if (n % 3 === 0) scratch(); if (n >= total) clearInterval(typeT); }, 22);
   }
   function typeNow() { clearInterval(typeT); const p = $("talim-panel"); if (!p) return; const toks = typeFull; p.querySelector(".tp-t").innerHTML = toks.replace(/<(?!\/?b>)/g, "&lt;"); }
-  function skipLink() {
-    const a = document.createElement("button"); a.type = "button"; a.className = "tp-skip"; a.textContent = t(SKIP.link);
-    a.addEventListener("click", (e) => { e.stopPropagation(); askSkip(); });
-    return a;
-  }
+  // Eski satır içi bağlantının yerinde artık başlıktaki sabit düğme var; çağıran yerler aynı kaldı (null = ek öğe yok).
+  function skipLink() { pill(true); return null; }
   function askSkip() {
     if (busy || finishing) return;
-    const keep = { say: typeFull, panelTop: $("talim-panel").classList.contains("top") };
+    const keep = { say: typeFull, panelTop: $("talim-panel").classList.contains("top"), x: $("talim-panel").querySelector(".tp-x").firstChild }; // x: o anki düğme (ör. 6. dersin Market düğmesi) vazgeçince geri gelsin
+    pill(false);
     const box = document.createElement("div"); box.className = "tp-btns";
     box.innerHTML = `<button type="button" class="tp-b2"></button><button type="button" class="tp-b1"></button>`;
     box.querySelector(".tp-b2").textContent = t(SKIP.stay); box.querySelector(".tp-b1").textContent = t(SKIP.go);
-    box.querySelector(".tp-b2").addEventListener("click", (e) => { e.stopPropagation(); say(keep.say, mode === "card" && cur && cur.n < 8 ? skipLink() : null); an("skip_cancel"); });
+    box.querySelector(".tp-b2").addEventListener("click", (e) => { e.stopPropagation(); say(keep.say, keep.x || null); pill(!!cur && cur.n < K.length); an("skip_cancel"); });
     box.querySelector(".tp-b1").addEventListener("click", (e) => { e.stopPropagation(); an("skip"); finish(true); });
     say(t(SKIP.reply), box);
   }
@@ -334,6 +371,7 @@
     if (finishing) return;
     if (n > K.length) { finish(false); return; }
     S.s = n; S.st = Object.assign({}, stats); S.cp = cardsPlayed; save();
+    setHead(); pill(n < K.length);
     an("step");
     setSeals(n - 1);
     mode = "card"; sub = "a"; busy = false;
@@ -355,7 +393,7 @@
       if (n === 6) {
         const b = document.createElement("button"); b.type = "button"; b.className = "tp-b1"; b.textContent = t(c.button);
         b.addEventListener("click", (e) => { e.stopPropagation(); openMarket(); });
-        const box = document.createElement("div"); box.className = "tp-btns"; box.appendChild(b); box.appendChild(skipLink());
+        const box = document.createElement("div"); box.className = "tp-btns"; box.appendChild(b); skipLink();
         say(t(c.say), box); ring(null);
       } else {
         say(t(c.say), skipLink());
@@ -524,7 +562,7 @@
 
   // ── Son ──
   function ending() {
-    mode = "end";
+    mode = "end"; pill(false);
     const c = K[7];
     const b = document.createElement("button"); b.type = "button"; b.className = "tp-b1"; b.textContent = t(c.endBtn);
     b.addEventListener("click", (e) => { e.stopPropagation(); finish(false); });
@@ -544,6 +582,7 @@
     let ok = false;
     try { ok = typeof _nuxStart === "function" && _nuxStart(); } catch (e) { console.warn("[talim] _nuxStart", e); }
     if (!ok) { try { introScreen.style.display = ""; gameScreen.classList.add("hidden"); if (typeof playMenuMusic === "function") playMenuMusic(); } catch (e) {} }
+    else { try { introScreen.style.display = "none"; } catch (e) {} } // çizgi romandan atlanınca menü hâlâ açıktı (OYNA yolu da gizler)
     setTimeout(() => { fade(false).then(() => $("talim-fade")?.remove()); }, 250);
   }
   function cleanup() {
@@ -563,12 +602,16 @@
 
   // ── Tetik: dil seçimi yoksa (ya da yarıda kalan talim) açılış bitince ──
   function onSplashEnd() {
+    let lp = false; try { lp = localStorage.getItem("sadrazam_lang_pick") === "1"; } catch (e) {}
+    if (lp || active || comicOn || !shouldStart()) return; // dil ekranı açılacaksa talimi o başlatır
+    // Açılış sahnesi solarken altında ANINDA siyah perde (14 Aralık 2026): eskiden ana menü arada görünüyordu.
+    let f = $("lp-fade");
+    if (!f) { f = document.createElement("div"); f.id = "lp-fade"; document.body.appendChild(f); }
+    f.style.transition = "none"; f.classList.add("on"); void f.offsetWidth; f.style.transition = "";
     setTimeout(() => {
       if (active || comicOn) return;
-      let lp = false; try { lp = localStorage.getItem("sadrazam_lang_pick") === "1"; } catch (e) {}
-      if (lp) return; // dil ekranı açılacak; talimi o başlatır
-      if (shouldStart()) start({});
-    }, 60);
+      if (!shouldStart() || !start({ fromBlack: true })) { const g = $("lp-fade"); if (g) { g.classList.remove("on"); setTimeout(() => g.remove(), 520); } }
+    }, 500);
   }
   if (window.__sadrazamSplashEnded) onSplashEnd();
   else document.addEventListener("sadrazam:splash-end", onSplashEnd, { once: true });
