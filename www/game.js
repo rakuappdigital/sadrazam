@@ -5522,7 +5522,9 @@ const EN_HICRI_SHORT = ["Muharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "J
 function _fitYearLabel() {
   if (!yearLabel) return;
   if (!yearLabel.clientWidth) return; // oyun ekranı gizli
-  const fits = () => yearLabel.scrollWidth <= yearLabel.clientWidth + 1;
+  // Yazının GERÇEK genişliği (Range, ondalıklı) kutuyla karşılaştırılır. Eski ölçüm (scrollWidth <= clientWidth + 1)
+  // yuvarlama + 1 px pay yüzünden 1,1 px taşmayı "sığıyor" sayıyordu → tarayıcı "JUMADA I 927 · WINTE…" diye kesiyordu (16 Aralık 2026).
+  const fits = () => { try { const rg = document.createRange(); rg.selectNodeContents(yearLabel); return rg.getBoundingClientRect().width <= yearLabel.getBoundingClientRect().width + 0.01; } catch (e) { return yearLabel.scrollWidth <= yearLabel.clientWidth; } };
   const fit = () => {
     yearLabel.style.fontSize = ""; yearLabel.style.letterSpacing = "";
     for (const [fs, ls] of [[15, 1.5], [14, 1.2], [13, 1], [12, 0.8], [11, 0.6]]) {
@@ -11938,13 +11940,11 @@ function _nuxStart() {
 function _nuxOnDeal() {
   const g = document.getElementById("game"); if (!g) return;
   g.classList.toggle("nux-y1", _nuxGame && year === 1);
-  let bar = document.getElementById("year-prog");
-  if (!(_nuxGame && year === 1)) { bar?.remove(); return; }
-  if (!bar) { bar = document.createElement("div"); bar.id = "year-prog"; bar.innerHTML = "<i></i><b></b>"; document.getElementById("header-left")?.appendChild(bar); }
+  // 16 Aralık 2026 (kullanıcı kararı C): başlıktaki yıl çubuğu (#year-prog) KALDIRILDI — "kalan süre" olduğu
+  // anlaşılmıyordu, ucundaki nokta da başlık kutusunda kesik görünüyordu. Eski kayıt/sürümden kalmışsa silinir.
+  document.getElementById("year-prog")?.remove();
+  if (!(_nuxGame && year === 1)) return;
   const done = cardsPlayed % CARDS_PER_YEAR;
-  try { _fitYearLabel(); } catch (e) {} // yıl çubuğu başlık alanını daraltır — ilk kartta başlık kesiliyordu
-  bar.firstChild.style.width = Math.round(done / CARDS_PER_YEAR * 100) + "%";
-  bar.setAttribute("aria-label", window.LANG === 'en' ? `Year: ${done} of ${CARDS_PER_YEAR} cards` : `Yıl: ${CARDS_PER_YEAR} kartın ${done}'i`);
   if (!_nuxFirstCardSent && _nuxT0) { _nuxFirstCardSent = true; _an("nux_first_card", { sec: Math.round((Date.now() - _nuxT0) / 1000) }); }
   if (!_nuxPromised && done >= 18) {
     _nuxPromised = true;

@@ -557,7 +557,8 @@ Plan sayfası: https://claude.ai/artifact/RKvHHKqeuVWjdXccW6FR2E . Modül game.j
   (`#game.nux-y1.items-empty`). Coach başlığına "YENİ YETKİ ·".
 - **Y3-A:** `_nuxDengeFerman()` (`sadrazam_nux_v1`=1 ve games_played<2) → ferman türü `denge` (hiçbir güç <30).
 - **Y4-B (HERKES):** `ASIR_KNOTS` "belgrad" (Kanuni, y 2, 1521) viyana'dan ÖNCE; düğüm sayısı 11 (metinler sayıyı okur).
-- **Y5-A:** `#year-prog` (1. yıl), 18. kartta vaat bildirimi, `_nuxYearReward` (_ysFinish): 1 mühür + 3 akçe, bir kez (`sadrazam_nux_y1`).
+- **Y5-A:** ~~`#year-prog`~~ (16 Aralık 2026 kullanıcı kararıyla KALDIRILDI — kalan süre olduğu anlaşılmıyordu;
+  `_nuxOnDeal` eski kayıttan kalanı da siler, CSS kuralları zararsız duruyor), 18. kartta vaat bildirimi, `_nuxYearReward` (_ysFinish): 1 mühür + 3 akçe, bir kez (`sadrazam_nux_y1`).
 - **Ölçüm:** game_start `nux`, `nux_first_card {sec}`, `first_year_end`, `app_hidden {cp, year, n, nux}` (analytics.js, `window.__anCtx`).
 - Test: scratchpad nux/journey.js `<lang> <seed> <out> <max> new|veteran|second` + check.py; chance.js (şans kartı stres).
 
@@ -708,7 +709,9 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
 - **EN-B:** `nux_katip_1` İngilizce metni sahneyi kurar ("Istanbul, 1520…"), kaydırma talimatı 2. cümlede, ≤219 karakter
   (320px'te #card-text kaydırmalı).
 - **Başlık:** `_fitYearLabel` 11px kademesi, sığmazsa EN'de `EN_HICRI_SHORT`, TR'de mevsim Bahar/Güz, en son mevsim düşer
-  (aria-label tam metin). dealNext, `_nuxOnDeal` (yıl çubuğu başlığı daraltır) ve resize'da da çağrılır.
+  (aria-label tam metin). dealNext ve resize'da çağrılır. **Sığma ölçümü Range ile** (metnin gerçek genişliği ≤ kutu):
+  eski `scrollWidth <= clientWidth + 1` 1px payı yüzünden 169,1px metin 168px kutuda "sığdı" sayılıp "JUMADA I 927 · WINTE…"
+  diye kesiliyordu (320'de EN 3 ay). Test `t_baslik.js` (12 ay × TR/EN × 320/375/390; eski kodda kırmızı).
 - **M-A Hazine Kesesi (Market › Akçe):** `_akceHeroFill` 200'lük keseyi büyük karta çevirir (üç mühür, kıyas "10'luk keselerle
   ~~20×fiyat10~~ · burada fiyat200", "fiyat · SATIN AL", akçe başına satırı); `_fmtMoney` mağaza para biriminde. Kalan dört
   kese `#akce-pack-grid-rest`'te 4 sütun, 10·20·50·100 sırasıyla, akçe başı fiyat. **Fiyat gelmese de** 200 öne çıkar (fiyat
