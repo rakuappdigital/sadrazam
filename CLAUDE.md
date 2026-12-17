@@ -712,6 +712,12 @@ Hepsi kural/sınır/kart boyutu DEĞİŞTİRMEDEN eklendi (yerleşim eski sürü
   (aria-label tam metin). dealNext ve resize'da çağrılır. **Sığma ölçümü Range ile** (metnin gerçek genişliği ≤ kutu):
   eski `scrollWidth <= clientWidth + 1` 1px payı yüzünden 169,1px metin 168px kutuda "sığdı" sayılıp "JUMADA I 927 · WINTE…"
   diye kesiliyordu (320'de EN 3 ay). Test `t_baslik.js` (12 ay × TR/EN × 320/375/390; eski kodda kırmızı).
+- **MM-2 menü düğmesi mum mühür (16 Aralık 2026, kullanıcı seçimi; sayfa 7RciizrSmPqWNadQ5PBoSD):** `#game-menu-btn` artık
+  `#header-row` içinde değil, `#header-wrap` içinde mutlak (sağ 18px, üst 6px, 42px yuvarlak bordo + altın halka, içinde SVG üç
+  çizgi; ≤600px yükseklikte 38px) — kaftan köşesinin aynası. DOM'da `#header-row`'dan SONRA durmalı (önce gelirse satır üstüne
+  biner, dokunuş düğmeye ulaşmaz). `#header-left` sağ boşluğu 0, `#header-wrap::after` 72px. CSS style.css sonunda (MM-2).
+  Talim gizleme kuralı kimlikle çalışıyor, değişmedi. Test `t_mm.js` (düğme ekranda, kaftanın aynası, en uzun başlık binmiyor,
+  gerçek dokunuş menüyü açıyor); t_geo başlık satırı/düğme/yazı x farkını kabul eder (yükseklik ve kart aynı olmalı).
 - **M-A Hazine Kesesi (Market › Akçe):** `_akceHeroFill` 200'lük keseyi büyük karta çevirir (üç mühür, kıyas "10'luk keselerle
   ~~20×fiyat10~~ · burada fiyat200", "fiyat · SATIN AL", akçe başına satırı); `_fmtMoney` mağaza para biriminde. Kalan dört
   kese `#akce-pack-grid-rest`'te 4 sütun, 10·20·50·100 sırasıyla, akçe başı fiyat. **Fiyat gelmese de** 200 öne çıkar (fiyat

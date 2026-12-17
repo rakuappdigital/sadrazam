@@ -7771,3 +7771,19 @@ body.talim-on #cp-row { visibility: hidden; }
 #dp-panel .dp-rw { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; object-fit: contain; pointer-events: none; }
 #dp-panel .dp-rw.sil { filter: brightness(0) drop-shadow(0 0 1px #E8C84A) drop-shadow(0 0 1px #E8C84A); opacity: .85; }
 @media (max-height: 740px) { #dp-panel.has-rw { padding-right: 50px; } #dp-panel .dp-rw { width: 36px; height: 36px; } }
+
+/* MM-2 · menü düğmesi mum mühür (16 Aralık 2026, kullanıcı seçimi): #header-wrap içinde, kaftan köşesinin sağdaki eşi.
+   Eski yeri başlık satırının sağ ucuydu (başlığı 48px daraltıyordu, uzun ay adlarında başlığa yapışıyordu).
+   Başlık grubu iki köşe arasında ortada; ::after artık mühür için 72px ayırır. */
+#header-left { padding-right: 0; }
+#header-wrap::after { min-width: 72px; }
+#header-wrap > #game-menu-btn { position: absolute; right: 18px; top: 6px; width: 42px; height: 42px; transform: none;
+  box-sizing: border-box; padding: 0; font-size: 0; border-radius: 50%; border: 2px solid #E8C84A;
+  background: radial-gradient(circle at 38% 32%, #9a2a2a, #5e1212 62%, #3d0b0b);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 4px rgba(255,220,180,.25), 0 3px 9px rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease; }
+#header-wrap > #game-menu-btn:active { transform: scale(.92); background: radial-gradient(circle at 38% 32%, #9a2a2a, #5e1212 62%, #3d0b0b); }
+#header-wrap > #game-menu-btn svg { display: block; pointer-events: none; }
+@media (max-height: 600px) { #header-wrap > #game-menu-btn { top: 2px; width: 38px; height: 38px; } }
+@media (prefers-reduced-motion: reduce) { #header-wrap > #game-menu-btn { transition: none; } }
