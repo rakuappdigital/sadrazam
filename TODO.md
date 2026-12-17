@@ -1,5 +1,28 @@
 # Sadrazam — TODO
 
+## ⏭ SONRAKİ OTURUM BURADAN BAŞLA (17 Aralık 2026)
+Canlı App Store: 1.8 (58). Aşağıdakilerin HEPSİ commit'li + push'lu + sdgame'de canlı, **build ALINMADI**, App Store'a gönderilmedi.
+
+### Yapıldı (14–17 Aralık) — kullanıcı istekleri
+- [x] **İlk açılış geçişleri** (da1316f): Raku logosu → sahneler → dil seçimi → çizgi roman arasında ana menünün ~0,4 sn görünmesi giderildi (4 yer).
+- [x] **Eğitimi atla/izle netliği** (da1316f): romanda "Hikâyeyi atla ›", son karede EĞİTİME BAŞLA / "Eğitimi atla, oyuna başla",
+      odada "DİVAN KÂTİBİ · DERS n/8" + sağda "Eğitimi atla ›"; 6. derste vazgeçince Market düğmesi artık kaybolmuyor. t_talim F/G/H.
+- [x] **Yıl çubuğu kaldırıldı** (f9f35f7, kullanıcı seçimi C — "kalan süre olduğu anlaşılmıyor"). 18. kart bildirimi duruyor.
+- [x] **Başlık kesilmesi** (f9f35f7): `_fitYearLabel` Range ölçümü; 320'de EN 3 ay "…" ile kesiliyordu → 0. Test t_baslik.
+- [x] **Menü düğmesi mum mühür** (d3558e9, kullanıcı seçimi 2): sağ köşede kaftanın aynası, bordo + altın halka. Test t_mm 60/60 iki motor;
+      t_geo: kart/barlar/eşyalar eskisiyle birebir. Sayfa https://claude.ai/artifact/7RciizrSmPqWNadQ5PBoSD
+- [x] Test altyapısı: lib.js açılış sahnesini bekliyor (`L.splashGone`), sayfa hatasında yığın yazıyor; 7 testte sabit bekleme sertleştirildi.
+
+### Bekleyen — sonraki oturumda
+- [ ] **Build kararı (kullanıcı):** sonraki sürüm = `_fitCard` + Hattat Kaftanı + yukarıdaki 5 madde. Ramazan Hikâyesi 8 Şubat 2027'de
+      başlıyor → ondan önce yayında olmalı. Build öncesi ZORUNLU: `tools/test_hepsi.sh` TAM (Chromium+WebKit, ~30 dk) — bugünkü
+      değişiklikler için yalnız hızlı paket + ilgili WebKit testleri koşuldu, TAM paket koşulmadı. Sonra denge.py, surum.sh, §2 akışı.
+- [ ] **TestFlight'ta kullanıcı kontrolü:** mum mühür düğmesi gerçek iPhone'da (çentik/güvenli alan) kaftanla aynı hizada mı; ilk açılışta
+      menü sızıntısı yok mu (simülatörde temiz kurulum: uninstall + `simctl keychain reset`).
+- [ ] (İsteğe bağlı temizlik) style.css'te kullanılmayan `#year-prog` kuralları duruyor — zararsız, silinebilir.
+- [ ] Test notu: makine yüklüyken (paralel test) tarayıcı 180 sn'de açılamayıp TimeoutError veriyor (t_nuxy1) — tek başına 39/39.
+      Kabuk zsh: döngüde `node $t` ile "t_x.js webkit" BÖLÜNMEZ → `bash -c` kullan (16 Aralık'ta bu yüzden WebKit turu boşa koştu).
+
 ## ⏭ Sonraki sürüm (1.8'den sonra commit'li, build ALINMADI)
 - [x] `_fitCard` kart taşma düzeltmesi (87f40ab) · [x] Hattat Kaftanı AÇIK + kullanıcı görseli (da9c2cc) — sdgame'de canlı
 - [ ] Ramazan 8 Şubat 2027'de başlıyor → bu sürüm ondan önce yayında olmalı (kullanıcı build kararı verecek)
